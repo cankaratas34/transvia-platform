@@ -71,6 +71,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddControllersWithViews(options =>
 {
+    // Nullable bağlamın örtük [Required]'ı İngilizce mesaj üretiyordu; zorunluluk açıkça (Türkçe) belirtilir.
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
     // Model bağlama sırasında oluşan (DataAnnotations dışı) hataların Türkçe karşılıkları.
     var m = options.ModelBindingMessageProvider;
     m.SetValueIsInvalidAccessor(v => $"'{v}' değeri geçersiz.");
@@ -84,7 +86,27 @@ builder.Services.AddControllersWithViews(options =>
     m.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alan sayı olmalı.");
     m.SetUnknownValueIsInvalidAccessor(f => $"{f} alanına girilen değer geçersiz.");
     m.SetAttemptedValueIsInvalidAccessor((v, f) => $"'{v}' değeri {f} alanı için geçersiz.");
+})
+.ConfigureApiBehaviorOptions(options =>
+{
+    // API'nin otomatik 400 yanıtı (ör. bozuk JSON, eksik alan) Türkçe başlıklı ProblemDetails olsun.
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var problem = new Microsoft.AspNetCore.Mvc.ValidationProblemDetails(context.ModelState)
+        {
+            Title = "İstek doğrulanamadı",
+            Status = StatusCodes.Status400BadRequest,
+            Instance = context.HttpContext.Request.Path
+        };
+        // System.Text.Json hataları "$.alan" anahtarıyla ve İngilizce gelir; Türkçe tek mesaja çevrilir.
+        foreach (var key in problem.Errors.Keys.Where(k => k.StartsWith('$')).ToList())
+            problem.Errors[key] = ["JSON gövdesi okunamadı veya alan türü hatalı."];
+        return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(problem) { ContentTypes = { "application/problem+json" } };
+    };
 });
+builder.Services.AddProblemDetails();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITrackingLinks, TrackingLinks>();
 
 // Razor çıktısında Türkçe karakterler "&#x15F;" yerine olduğu gibi yazılsın (HTML kodlaması yine yapılır).
 builder.Services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
@@ -106,6 +128,7 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 // Sipariş durum makinesi ve yan etkileri (bildirim ve webhook kuyruğu)
 builder.Services.AddScoped<IOrderStateMachine, OrderStateMachine>();
 builder.Services.AddScoped<ICourierAssignmentService, CourierAssignmentService>();
+builder.Services.AddScoped<IOrderIntakeService, OrderIntakeService>();
 builder.Services.AddHostedService<UnassignedRetryService>();
 builder.Services.AddScoped<INotificationService, NullNotificationService>();
 builder.Services.AddScoped<IWebhookDispatcher, NullWebhookDispatcher>();
