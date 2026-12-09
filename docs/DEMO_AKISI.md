@@ -1,118 +1,94 @@
 # KuryeOps demo akışı (hoca sunumu)
 
-Uçtan uca senaryo: mağaza sitesi siparişi API ile gönderir → depoda hazırlanır → sistem kuryeyi otomatik atar →
-kurye teslim eder; müşteri giriş yapmadan takip linkinden her adımı canlı izler, mağazaya imzalı webhook gider.
-Bu akış 9 Aralık 2026'da baştan sona denendi; aşağıdaki çıktılar o denemeden.
+İki ayrı sistem, iki pencere: solda **Moda Kitabevi** (sıradan bir e-ticaret sitesi, açık renk), sağda **KuryeOps**
+(kargo firmasının operasyon paneli, koyu). Mağaza siparişi gerçek API ile gönderir, KuryeOps hazırlar, kuryeyi atar,
+kurye telefondan teslim eder; mağaza her durum değişikliğini imzalı webhook ile öğrenir, müşteri giriş yapmadan takip eder.
+
+## Hocaya söylenecek anlatı (5 cümle)
+
+1. "KuryeOps, mağazaların siparişlerini teslim eden bir kargo firmasının yazılımı; mağaza bizim sistemimize bağlı ayrı bir site."
+2. "Mağaza siparişi API anahtarıyla gönderir; aynı istek iki kez gelse bile tek sipariş açılır."
+3. "Sipariş paketlenince sistem bölge, vardiya, kapasite ve uzaklığa bakarak kuryeyi kendisi atar; her geçiş kurallı bir durum makinesinden geçer ve kaydedilir."
+4. "Kurye telefonundan tek dokunuşla ilerletir; müşteri giriş yapmadan takip linkinden haritada izler."
+5. "Mağaza her değişikliği imzalı webhook ile anında öğrenir; KuryeOps çökse ya da anahtar iptal edilse bile mağaza düzgün bir mesaj gösterir."
 
 ## 0. Hazırlık (bir kez)
 
 ```powershell
 # Parolalar repoda yok; user-secrets'ta durur. Görmek için:
-cd KuryeOps.Web
-dotnet user-secrets list        # SeedAdmin:Password (admin) ve SeedDemo:Password (magaza@, kargo@)
-
-# Yoksa ayarlayın (rakam + büyük + küçük harf + özel karakter, en az 8):
-dotnet user-secrets set "SeedAdmin:Password" "<parola>"
-dotnet user-secrets set "SeedDemo:Password" "<parola>"
+dotnet user-secrets list --project KuryeOps.Web    # SeedAdmin:Password (admin), SeedDemo:Password (magaza@, kargo@, kurye1@, kurye2@)
 ```
 
-Veritabanı: `scripts.sql`, ardından `scripts_v2_api.sql` (ikisi de LocalDB'de `KuryeOpsDb`'ye, `sqlcmd -I -f 65001` ile).
-
-## 1. Uygulamayı başlat
+Veritabanı: `scripts.sql`, ardından `scripts_v2_api.sql` (LocalDB `KuryeOpsDb`, `sqlcmd -I -f 65001`).
 
 ```powershell
-dotnet run --project KuryeOps.Web --launch-profile http     # http://localhost:5005
+.\scripts\run-demo.ps1      # iki pencere: KuryeOps http://localhost:5005, mağaza http://localhost:5100
 ```
 
-Development ortamında açılışta örnek veri "şimdi"ye göre yenilenir (yoldaki, riskli, gecikmiş siparişler ve son 6 günün
-geçmişi) ve kurye simülasyonu başlar (`appsettings.Development.json` → `Demo`). Sunum sırasında Admin olarak
-Canlı harita'daki **Örnek veriyi yenile** düğmesi aynı işi yapar.
+Mağazayı KuryeOps'a bağlayın (admin@kuryeops.local → **Entegrasyon**):
+1. **Yeni API anahtarı**: mağaza "Moda Kitabevi" → Anahtar üret. Anahtar yalnızca bu ekranda bir kez görünür.
+2. **Yeni webhook adresi**: Moda Kitabevi, `http://localhost:5100/webhooks/kuryeops`, sır boş → üretilen sır bir kez görünür.
+3. İkisini mağazaya verin ve mağaza penceresini yeniden başlatın:
+   ```powershell
+   dotnet user-secrets --project KuryeOps.DemoStore set "KuryeOps:ApiKey" "ko_live_..."
+   dotnet user-secrets --project KuryeOps.DemoStore set "KuryeOps:WebhookSecret" "whsec_..."
+   ```
 
-| Kullanıcı | Rol | Açılış |
+Development'ta KuryeOps açılışta örnek veriyi "şimdi"ye göre yeniler (yeni bildirim/webhook üretmez) ve kurye simülasyonunu
+başlatır: kuryeler 8 kat hızlı ilerler, ekrandaki ETA'lar da aynı katsayıyla kısalır (`Demo:SpeedFactor`).
+
+## Pencereler ve kullanıcılar
+
+| Pencere | Adres | Kullanıcı | Ne gösterilir |
+|---|---|---|---|
+| Sol | http://localhost:5100 | (müşteri, giriş yok) | Mağaza: kitaplar, sepet, ödeme, Siparişlerim |
+| Sağ | http://localhost:5005 | magaza@kuryeops.local | Depo: Siparişler (yalnızca kendi mağazası) |
+| Sağ (ayrı profil/gizli pencere) | http://localhost:5005 | kargo@kuryeops.local | Canlı harita, tüm siparişler |
+| Telefon görünümü (F12 → cihaz) | http://localhost:5005 | kurye1@kuryeops.local (Emre Kaya) | Kurye ekranı |
+
+## 1. Müşteri sipariş verir (sol)
+
+Moda Kitabevi → iki kitap sepete → **Ödemeye geç** → ad, telefon, semt (Kadıköy · Moda), adres → **Siparişi ver**.
+"Siparişiniz alındı · KO-30xxx" ve **Siparişimi haritada takip et** düğmesi çıkar; takip sayfasını üçüncü sekmede açık bırakın.
+**Siparişlerim**: durum "Alındı", sayfa 5 sn'de bir yenilenir.
+
+## 2. Depo hazırlar (sağ, magaza@)
+
+Siparişler → yeni sipariş en üstte → **Depoda hazırlanıyor** → **Paketlendi**.
+Paketlendi'ye geçince sistem aynı saniyede kuryeyi atar ("Kuryeye atandı", Emre Kaya). Sol pencerede Siparişlerim her adımda değişir.
+Kurye bulunamazsa sipariş Paketlendi'de **Atama bekliyor** rozetiyle kalır ve 30 sn'de bir yeniden denenir.
+
+## 3. Kurye teslim eder (telefon görünümü, kurye1@)
+
+Teslimatlarım → sipariş → harita ve rota (önce depo, sonra adres) → büyük düğme **Teslim aldım** → **Yola çıktım** → **Teslim ettim**.
+"Konumumu paylaş" açıksa tarayıcı konumu 10 sn'de bir gider ve simülasyon bu kuryeye dokunmaz; kapalıysa "Teslim aldım"dan sonra
+simülasyon kuryeyi rota boyunca sürer ve adrese varınca teslim eder (~1 dk). **Teslim edilemedi**: neden listesi + not.
+
+Her adımda: takip sayfası güncellenir, sol pencerede Siparişlerim durumu değişir ("Teslim edildi"), kargo@ panelinde
+sipariş detayındaki süreç çizelgesinde "Emre Kaya (kurye)" görünür, Bildirimler'de müşteriye giden simüle SMS/e-postalar.
+
+## 4. Kenar durumlar (sorulursa)
+
+| Gösterim | Nasıl | Sonuç |
 |---|---|---|
-| admin@kuryeops.local | Admin | Canlı harita; ek olarak Entegrasyon sekmesi |
-| kargo@kuryeops.local | Dispatcher (kargo firması operasyonu) | Canlı harita, Siparişler |
-| magaza@kuryeops.local | MerchantStaff, Moda Kitabevi'ne bağlı | Siparişler (yalnızca kendi mağazası) |
+| Aynı sipariş iki kez | `.\scripts\demo-order.ps1 -ApiKey ko_live_... -IdempotencyKey x` iki kez | İkincisi "mevcut sipariş döndü" |
+| Başka mağazanın siparişi | magaza@ ile başka mağazanın sipariş adresi | 404 |
+| Başka kuryenin teslimatı | kurye2@ ile kurye1'in teslimat adresi | 404 |
+| KuryeOps kapalı | KuryeOps penceresini kapatıp mağazadan sipariş | "Kargo sistemine şu an ulaşılamıyor…", sepet korunur |
+| Anahtar iptal | Entegrasyon → anahtarı **Devre dışı** → mağazadan sipariş | "Mağazanın kargo bağlantısı geçersiz ya da iptal edilmiş…", sepet korunur |
+| Sahte webhook | `curl -X POST http://localhost:5100/webhooks/kuryeops -H "Content-Type: application/json" -d "{}"` | 401 "İmza doğrulanamadı", hiçbir şey yazılmaz |
+| Bozuk takip linki | linkte bir harfi değiştir | "Takip bağlantısı bulunamadı" |
 
-## 2. Mağazayı bağla (Admin → Entegrasyon)
+## 9 Aralık 2026 provası
 
-1. **Yeni API anahtarı**: mağaza "Moda Kitabevi", ad "Demo mağaza sunucusu" → **Anahtar üret**.
-   Anahtar (`ko_live_…`) yalnızca bu ekranda bir kez görünür; veritabanında SHA-256 özeti durur. Kopyalayın.
-2. İsteğe bağlı **Yeni webhook adresi**: mağazanın durum bildirimlerini alacağı adres. Sır boş bırakılırsa üretilir ve bir kez gösterilir.
-   Her istekte `X-KuryeOps-Signature: sha256=<HMAC>` başlığı gelir; adres çökükse 5 sn, 30 sn, 2 dk sonra yeniden denenir.
-
-## 3. Mağaza sitesinden sipariş (API)
-
-```powershell
-.\scripts\demo-order.ps1 -ApiKey ko_live_... -Open
-```
-
-```
-Sipariş:        KO-30346
-Müşteri:        Deniz Yılmaz · Caferağa Mah., Moda Cd. No: 12, Kadıköy
-Durum:          Created
-Söz verilen:    2026-12-09T16:12:14
-Idempotency-Key demo-e2e-1
-Takip linki:    http://localhost:5005/t/b38a7a8c…
-```
-
-`-Open` takip sayfasını tarayıcıda açar; bu sekmeyi ikinci ekranda açık tutun (5 sn'de bir kendini günceller).
-
-Gösterilebilecek kenar durumlar:
-- Aynı `-IdempotencyKey` ile tekrar çalıştırın → yeni sipariş açılmaz: `KO-30346 (aynı Idempotency-Key: mevcut sipariş döndü)`.
-- `-ApiKey ko_live_yanlis` → `HTTP 401: {"title":"Kimlik doğrulanamadı", "detail":"API anahtarı geçersiz veya devre dışı."}`.
-- Takip linkinde bir harfi değiştirin → "Takip bağlantısı bulunamadı" (404; var olmayan ile başkasınınki ayırt edilmez).
-
-## 4. Depo (magaza@kuryeops.local → Siparişler)
-
-| Adım | Kim | Takip sayfası |
-|---|---|---|
-| Sipariş API ile geldi | API | Alındı · "Tahmini teslim 16:12" |
-| **Depoda hazırlanıyor** düğmesi | magaza@ | Hazırlanıyor |
-| **Paketlendi** düğmesi | magaza@ | Paketlendi → aynı saniyede **Kuryeye atandı**, kurye "Emre K." |
-
-Paketlendi'ye geçince sistem kuryeyi otomatik atar (bölge, vardiya, kapasite, yük, uzaklık). Uygun kurye yoksa sipariş
-"Paketlendi" kalır, listede **Atama bekliyor** rozeti çıkar ve 30 sn'de bir yeniden denenir.
-
-Mağaza kullanıcısı yalnızca kendi siparişlerini görür; başka mağazanın sipariş adresini elle yazarsa 404 alır.
-Entegrasyon sayfası ve kurye atama ona kapalıdır.
-
-## 5. Teslimat (kargo@kuryeops.local → Siparişler)
-
-| Adım | Kim | Takip sayfası |
-|---|---|---|
-| **Kurye teslim aldı** düğmesi | kargo@ | Yolda adımı, büyük "10 dk içinde kapında", haritada kurye ve rota |
-| Kurye yola çıkar | simülasyon | Yolda; kurye işareti 5 sn'de bir ilerler, rota çizgisi kısalır |
-| Kurye adrese varır | simülasyon (durum makinesi, kurye rolüyle) | **Teslim edildi** |
-
-Simülasyon kuryeyi OSRM rotası boyunca 8 kat hızlı ilerletir (`Demo:SpeedFactor`); denemede Yolda → Teslim 70 sn sürdü.
-Dispatcher kurye değiştirebilir (Kuryeye atandı aşamasında, "Kuryeyi değiştir"), değişiklik çizelgeye notla yazılır.
-
-Geçersiz ya da eskimiş işlem: iki sekmede aynı siparişi açıp birinde ilerletin, diğerinde eski düğmeye basın →
-"… durumundaki sipariş … durumuna geçirilemez." uyarısı; durum değişmez, olay yazılmaz (JSON istemcide 409).
-
-## 6. Sonuçları göster
-
-**Siparişler → KO-30346 → Süreç çizelgesi** (yapan ve not ile):
-
-```
-15:42:14  Alındı               API                    Mağaza API'si ile alındı
-15:42:32  Depoda hazırlanıyor  magaza@kuryeops.local
-15:42:33  Paketlendi           magaza@kuryeops.local
-15:42:34  Kuryeye atandı       System                 Otomatik atama
-15:42:36  Kurye teslim aldı    kargo@kuryeops.local
-15:42:37  Yolda                Simülasyon             Yola çıktı (simülasyon)
-15:43:47  Teslim edildi        Simülasyon             Teslim edildi (simülasyon)
-```
-
-**Bildirimler**: müşteriye giden e-posta ve SMS'ler (gönderim simüle; "Simüle" durumu). Denemede 4 aşamada 8 mesaj:
-Siparişiniz alındı, Kurye siparişinizi teslim aldı, Siparişiniz yolda, Siparişiniz teslim edildi. Metinlerde takip linki ve tahmini saat var.
-
-**Webhook**: `WebhookDeliveries` tablosunda 7 gönderim, 7'si ilk denemede başarılı; mağaza tarafında 7 imzanın 7'si doğrulandı
-(Created, Preparing, Packed, Assigned, PickedUp, OnTheWay, Delivered).
+Mağazadan KO-30516 → magaza@ Hazırlanıyor/Paketlendi → otomatik atama (Emre Kaya) → kurye1 Teslim aldım → simülasyon Yolda ve
+Teslim. Mağazaya 7 webhook geldi, 7'si imza doğrulanarak işlendi; Siparişlerim "Teslim edildi". Sahte imza 401, eski olay yok sayıldı;
+KuryeOps kapalıyken ve anahtar iptal edilince mağaza Türkçe mesaj gösterdi, sepet ve form korundu.
 
 ## Sorun giderme
 
-- Harita boşsa: internet bağlantısı (karolar Esri'den, Leaflet unpkg'den gelir). Rota OSRM'ye ulaşamazsa düz kesikli çizgiye düşer.
-- Giriş olmuyorsa: `dotnet user-secrets list` ile parolaları kontrol edin; demo kullanıcıları ancak `SeedDemo:Password` tanımlıyken oluşur.
+- Mağaza "kargo bağlantısı henüz kurulmamış" diyorsa: `KuryeOps:ApiKey` user-secrets'ta yok (adım 0).
+- Siparişlerim güncellenmiyorsa: webhook adresi ve `KuryeOps:WebhookSecret` (mağaza logunda "imza doğrulanamadı" uyarısı). Mağaza
+  siparişleri bellekte tutar; mağaza yeniden başlarsa liste boşalır (KuryeOps'taki siparişler durur).
+- Harita boşsa: internet (karolar Esri'den, Leaflet unpkg'den). OSRM'ye ulaşılamazsa rota düz kesikli çizgiye düşer.
 - Saatler tutmuyorsa: Admin → Canlı harita → **Örnek veriyi yenile**.

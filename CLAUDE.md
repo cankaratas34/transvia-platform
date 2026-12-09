@@ -61,15 +61,21 @@ Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "
 - Panel: `/Orders` (aşama düğmeleri, elle atama/kurye değiştirme), `/ApiKeys` (Admin: anahtar ve webhook; ham değer bir kez gösterilir), `/Notifications`.
 - Demo (yalnız Development): açılışta ve Admin düğmesiyle `DemoDataService` örnek veriyi "şimdi"ye göre yeniler; `CourierSimulationService` kuryeyi OSRM rotasında ilerletir, varınca durum makinesiyle teslim eder.
 
+## Kurye ekranı ve taslak mağaza (9 Aralık 2026, plan: docs/2026-12-09-kurye-ekrani-ve-magaza-sitesi.md)
+- `/Courier` (Courier rolü, kendi mobil düzeni `_CourierLayout`): bana atanmış teslimatlar, rota, tek dokunuşla aşama, Teslim edilemedi (FailureReasons). Kurye `Couriers.UserId` ile bulunur; başkasının teslimatı 404.
+- `POST /api/courier/location` (çerez, JSON): gerçek konum son 30 sn'de geldiyse simülasyon o kuryeyi sürmez (`ICourierPresence`, bellekte).
+- `KuryeOps.DemoStore` (port 5100, veritabanı yok): Moda Kitabevi; API'yi `KuryeOpsClient` ile çağırır, `/webhooks/kuryeops` imzayı doğrular, eski olayı yok sayar. `scripts/run-demo.ps1` iki projeyi başlatır.
+- Ortak HTTP parçaları `Infrastructure/HttpPipeline`: takip verisine IP+token başına dakikada 60 istek (429), `/api` altında gövdesiz hatalar Türkçe problem+json.
+- Müşteri portalı menüden ve kayıt akışı koddan kaldırıldı; "Gemi ekranı" sekmesi yalnızca gemi profilinde.
+
 ## Çalıştırma
-- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory, 71 test).
-- Sırlar user-secrets'ta: `SeedAdmin:Password`, `SeedDemo:Password` (magaza@ ve kargo@kuryeops.local). Repoda parola/anahtar yok.
+- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 112 test).
+- Sırlar user-secrets'ta: KuryeOps.Web'de `SeedAdmin:Password`, `SeedDemo:Password` (magaza@, kargo@, kurye1@, kurye2@kuryeops.local); KuryeOps.DemoStore'da `KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`. Repoda parola/anahtar yok.
 - Veritabanı: LocalDB `KuryeOpsDb`; `scripts.sql` sonra `scripts_v2_api.sql`, `sqlcmd -I -f 65001` ile. Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
-- Demo adımları: `docs/DEMO_AKISI.md`; örnek sipariş: `scripts/demo-order.ps1 -ApiKey ko_live_...`.
+- Demo adımları: `docs/DEMO_AKISI.md` (iki pencereli senaryo); `scripts/run-demo.ps1`; tek sipariş: `scripts/demo-order.ps1 -ApiKey ko_live_...`.
 
 ## Sıradaki işler
-1. 3C Kurye mobil ekranı (rota, tek dokunuşla durum; şimdilik kurye geçişlerini Dispatcher yapıyor).
-2. 3D `KuryeOps.DemoStore`: taslak mağaza sitesi (API'yi `demo-order.ps1` yerine gerçek bir siteden çağırır, webhook alır).
-3. 3E Ek testler: TrafficService, SLA izleme `BackgroundService`.
-4. Müşteri portalı (ürün, sepet) ve sipariş detayı ekranlarını yeni yöne taşıma; ER diyagramı.
-5. İsteğe bağlı: Docker, CI, Azure.
+1. Paket/abonelik sistemi ve yapay zeka ek paketi: Plans, Subscriptions, MerchantAddOns, UsageCounters tabloları; Admin'de "Firmalar" ekranı (mağaza başına paket, kullanım sayaçları, ek paket açma/kapama).
+2. 3E Ek testler: TrafficService, SLA izleme `BackgroundService`.
+3. ER diyagramı (47 tablo) ve rapor.
+4. İsteğe bağlı: Docker (multi-stage + SQL Server 2022 compose), GitHub Actions CI, Azure.
