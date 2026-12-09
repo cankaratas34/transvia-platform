@@ -130,8 +130,11 @@ builder.Services.AddScoped<IOrderStateMachine, OrderStateMachine>();
 builder.Services.AddScoped<ICourierAssignmentService, CourierAssignmentService>();
 builder.Services.AddScoped<IOrderIntakeService, OrderIntakeService>();
 builder.Services.AddHostedService<UnassignedRetryService>();
-builder.Services.AddScoped<INotificationService, NullNotificationService>();
-builder.Services.AddScoped<IWebhookDispatcher, NullWebhookDispatcher>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
+builder.Services.AddHttpClient(WebhookSenderService.HttpClientName, c => c.Timeout = WebhookSenderService.Timeout)
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHostedService<WebhookSenderService>();
 
 // Demo: örnek veriyi yenileme ve canlı kurye hareketi (yalnızca Development)
 var demoOptions = builder.Configuration.GetSection(CourierSimulationOptions.Section).Get<CourierSimulationOptions>() ?? new();

@@ -1,0 +1,73 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Unicode;
+using KuryeOps.Web.Constants;
+using KuryeOps.Web.Data;
+using KuryeOps.Web.Models.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace KuryeOps.Web.Services.Webhooks;
+
+/// <summary>
+/// Olayı, siparişin mağazasının her aktif webhook adresi için WebhookDeliveries kuyruğuna yazar.
+/// Gönderim burada yapılmaz (WebhookSenderService); böylece mağazanın sunucusu çökük olsa da
+/// durum değişikliği beklemez.
+/// </summary>
+public sealed class WebhookDispatcher(KuryeOpsDbContext db, ITrackingLinks links, TimeProvider clock) : IWebhookDispatcher
+{
+    public const string SignatureHeader = "X-KuryeOps-Signature";
+
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
+    };
+
+    /// <summary>Gövdenin HMAC-SHA256 imzası: "sha256=" + küçük harf hex. Mağaza aynı sırla doğrular.</summary>
+    public static string Sign(string secret, string body) =>
+        "sha256=" + Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(body)));
+
+    public async Task EnqueueAsync(int orderId, string eventType, CancellationToken ct)
+    {
+        var order = await db.Orders.AsNoTracking()
+            .Where(o => o.OrderId == orderId && o.MerchantId != null)
+            .Select(o => new { o.OrderNo, o.ExternalRef, o.MerchantId, o.TrackingToken, o.OrderStatus.Code })
+            .FirstOrDefaultAsync(ct);
+        if (order is null) return; // mağazası olmayan (portal) siparişlerin webhook'u yok
+
+        var endpoints = await db.WebhookEndpoints.AsNoTracking()
+            .Where(e => e.MerchantId == order.MerchantId && e.IsActive)
+            .Select(e => e.WebhookEndpointId)
+            .ToListAsync(ct);
+        if (endpoints.Count == 0) return;
+
+        var now = clock.GetLocalNow().DateTime;
+        now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
+        var payload = JsonSerializer.Serialize(new
+        {
+            @event = eventType,
+            orderNo = order.OrderNo,
+            externalRef = order.ExternalRef,
+            status = order.Code,
+            statusLabel = DeliveryStatuses.DisplayName(order.Code),
+            occurredAt = clock.GetUtcNow().ToOffset(clock.LocalTimeZone.GetUtcOffset(now)),
+            trackingUrl = links.For(order.TrackingToken)
+        }, Json);
+
+        foreach (var id in endpoints)
+        {
+            db.WebhookDeliveries.Add(new WebhookDelivery
+            {
+                WebhookEndpointId = id,
+                OrderId = orderId,
+                EventType = eventType,
+                Payload = payload,
+                Attempts = 0,
+                NextAttemptAt = now,
+                CreatedAt = now
+            });
+        }
+        await db.SaveChangesAsync(ct);
+    }
+}

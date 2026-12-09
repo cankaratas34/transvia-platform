@@ -113,6 +113,8 @@ public class CourierAssignmentTests
 /// <summary>Sabit yerel saat (UTC = yerel).</summary>
 public sealed class FixedTime(DateTime local) : TimeProvider
 {
-    public override DateTimeOffset GetUtcNow() => new(DateTime.SpecifyKind(local, DateTimeKind.Utc));
+    private DateTime now = local;
+    public void Advance(TimeSpan by) => now += by;
+    public override DateTimeOffset GetUtcNow() => new(DateTime.SpecifyKind(now, DateTimeKind.Utc));
     public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
 }
