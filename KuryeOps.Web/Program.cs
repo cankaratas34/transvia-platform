@@ -3,6 +3,9 @@ using KuryeOps.Web.Data;
 using KuryeOps.Web.Models;
 using KuryeOps.Web.Models.Identity;
 using KuryeOps.Web.Services;
+using KuryeOps.Web.Services.Notifications;
+using KuryeOps.Web.Services.Orders;
+using KuryeOps.Web.Services.Webhooks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.WebEncoders;
@@ -91,6 +94,11 @@ builder.Services.AddScoped<ITermService, TermService>();
 // Operasyon paneli: trafik simülasyonu, OSRM rotası, panel verisi
 builder.Services.AddScoped<ITrafficService, TrafficService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+// Sipariş durum makinesi ve yan etkileri (bildirim ve webhook kuyruğu)
+builder.Services.AddScoped<IOrderStateMachine, OrderStateMachine>();
+builder.Services.AddScoped<INotificationService, NullNotificationService>();
+builder.Services.AddScoped<IWebhookDispatcher, NullWebhookDispatcher>();
+
 builder.Services.AddHttpClient<IRouteService, OsrmRouteService>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Routing:OsrmBaseUrl"] ?? "https://router.project-osrm.org/");
