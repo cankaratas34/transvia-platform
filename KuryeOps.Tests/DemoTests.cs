@@ -118,7 +118,7 @@ public class DemoTests
         Assert.All(db.OrderItems, r => Assert.Contains(r.OrderId, orderIds));
         Assert.All(db.Notifications, r => Assert.Contains(r.OrderId!.Value, orderIds));
         Assert.All(db.Payments, r => Assert.Contains(r.OrderId, orderIds));
-        Assert.All(db.Invoices, r => Assert.Contains(r.OrderId, orderIds));
+        Assert.All(db.Invoices, r => Assert.Contains(r.OrderId!.Value, orderIds));
     }
 
     [Fact]

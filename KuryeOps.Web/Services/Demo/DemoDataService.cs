@@ -182,7 +182,7 @@ public sealed class DemoDataService(KuryeOpsDbContext db, TimeProvider clock, IL
             db.OrderItems.RemoveRange(await db.OrderItems.Where(r => old.Contains(r.OrderId)).ToListAsync(ct));
             db.Notifications.RemoveRange(await db.Notifications.Where(n => n.OrderId != null && old.Contains(n.OrderId.Value)).ToListAsync(ct));
             db.Payments.RemoveRange(await db.Payments.Where(r => old.Contains(r.OrderId)).ToListAsync(ct));
-            db.Invoices.RemoveRange(await db.Invoices.Where(r => old.Contains(r.OrderId)).ToListAsync(ct));
+            db.Invoices.RemoveRange(await db.Invoices.Where(r => r.OrderId != null && old.Contains(r.OrderId.Value)).ToListAsync(ct));
             db.WebhookDeliveries.RemoveRange(await db.WebhookDeliveries.Where(w => old.Contains(w.OrderId)).ToListAsync(ct));
             db.DeliveryEvents.RemoveRange(oldDeliveries.SelectMany(d => d.DeliveryEvents));
             db.Deliveries.RemoveRange(oldDeliveries);

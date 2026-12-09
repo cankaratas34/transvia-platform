@@ -54,6 +54,8 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<Merchant> Merchants { get; set; }
 
+    public virtual DbSet<MerchantAddOn> MerchantAddOns { get; set; }
+
     public virtual DbSet<Notification> Notifications { get; set; }
 
     public virtual DbSet<Order> Orders { get; set; }
@@ -69,6 +71,8 @@ public partial class KuryeOpsDbContext : DbContext
     public virtual DbSet<Payment> Payments { get; set; }
 
     public virtual DbSet<PaymentMethod> PaymentMethods { get; set; }
+
+    public virtual DbSet<Plan> Plans { get; set; }
 
     public virtual DbSet<PricingRule> PricingRules { get; set; }
 
@@ -90,7 +94,11 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<SlaPolicy> SlaPolicies { get; set; }
 
+    public virtual DbSet<Subscription> Subscriptions { get; set; }
+
     public virtual DbSet<TrafficSnapshot> TrafficSnapshots { get; set; }
+
+    public virtual DbSet<UsageCounter> UsageCounters { get; set; }
 
     public virtual DbSet<Vehicle> Vehicles { get; set; }
 
@@ -527,15 +535,25 @@ public partial class KuryeOpsDbContext : DbContext
 
             entity.HasIndex(e => e.InvoiceNo, "UQ_Invoices_InvoiceNo").IsUnique();
 
+            entity.HasIndex(e => new { e.MerchantId, e.PeriodStart }, "UX_Invoices_MerchantPeriod")
+                .IsUnique()
+                .HasFilter("([MerchantId] IS NOT NULL AND [PeriodStart] IS NOT NULL)");
+
+            entity.Property(e => e.Currency)
+                .HasMaxLength(3)
+                .HasDefaultValue("TRY", "DF_Invoices_Currency");
             entity.Property(e => e.InvoiceNo).HasMaxLength(25);
             entity.Property(e => e.IssueDate).HasDefaultValueSql("(sysdatetime())", "DF_Invoices_IssueDate");
             entity.Property(e => e.Subtotal).HasColumnType("decimal(10, 2)");
             entity.Property(e => e.TaxAmount).HasColumnType("decimal(10, 2)");
             entity.Property(e => e.Total).HasColumnType("decimal(10, 2)");
 
+            entity.HasOne(d => d.Merchant).WithMany(p => p.Invoices)
+                .HasForeignKey(d => d.MerchantId)
+                .HasConstraintName("FK_Invoices_Merchants");
+
             entity.HasOne(d => d.Order).WithMany(p => p.Invoices)
                 .HasForeignKey(d => d.OrderId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Invoices_Orders");
         });
 
@@ -558,6 +576,22 @@ public partial class KuryeOpsDbContext : DbContext
                 .HasForeignKey(d => d.ZoneId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Merchants_Zones");
+        });
+
+        modelBuilder.Entity<MerchantAddOn>(entity =>
+        {
+            entity.HasIndex(e => new { e.MerchantId, e.AddOnCode }, "UQ_MerchantAddOns").IsUnique();
+
+            entity.Property(e => e.AddOnCode).HasMaxLength(40);
+            entity.Property(e => e.ChangedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysdatetime())", "DF_MerchantAddOns_ChangedAt");
+            entity.Property(e => e.ChangedBy).HasMaxLength(450);
+
+            entity.HasOne(d => d.Merchant).WithMany(p => p.MerchantAddOns)
+                .HasForeignKey(d => d.MerchantId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MerchantAddOns_Merchants");
         });
 
         modelBuilder.Entity<Notification>(entity =>
@@ -768,6 +802,17 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.MethodName).HasMaxLength(50);
         });
 
+        modelBuilder.Entity<Plan>(entity =>
+        {
+            entity.HasIndex(e => e.Code, "UQ_Plans_Code").IsUnique();
+
+            entity.Property(e => e.Code).HasMaxLength(20);
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Plans_IsActive");
+            entity.Property(e => e.MonthlyPriceUsd).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.OverageUsdPerOrder).HasColumnType("decimal(10, 4)");
+            entity.Property(e => e.PlanName).HasMaxLength(60);
+        });
+
         modelBuilder.Entity<PricingRule>(entity =>
         {
             entity.HasIndex(e => e.ZoneId, "IX_PricingRules_ZoneId");
@@ -942,6 +987,28 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.PolicyName).HasMaxLength(50);
         });
 
+        modelBuilder.Entity<Subscription>(entity =>
+        {
+            entity.HasIndex(e => e.MerchantId, "UX_Subscriptions_ActiveMerchant")
+                .IsUnique()
+                .HasFilter("([Status]=N'Active')");
+
+            entity.Property(e => e.StartedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysdatetime())", "DF_Subscriptions_StartedAt");
+            entity.Property(e => e.Status).HasMaxLength(20);
+
+            entity.HasOne(d => d.Merchant).WithOne(p => p.Subscription)
+                .HasForeignKey<Subscription>(d => d.MerchantId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Subscriptions_Merchants");
+
+            entity.HasOne(d => d.Plan).WithMany(p => p.Subscriptions)
+                .HasForeignKey(d => d.PlanId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Subscriptions_Plans");
+        });
+
         modelBuilder.Entity<TrafficSnapshot>(entity =>
         {
             entity.HasIndex(e => new { e.ZoneId, e.HourOfDay }, "UQ_TrafficSnapshots_ZoneHour").IsUnique();
@@ -952,6 +1019,16 @@ public partial class KuryeOpsDbContext : DbContext
                 .HasForeignKey(d => d.ZoneId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_TrafficSnapshots_Zones");
+        });
+
+        modelBuilder.Entity<UsageCounter>(entity =>
+        {
+            entity.HasIndex(e => new { e.MerchantId, e.PeriodStart }, "UQ_UsageCounters_Period").IsUnique();
+
+            entity.HasOne(d => d.Merchant).WithMany(p => p.UsageCounters)
+                .HasForeignKey(d => d.MerchantId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_UsageCounters_Merchants");
         });
 
         modelBuilder.Entity<Vehicle>(entity =>

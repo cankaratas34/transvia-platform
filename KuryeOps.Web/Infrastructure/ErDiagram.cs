@@ -17,7 +17,7 @@ public static class ErDiagram
         ("Filo", ["VehicleTypes", "Vehicles", "Couriers", "CourierZones", "Shifts", "CourierShifts", "VehicleMaintenance", "FuelLogs", "CourierDocuments", "Hubs"]),
         ("Katalog ve ticari", ["Merchants", "Products", "ProductCategories", "Carts", "CartItems", "PackageTypes", "PaymentMethods", "Payments", "Invoices",
             "PricingRules", "Coupons", "SectorProfiles"]),
-        ("Paket ve abonelik", ["Plans", "Subscriptions", "MerchantAddOns", "UsageCounters", "AddOns"]),
+        ("Paket ve abonelik", ["Plans", "Subscriptions", "MerchantAddOns", "UsageCounters"]),
         ("Konum ve trafik", ["Zones", "CourierLocations", "RoutePlans", "RouteStops", "TrafficSnapshots"]),
         ("Entegrasyon ve denetim", ["ApiKeys", "WebhookEndpoints", "WebhookDeliveries", "AuditLogs"])
     ];

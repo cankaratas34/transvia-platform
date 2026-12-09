@@ -7,7 +7,7 @@ public partial class Invoice
 {
     public int InvoiceId { get; set; }
 
-    public int OrderId { get; set; }
+    public int? OrderId { get; set; }
 
     public string InvoiceNo { get; set; } = null!;
 
@@ -19,5 +19,13 @@ public partial class Invoice
 
     public decimal Total { get; set; }
 
-    public virtual Order Order { get; set; } = null!;
+    public int? MerchantId { get; set; }
+
+    public DateOnly? PeriodStart { get; set; }
+
+    public string Currency { get; set; } = null!;
+
+    public virtual Merchant? Merchant { get; set; }
+
+    public virtual Order? Order { get; set; }
 }

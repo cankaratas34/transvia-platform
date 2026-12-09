@@ -21,11 +21,19 @@ public partial class Merchant
 
     public virtual ICollection<ApiKey> ApiKeys { get; set; } = new List<ApiKey>();
 
+    public virtual ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
+
+    public virtual ICollection<MerchantAddOn> MerchantAddOns { get; set; } = new List<MerchantAddOn>();
+
     public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
 
     public virtual ICollection<Product> Products { get; set; } = new List<Product>();
 
     public virtual SectorProfile? SectorProfile { get; set; }
+
+    public virtual Subscription? Subscription { get; set; }
+
+    public virtual ICollection<UsageCounter> UsageCounters { get; set; } = new List<UsageCounter>();
 
     public virtual ICollection<WebhookEndpoint> WebhookEndpoints { get; set; } = new List<WebhookEndpoint>();
 

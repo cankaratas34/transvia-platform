@@ -193,9 +193,11 @@ public class InvoiceAdmin(KuryeOpsDbContext db, IAuditService audit) : ReadOnlyA
 
     protected override IReadOnlyList<Column> Columns =>
     [
-        new("Fatura no", e => e.InvoiceNo), new("Sipariş", e => e.Order.OrderNo),
-        new("Mağaza", e => e.Order.Merchant == null ? null : e.Order.Merchant.MerchantName),
-        new("Tarih", e => e.IssueDate), new("Ara toplam", e => e.Subtotal, Money()), new("KDV", e => e.TaxAmount, Money()), new("Toplam", e => e.Total, Money())
+        new("Fatura no", e => e.InvoiceNo),
+        new("Konu", e => e.Order != null ? "Sipariş " + e.Order.OrderNo : "Abonelik " + e.PeriodStart),
+        new("Mağaza", e => e.Merchant != null ? e.Merchant.MerchantName : e.Order != null && e.Order.Merchant != null ? e.Order.Merchant.MerchantName : null),
+        new("Tarih", e => e.IssueDate), new("Ara toplam", e => e.Subtotal, Plain2), new("Vergi", e => e.TaxAmount, Plain2), new("Toplam", e => e.Total, Plain2),
+        new("Para birimi", e => e.Currency)
     ];
 
     protected override int DefaultSort => 3;
@@ -203,9 +205,16 @@ public class InvoiceAdmin(KuryeOpsDbContext db, IAuditService audit) : ReadOnlyA
     protected override string? DateRangeLabel => "Fatura tarihi";
     protected override Expression<Func<Invoice, bool>> InRange(DateOnly? from, DateOnly? to) =>
         e => (from == null || e.IssueDate >= from) && (to == null || e.IssueDate <= to);
-    protected override Expression<Func<Invoice, bool>> Search(string p) => e => EF.Functions.Like(e.InvoiceNo, p) || EF.Functions.Like(e.Order.OrderNo, p);
+    // Sipariş faturası TRY, aylık abonelik faturası USD: tutar para birimi sütunuyla birlikte okunur.
+    private static AdminCell Plain2(object? v) => new(v is decimal d ? d.ToString("N2", new System.Globalization.CultureInfo("tr-TR")) : "—", Numeric: true);
+
+    protected override IReadOnlyList<(string, string, Expression<Func<Invoice, bool>>)> Filters =>
+        [("orders", "Sipariş faturaları", e => e.OrderId != null), ("subscriptions", "Aylık abonelik faturaları", e => e.PeriodStart != null)];
+
+    protected override Expression<Func<Invoice, bool>> Search(string p) =>
+        e => EF.Functions.Like(e.InvoiceNo, p) || (e.Order != null && EF.Functions.Like(e.Order.OrderNo, p)) || (e.Merchant != null && EF.Functions.Like(e.Merchant.MerchantName, p));
     protected override string Describe(Invoice e) => "Fatura " + e.InvoiceNo;
-    protected override IReadOnlyList<AdminLink> DetailLinks(Invoice e) => [new AdminLink("Siparişe git", $"/Orders/Details/{e.OrderId}")];
+    protected override IReadOnlyList<AdminLink> DetailLinks(Invoice e) => e.OrderId is int id ? [new AdminLink("Siparişe git", $"/Orders/Details/{id}")] : [];
 }
 
 public class PaymentAdmin(KuryeOpsDbContext db, IAuditService audit) : ReadOnlyAdmin<Payment>(db, audit)
