@@ -55,7 +55,7 @@ public class CourierSimulationTests
 
     private static CourierSimulationService Sim(ServiceProvider sp, double speedMultiplier) =>
         new(sp.GetRequiredService<IServiceScopeFactory>(), NullLogger<CourierSimulationService>.Instance,
-            new CourierSimulationOptions { SpeedMultiplier = speedMultiplier });
+            new CourierSimulationOptions { SpeedFactor = speedMultiplier });
 
     [Fact]
     public async Task Tick_Moves_OnTheWay_Courier_Toward_Destination()

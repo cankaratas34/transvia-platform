@@ -1,3 +1,5 @@
+using KuryeOps.Web.Infrastructure;
+using Microsoft.AspNetCore.RateLimiting;
 using KuryeOps.Web.Services.Tracking;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -24,6 +26,7 @@ public sealed class TrackingController(ITrackingService tracking) : Controller
 
     /// <summary>Sayfanın 5 sn'de bir çektiği veri. route=true ise kuryeden adrese rota da döner.</summary>
     [HttpGet("{token}/data")]
+    [EnableRateLimiting(HttpPipeline.TrackingPolicy)]
     public async Task<IActionResult> Data(string token, bool route, CancellationToken ct)
     {
         Protect();

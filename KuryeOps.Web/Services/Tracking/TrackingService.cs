@@ -1,5 +1,6 @@
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
+using KuryeOps.Web.Services.Demo;
 using KuryeOps.Web.Services.Orders;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +14,8 @@ public sealed class TrackingService(
     KuryeOpsDbContext db,
     ITrafficService traffic,
     IRouteService routes,
-    TimeProvider clock) : ITrackingService
+    TimeProvider clock,
+    CourierSimulationOptions demo) : ITrackingService
 {
     private const string DefaultAccent = "#ff7a1a";
 
@@ -116,7 +118,7 @@ public sealed class TrackingService(
             var factor = await traffic.GetFactorAsync(o.ZoneId, now.Hour + now.Minute / 60.0, ct);
             var km = GeoPoint.DistanceKm(from, destination) * DashboardService.RoadDetourFactor;
             var est = traffic.Estimate(km, (double)(delivery!.Speed ?? (decimal)TrafficService.DefaultSpeedKmh), factor);
-            etaMinutes = Math.Max(1, est.TotalMinutes);
+            etaMinutes = demo.ScaleEta(Math.Max(1, est.TotalMinutes));
 
             if (includeRoute)
             {

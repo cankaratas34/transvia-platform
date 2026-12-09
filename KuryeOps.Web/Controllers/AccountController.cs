@@ -1,20 +1,16 @@
 using System.Security.Claims;
 using KuryeOps.Web.Constants;
-using KuryeOps.Web.Data;
-using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Models.Identity;
 using KuryeOps.Web.Models.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace KuryeOps.Web.Controllers;
 
 public class AccountController(
     SignInManager<ApplicationUser> signInManager,
     UserManager<ApplicationUser> userManager,
-    KuryeOpsDbContext db,
     ILogger<AccountController> logger) : Controller
 {
     private const string InvalidLogin = "E-posta adresi ya da parola hatalı.";
@@ -71,82 +67,6 @@ public class AccountController(
             return LocalRedirect(model.ReturnUrl);
 
         return Redirect(RoleRoutes.HomeFor(await userManager.GetRolesAsync(user)));
-    }
-
-    [HttpGet, AllowAnonymous]
-    public IActionResult Register()
-    {
-        if (User.Identity?.IsAuthenticated == true)
-            return Redirect(RoleRoutes.HomeFor(CurrentRoles()));
-
-        return View(new RegisterViewModel());
-    }
-
-    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(RegisterViewModel model)
-    {
-        if (!ModelState.IsValid) return View(model);
-
-        var email = model.Email.Trim();
-        var existingCustomer = await db.Customers.FirstOrDefaultAsync(c => c.Email == email);
-        if (existingCustomer?.UserId is not null)
-        {
-            ModelState.AddModelError(nameof(model.Email), "Bu e-posta adresiyle kayıtlı bir müşteri hesabı zaten var.");
-            return View(model);
-        }
-
-        var user = new ApplicationUser
-        {
-            UserName = email,
-            Email = email,
-            FullName = model.FullName.Trim(),
-            PhoneNumber = string.IsNullOrWhiteSpace(model.Phone) ? null : model.Phone.Trim()
-        };
-
-        var created = await userManager.CreateAsync(user, model.Password);
-        if (!created.Succeeded)
-        {
-            // Model düzeyinde eklenir ki parola kurallarının hepsi özet listesinde birlikte görünsün.
-            foreach (var e in created.Errors)
-                ModelState.AddModelError(string.Empty, e.Description);
-            return View(model);
-        }
-
-        // Identity ve alan şeması ayrı DbContext'lerde; ikinci adım başarısız olursa ilk adım geri alınır.
-        try
-        {
-            var roleResult = await userManager.AddToRoleAsync(user, Roles.Customer);
-            if (!roleResult.Succeeded)
-                throw new InvalidOperationException(string.Join("; ", roleResult.Errors.Select(e => e.Description)));
-
-            if (existingCustomer is not null)
-            {
-                // Kaydı daha önce operasyon tarafından açılmış müşteri: hesabı mevcut kayda bağla.
-                existingCustomer.UserId = user.Id;
-            }
-            else
-            {
-                db.Customers.Add(new Customer
-                {
-                    UserId = user.Id,
-                    FullName = user.FullName,
-                    Email = email,
-                    Phone = user.PhoneNumber,
-                    CustomerType = "Individual"
-                });
-            }
-            await db.SaveChangesAsync();
-        }
-        catch (Exception ex) when (ex is DbUpdateException or InvalidOperationException)
-        {
-            logger.LogError(ex, "Müşteri kaydı tamamlanamadı, Identity kullanıcısı geri alınıyor: {Email}", email);
-            await userManager.DeleteAsync(user);
-            ModelState.AddModelError(string.Empty, "Kayıt tamamlanamadı. Lütfen biraz sonra tekrar deneyin.");
-            return View(model);
-        }
-
-        await signInManager.SignInAsync(user, isPersistent: false);
-        return Redirect(RoleRoutes.Portal);
     }
 
     [HttpPost, Authorize, ValidateAntiForgeryToken]

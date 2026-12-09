@@ -2,6 +2,10 @@ using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services;
 using KuryeOps.Web.Services.Demo;
+using KuryeOps.Web.Services.Notifications;
+using KuryeOps.Web.Services.Orders;
+using KuryeOps.Web.Services.Webhooks;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace KuryeOps.Tests;
@@ -89,5 +93,98 @@ public class DemoTests
         var history = db.Orders.Where(o => o.OrderNo.StartsWith(DemoDataService.HistoryPrefix)).ToList();
         Assert.NotEmpty(history);
         Assert.All(history, h => Assert.Equal(1, h.CustomerId));
+    }
+
+    private sealed class Links : ITrackingLinks
+    {
+        public string For(string token) => "http://test/t/" + token;
+    }
+
+    private sealed class StraightRoutes : IRouteService
+    {
+        public Task<RouteResult> GetRouteAsync(IReadOnlyList<GeoPoint> waypoints, CancellationToken ct = default) =>
+            Task.FromResult(new RouteResult(waypoints, GeoPoint.PathKm(waypoints), "fallback"));
+    }
+
+    private sealed class NoTraffic : ITrafficService
+    {
+        public Task<decimal> GetFactorAsync(int zoneId, double hour, CancellationToken ct = default) => Task.FromResult(1m);
+        public Task<IReadOnlyDictionary<int, decimal>> GetFactorsAsync(double hour, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyDictionary<int, decimal>>(new Dictionary<int, decimal>());
+        public TrafficEstimate Estimate(double distanceKm, double speedKmh, decimal factor) => new(distanceKm, speedKmh, factor, 0, 0);
+    }
+
+    /// <summary>Örnek sipariş KO-20417 (gecikmiş, kurye 2), mağazanın webhook adresi var; gerçek bildirim ve webhook servisleri.</summary>
+    private static (ServiceProvider Sp, string Name) SeededDemo()
+    {
+        var name = Guid.NewGuid().ToString("N");
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<TimeProvider>(new FixedTime(new DateTime(2026, 12, 9, 10, 0, 0)));
+        services.AddScoped(_ => TestDb.Create(name));
+        services.AddSingleton<ITrackingLinks, Links>();
+        services.AddScoped<IOrderStateMachine, OrderStateMachine>();
+        services.AddScoped<ICourierAssignmentService, CourierAssignmentService>();
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
+        services.AddScoped<IRouteService, StraightRoutes>();
+        services.AddScoped<ITrafficService, NoTraffic>();
+        services.AddScoped<DemoDataService>();
+        var sp = services.BuildServiceProvider();
+
+        using var db = TestDb.Create(name);
+        TestDb.SeedOrderScenario(db);
+        db.Orders.Single().OrderNo = "KO-20417";
+        db.Couriers.Add(new Courier { CourierId = 2, FullName = "Seda Tunç", Phone = "2", MaxActiveOrders = 4, Status = "Available", IsActive = true, HireDate = new DateOnly(2025, 1, 1) });
+        db.CourierLocations.Add(new CourierLocation { CourierId = 2, Lat = 41.0274m, Lng = 29.0256m, RecordedAt = new DateTime(2026, 12, 9, 9, 59, 0) });
+        db.WebhookEndpoints.Add(new WebhookEndpoint { WebhookEndpointId = 1, MerchantId = 1, Url = "http://magaza.test/hook", Secret = "s", IsActive = true, CreatedAt = DateTime.Now });
+        db.SaveChanges();
+        return (sp, name);
+    }
+
+    private static async Task RefreshAsync(ServiceProvider sp)
+    {
+        using var scope = sp.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<DemoDataService>().RefreshAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Startup_Refresh_Does_Not_Create_Notifications_Or_Webhooks()
+    {
+        var (sp, name) = SeededDemo();
+
+        // Açılış = örnek veriyi yenile + simülasyonun ilk adımı.
+        await RefreshAsync(sp);
+        int eventsAfterRefresh;
+        using (var db = TestDb.Create(name)) eventsAfterRefresh = db.DeliveryEvents.Count();
+        await new CourierSimulationService(sp.GetRequiredService<IServiceScopeFactory>(), NullLogger<CourierSimulationService>.Instance,
+            new CourierSimulationOptions { LiveSimulation = true, SpeedFactor = 8 }).TickAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
+
+        using var check = TestDb.Create(name);
+        Assert.Empty(check.Notifications);
+        Assert.Empty(check.WebhookDeliveries);
+        Assert.Equal(eventsAfterRefresh, check.DeliveryEvents.Count());
+    }
+
+    [Fact]
+    public async Task Refresh_Is_Idempotent_Same_Status_No_Events()
+    {
+        var (sp, name) = SeededDemo();
+
+        await RefreshAsync(sp);
+        List<int> first; string status;
+        using (var db = TestDb.Create(name))
+        {
+            first = db.DeliveryEvents.Where(e => e.Delivery.Order.OrderNo == "KO-20417").OrderBy(e => e.DeliveryEventId).Select(e => e.DeliveryEventId).ToList();
+            status = db.Orders.Where(o => o.OrderNo == "KO-20417").Select(o => o.OrderStatus.Code).Single();
+        }
+
+        await RefreshAsync(sp);
+
+        using var check = TestDb.Create(name);
+        Assert.Equal(status, check.Orders.Where(o => o.OrderNo == "KO-20417").Select(o => o.OrderStatus.Code).Single());
+        Assert.Equal(first, check.DeliveryEvents.Where(e => e.Delivery.Order.OrderNo == "KO-20417").OrderBy(e => e.DeliveryEventId).Select(e => e.DeliveryEventId).ToList());
+        Assert.Empty(check.Notifications);
+        Assert.Empty(check.WebhookDeliveries);
     }
 }

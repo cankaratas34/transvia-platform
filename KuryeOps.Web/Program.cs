@@ -1,3 +1,4 @@
+using KuryeOps.Web.Infrastructure;
 using KuryeOps.Web.Api;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
@@ -90,6 +91,8 @@ builder.Services.AddControllersWithViews(options =>
 })
 .ConfigureApiBehaviorOptions(options =>
 {
+    // [ApiController]'ın ürettiği hata gövdelerinde (404, 415 ...) Türkçe başlık.
+    foreach (var (status, mapping) in options.ClientErrorMapping) mapping.Title = HttpPipeline.Title(status);
     // API'nin otomatik 400 yanıtı (ör. bozuk JSON, eksik alan) Türkçe başlıklı ProblemDetails olsun.
     options.InvalidModelStateResponseFactory = context =>
     {
@@ -106,6 +109,7 @@ builder.Services.AddControllersWithViews(options =>
     };
 });
 builder.Services.AddProblemDetails();
+builder.Services.AddKuryeOpsRateLimits();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITrackingLinks, TrackingLinks>();
 
@@ -142,6 +146,7 @@ builder.Services.AddHostedService<WebhookSenderService>();
 
 // Demo: örnek veriyi yenileme ve canlı kurye hareketi (yalnızca Development)
 var demoOptions = builder.Configuration.GetSection(CourierSimulationOptions.Section).Get<CourierSimulationOptions>() ?? new();
+if (!builder.Environment.IsDevelopment()) demoOptions.LiveSimulation = false; // simülasyon yoksa ETA da ölçeklenmez
 builder.Services.AddSingleton(demoOptions);
 builder.Services.AddScoped<DemoDataService>();
 if (builder.Environment.IsDevelopment() && demoOptions.LiveSimulation)
@@ -170,10 +175,11 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-// Gövdesiz 404/403 gibi yanıtlar Türkçe sayfa olsun (gövdesi olanlar, ör. API ProblemDetails, etkilenmez).
-app.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}");
+// Gövdesiz 404/405 gibi yanıtlar: /api altında Türkçe ProblemDetails, diğer yollarda Türkçe sayfa.
+app.UseKuryeOpsStatusPages();
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

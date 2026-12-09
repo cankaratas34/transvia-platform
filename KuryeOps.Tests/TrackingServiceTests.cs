@@ -2,6 +2,7 @@ using System.Text.Json;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services;
+using KuryeOps.Web.Services.Demo;
 using KuryeOps.Web.Services.Tracking;
 
 namespace KuryeOps.Tests;
@@ -29,7 +30,8 @@ public class TrackingServiceTests
         }
     }
 
-    private static TrackingService Service(KuryeOpsDbContext db) => new(db, new FlatTraffic(), new StraightRoutes(), Clock);
+    private static TrackingService Service(KuryeOpsDbContext db, CourierSimulationOptions? demo = null) =>
+        new(db, new FlatTraffic(), new StraightRoutes(), Clock, demo ?? new CourierSimulationOptions());
 
     /// <summary>Kurye yolda: telefonlu müşteri, telefonlu kurye, sırayla üç olay.</summary>
     private static KuryeOpsDbContext OnTheWay()
@@ -123,5 +125,20 @@ public class TrackingServiceTests
         Assert.Null(model.Courier);
         Assert.Null(model.EtaMinutes);
         Assert.Equal(new DateTime(2026, 12, 9, 10, 30, 0), model.ExpectedAt);
+    }
+
+    [Fact]
+    public async Task Demo_Eta_Is_Divided_By_SpeedFactor()
+    {
+        using var db = OnTheWay();
+        var real = (await Service(db).GetAsync(Token, CancellationToken.None))!.EtaMinutes!.Value;
+
+        var live = await Service(db, new CourierSimulationOptions { LiveSimulation = true, SpeedFactor = 8 }).GetAsync(Token, CancellationToken.None);
+        var off = await Service(db, new CourierSimulationOptions { LiveSimulation = false, SpeedFactor = 8 }).GetAsync(Token, CancellationToken.None);
+
+        Assert.True(real >= 5);
+        Assert.Equal((int)Math.Ceiling(real / 8.0), live!.EtaMinutes);
+        Assert.Equal(real, off!.EtaMinutes);
+        Assert.Equal(Clock.GetLocalNow().DateTime.AddMinutes(live.EtaMinutes!.Value), live.ExpectedAt);
     }
 }

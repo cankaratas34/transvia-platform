@@ -3,6 +3,7 @@ using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Dashboard;
 using KuryeOps.Web.Models.Entities;
+using KuryeOps.Web.Services.Demo;
 using Microsoft.EntityFrameworkCore;
 
 namespace KuryeOps.Web.Services;
@@ -23,7 +24,8 @@ public sealed class DashboardService(
     KuryeOpsDbContext db,
     ITrafficService traffic,
     IRouteService routes,
-    TimeProvider clock) : IDashboardService
+    TimeProvider clock,
+    CourierSimulationOptions demo) : IDashboardService
 {
     /// <summary>Kuş uçuşu mesafeyi yol mesafesine yaklaştıran katsayı (şehir içi ortalama sapma).</summary>
     public const double RoadDetourFactor = 1.3;
@@ -262,7 +264,10 @@ public sealed class DashboardService(
 
         var factor = factors.GetValueOrDefault(r.ZoneId, 1m);
         var est = traffic.Estimate(distanceKm, (double)(r.SpeedKmh ?? (decimal)TrafficService.DefaultSpeedKmh), factor);
-        var arrival = now.AddMinutes(est.TotalMinutes);
+        // Canlı simülasyon kuryeyi hızlandırdığı için ekrandaki süreler aynı katsayıyla kısaltılır (takip sayfasıyla tutarlı).
+        var baseMinutes = demo.ScaleEta(est.BaseMinutes);
+        var totalMinutes = demo.ScaleEta(est.TotalMinutes);
+        var arrival = now.AddMinutes(totalMinutes);
 
         var promised = r.PromisedAt ?? r.CreatedAt.AddMinutes(r.SlaTarget);
         var state = arrival > promised ? SlaStates.Late
@@ -283,7 +288,7 @@ public sealed class DashboardService(
             pickup is { } p ? new LatLngDto(p.Lat, p.Lng) : null,
             new LatLngDto(dest.Lat, dest.Lng),
             new EtaDto(Math.Round(est.DistanceKm, 1), est.SpeedKmh, est.Factor, est.Level.ToString(),
-                est.BaseMinutes, est.TotalMinutes, est.DelayMinutes, arrival),
+                baseMinutes, totalMinutes, Math.Max(0, totalMinutes - baseMinutes), arrival),
             new SlaDto(state, r.SlaName, promised, (int)Math.Round((promised - now).TotalMinutes)));
     }
 

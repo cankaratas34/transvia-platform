@@ -25,7 +25,8 @@ public sealed class DemoDataService(KuryeOpsDbContext db, TimeProvider clock, IL
     [
         new("KO-20418", DeliveryStatuses.OnTheWay, CourierId: 1, CreatedAgo: 8, PromisedIn: 22),    // normal
         new("KO-20415", DeliveryStatuses.OnTheWay, CourierId: 3, CreatedAgo: 18, PromisedIn: 12),   // riskli
-        new("KO-20417", DeliveryStatuses.PickedUp, CourierId: 2, CreatedAgo: 95, PromisedIn: -5),   // gecikmiş
+        // Gecikmiş. Doğrudan Yolda: PickedUp kurulsaydı simülasyon her açılışta durum makinesiyle Yolda'ya geçirip bildirim/webhook üretirdi.
+        new("KO-20417", DeliveryStatuses.OnTheWay, CourierId: 2, CreatedAgo: 95, PromisedIn: -5),
         new("KO-20416", DeliveryStatuses.Created, CourierId: null, CreatedAgo: 1, PromisedIn: 89),  // yeni
         new("KO-20411", DeliveryStatuses.Delivered, CourierId: 5, CreatedAgo: 300, PromisedIn: -210),
         new("KO-20413", DeliveryStatuses.Failed, CourierId: 6, CreatedAgo: 180, PromisedIn: -150)
@@ -102,16 +103,25 @@ public sealed class DemoDataService(KuryeOpsDbContext db, TimeProvider clock, IL
         }
     }
 
-    /// <summary>Teslimatın aşama zamanlarını ve olaylarını Created'dan hedef duruma kadar baştan yazar.</summary>
+    /// <summary>
+    /// Teslimatın aşama zamanlarını ve olaylarını Created'dan hedef duruma kadar yazar. Mevcut olay zinciri aynı aşamalardan
+    /// oluşuyorsa satırlar korunup yalnızca saatleri kaydırılır (yenileme tekrarlanabilir, yeni olay doğmaz); değilse baştan yazılır.
+    /// Bu yol durum makinesini bilerek atlar: bildirim ve webhook üretmez.
+    /// </summary>
     private void WriteChain(Delivery delivery, string status, int? courierId, DateTime start, DateTime end)
     {
-        db.DeliveryEvents.RemoveRange(delivery.DeliveryEvents);
-        delivery.DeliveryEvents.Clear();
-
         var steps = status == DeliveryStatuses.Failed
             ? Chain.TakeWhile(s => s != DeliveryStatuses.Delivered).Append(DeliveryStatuses.Failed).ToList()
             : Chain.Take(Array.IndexOf(Chain, status) + 1).ToList();
         var hasCourier = Array.IndexOf(Chain, DeliveryStatuses.Assigned) < steps.Count;
+
+        var existing = delivery.DeliveryEvents.OrderBy(e => e.CreatedAt).ThenBy(e => e.DeliveryEventId).ToList();
+        var reuse = existing.Select(e => e.NewStatus).SequenceEqual(steps);
+        if (!reuse)
+        {
+            db.DeliveryEvents.RemoveRange(existing);
+            delivery.DeliveryEvents.Clear();
+        }
 
         delivery.Status = status;
         delivery.CourierId = hasCourier ? courierId : null;
@@ -127,6 +137,11 @@ public sealed class DemoDataService(KuryeOpsDbContext db, TimeProvider clock, IL
                 case DeliveryStatuses.Assigned: delivery.AssignedAt = at; break;
                 case DeliveryStatuses.PickedUp: delivery.PickedUpAt = at; break;
                 case DeliveryStatuses.Delivered: delivery.DeliveredAt = at; break;
+            }
+            if (reuse)
+            {
+                existing[i].CreatedAt = at;
+                continue;
             }
             delivery.DeliveryEvents.Add(new DeliveryEvent
             {

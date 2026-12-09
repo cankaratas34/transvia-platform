@@ -19,7 +19,14 @@ public sealed class CourierSimulationOptions
     public bool RefreshOnStartup { get; set; }
 
     /// <summary>Sunumda beklemeyi kısaltmak için hız çarpanı (1 = gerçek hız).</summary>
-    public double SpeedMultiplier { get; set; } = 8;
+    public double SpeedFactor { get; set; } = 8;
+
+    /// <summary>
+    /// Ekranda gösterilecek ETA: canlı simülasyon kuryeyi SpeedFactor kat hızlı sürdüğü için gerçek ETA bu katsayıya bölünür;
+    /// simülasyon kapalıyken değişmez.
+    /// </summary>
+    public int ScaleEta(int minutes) =>
+        LiveSimulation && SpeedFactor > 1 ? Math.Max(1, (int)Math.Ceiling(minutes / SpeedFactor)) : minutes;
 
     public int IntervalSeconds { get; set; } = 5;
 }
@@ -127,7 +134,7 @@ public sealed class CourierSimulationService(
 
             var factor = await traffic.GetFactorAsync(d.ZoneId, now.Hour + now.Minute / 60.0, ct);
             var realSpeed = (double)(d.SpeedKmh ?? (decimal)TrafficService.DefaultSpeedKmh) / (double)Math.Max(1m, factor);
-            trip.TravelledKm += realSpeed * options.SpeedMultiplier * elapsed.TotalHours;
+            trip.TravelledKm += realSpeed * options.SpeedFactor * elapsed.TotalHours;
             trip.Position = trip.Route.PointAt(trip.TravelledKm);
 
             db.CourierLocations.Add(new CourierLocation

@@ -1,0 +1,77 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace KuryeOps.Web.Infrastructure;
+
+/// <summary>Program.cs ve testlerin paylaştığı HTTP hattı parçaları: hız sınırı ve gövdesiz hata yanıtları.</summary>
+public static class HttpPipeline
+{
+    public const string TrackingPolicy = "tracking";
+    public const string ProblemJson = "application/problem+json";
+
+    /// <summary>Durum kodunun Türkçe ProblemDetails başlığı.</summary>
+    public static string Title(int status) => status switch
+    {
+        400 => "İstek hatalı",
+        401 => "Kimlik doğrulanamadı",
+        403 => "Bu işlem için yetkiniz yok",
+        404 => "Kaynak bulunamadı",
+        405 => "Bu adres bu HTTP yöntemini desteklemiyor",
+        406 => "İstenen yanıt biçimi desteklenmiyor",
+        409 => "İşlem mevcut durumla çakışıyor",
+        415 => "Desteklenmeyen içerik türü",
+        422 => "İstek işlenemedi",
+        429 => "Çok fazla istek",
+        _ => status >= 500 ? "Sunucu hatası" : "İstek tamamlanamadı"
+    };
+
+    /// <summary>
+    /// Herkese açık takip verisi (/t/{token}/data): IP + token başına dakikada <paramref name="trackingPermitsPerMinute"/> istek.
+    /// Her istek konum sorgusu, rota istendiğinde OSRM çağrısı doğurduğu için sınırsız bırakılmaz.
+    /// </summary>
+    public static IServiceCollection AddKuryeOpsRateLimits(this IServiceCollection services, int trackingPermitsPerMinute = 60) =>
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = async (context, ct) =>
+            {
+                var http = context.HttpContext;
+                http.Response.Headers.RetryAfter = "60";
+                await WriteProblemAsync(http, StatusCodes.Status429TooManyRequests,
+                    "Takip bilgisi çok sık istendi. Lütfen bir dakika sonra tekrar deneyin.", ct);
+            };
+            options.AddPolicy(TrackingPolicy, http =>
+            {
+                var ip = http.Connection.RemoteIpAddress?.ToString() ?? "?";
+                var token = http.Request.RouteValues["token"]?.ToString() ?? "";
+                return RateLimitPartition.GetFixedWindowLimiter($"{ip}|{token}", _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = trackingPermitsPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                });
+            });
+        });
+
+    /// <summary>
+    /// Gövdesiz hata yanıtları: /api altında Türkçe ProblemDetails (application/problem+json), diğer yollarda Türkçe durum sayfası.
+    /// Gövdesi olan yanıtlar (ör. controller'ın ProblemDetails'i) etkilenmez.
+    /// </summary>
+    public static IApplicationBuilder UseKuryeOpsStatusPages(this IApplicationBuilder app)
+    {
+        app.UseWhen(IsApi, api => api.UseStatusCodePages(context =>
+            WriteProblemAsync(context.HttpContext, context.HttpContext.Response.StatusCode, null, context.HttpContext.RequestAborted)));
+        app.UseWhen(http => !IsApi(http), web => web.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}"));
+        return app;
+    }
+
+    private static bool IsApi(HttpContext http) => http.Request.Path.StartsWithSegments("/api");
+
+    private static Task WriteProblemAsync(HttpContext http, int status, string? detail, CancellationToken ct)
+    {
+        var problem = new ProblemDetails { Status = status, Title = Title(status), Detail = detail, Instance = http.Request.Path };
+        http.Response.StatusCode = status;
+        return http.Response.WriteAsJsonAsync(problem, (System.Text.Json.JsonSerializerOptions?)null, ProblemJson, ct);
+    }
+}

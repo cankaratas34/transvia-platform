@@ -2,6 +2,7 @@ using KuryeOps.Web.Api.V1;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services;
+using KuryeOps.Web.Services.Demo;
 using KuryeOps.Web.Services.Notifications;
 using KuryeOps.Web.Services.Orders;
 using KuryeOps.Web.Services.Tracking;
@@ -53,7 +54,7 @@ public class EndToEndTests
         var machine = new OrderStateMachine(db, new CourierAssignmentService(db, clock), notifications, webhooks, clock, NullLogger<OrderStateMachine>.Instance);
         var intake = new OrderIntakeService(db, machine, notifications, webhooks, links, clock, NullLogger<OrderIntakeService>.Instance);
         var panel = new OrderPanelService(db, machine, clock);
-        var tracking = new TrackingService(db, new FlatTraffic(), new StraightRoutes(), clock);
+        var tracking = new TrackingService(db, new FlatTraffic(), new StraightRoutes(), clock, new CourierSimulationOptions());
         var shop = new PanelScope("MerchantStaff", 1);
         var ops = new PanelScope("Dispatcher", null);
 

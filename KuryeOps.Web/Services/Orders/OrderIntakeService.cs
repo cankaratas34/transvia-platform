@@ -186,16 +186,19 @@ public sealed class OrderIntakeService(
                         c.Phone.Replace(" ", "").Replace("-", "").Replace("(", "").Replace(")", "") == phone)
             .OrderBy(c => c.CustomerId)
             .FirstOrDefaultAsync(ct);
+        // E-postaya göre de yalnızca hesabı olmayan kayıt: mağaza siparişi bir portal hesabına bağlanmaz.
         if (customer is null && email is not null)
-            customer = await db.Customers.FirstOrDefaultAsync(c => c.Email == email, ct);
+            customer = await db.Customers.FirstOrDefaultAsync(c => c.UserId == null && c.Email == email, ct);
 
         if (customer is null)
         {
+            // E-posta benzersiz; bir portal hesabında kayıtlıysa yeni kayıtta boş bırakılır (bildirim SMS ile gider).
+            var emailTaken = email is not null && await db.Customers.AnyAsync(c => c.Email == email, ct);
             customer = new Customer
             {
                 FullName = input.Name!.Trim(),
                 Phone = phone,
-                Email = email,
+                Email = emailTaken ? null : email,
                 CustomerType = "Individual",
                 CreatedAt = now
             };

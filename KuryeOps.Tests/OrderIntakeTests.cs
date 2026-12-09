@@ -129,6 +129,23 @@ public class OrderIntakeTests
     }
 
     [Fact]
+    public async Task Does_Not_Match_Portal_Account_By_Email()
+    {
+        using var db = Seeded();
+        db.Customers.Add(new Customer { CustomerId = 7, UserId = "portal-user", FullName = "Mert Aydın (portal)", Phone = "05440000000",
+            Email = "mert@ornek.com", CustomerType = "Individual", CreatedAt = DateTime.Now });
+        db.SaveChanges();
+
+        var created = await Service(db).CreateAsync(1, Request(phone: "0532 111 22 33"), null);
+
+        var order = db.Orders.Single(o => o.OrderNo == created.OrderNo);
+        Assert.NotEqual(7, order.CustomerId);                       // mağaza siparişi portal hesabına düşmez
+        var customer = db.Customers.Single(c => c.CustomerId == order.CustomerId);
+        Assert.Null(customer.UserId);
+        Assert.Null(customer.Email);                                // e-posta benzersiz: portal hesabında kayıtlı
+    }
+
+    [Fact]
     public async Task Other_Merchant_Cannot_Read_Order()
     {
         using var db = Seeded();

@@ -85,7 +85,7 @@ Entegrasyon sayfası ve kurye atama ona kapalıdır.
 | Kurye yola çıkar | simülasyon | Yolda; kurye işareti 5 sn'de bir ilerler, rota çizgisi kısalır |
 | Kurye adrese varır | simülasyon (durum makinesi, kurye rolüyle) | **Teslim edildi** |
 
-Simülasyon kuryeyi OSRM rotası boyunca 8 kat hızlı ilerletir (`Demo:SpeedMultiplier`); denemede Yolda → Teslim 70 sn sürdü.
+Simülasyon kuryeyi OSRM rotası boyunca 8 kat hızlı ilerletir (`Demo:SpeedFactor`); denemede Yolda → Teslim 70 sn sürdü.
 Dispatcher kurye değiştirebilir (Kuryeye atandı aşamasında, "Kuryeyi değiştir"), değişiklik çizelgeye notla yazılır.
 
 Geçersiz ya da eskimiş işlem: iki sekmede aynı siparişi açıp birinde ilerletin, diğerinde eski düğmeye basın →
