@@ -155,6 +155,9 @@ builder.Services.AddScoped<KuryeOps.Web.Services.Billing.CompanyService>();
 builder.Services.Configure<KuryeOps.Web.Services.Ai.AiOptions>(builder.Configuration.GetSection(KuryeOps.Web.Services.Ai.AiOptions.Section));
 // Zaman aşımını istemci kendisi uygular (Ai:TimeoutSeconds); HttpClient'ınki onu kesmesin.
 builder.Services.AddHttpClient<KuryeOps.Web.Services.Ai.ILlmClient, KuryeOps.Web.Services.Ai.AnthropicLlmClient>(c => c.Timeout = TimeSpan.FromSeconds(60));
+builder.Services.AddScoped<KuryeOps.Web.Services.Ai.AssistantTools>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Ai.RuleBasedExplainer>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Ai.IOperationsAssistant, KuryeOps.Web.Services.Ai.OperationsAssistant>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IReportService, KuryeOps.Web.Services.Reports.ReportService>();
 builder.Services.AddScoped<OrderPanelService>();
 builder.Services.AddScoped<IntegrationService>();
