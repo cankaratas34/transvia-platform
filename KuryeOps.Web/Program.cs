@@ -140,6 +140,7 @@ builder.Services.AddSingleton<ICourierPresence, CourierPresence>();
 builder.Services.AddScoped<ICourierWorkService, CourierWorkService>();
 builder.Services.AddScoped<OrderPanelService>();
 builder.Services.AddScoped<IntegrationService>();
+builder.Services.AddScoped<DemoStoreProvisioner>();
 builder.Services.AddHostedService<UnassignedRetryService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
@@ -165,6 +166,9 @@ builder.Services.AddHttpClient<IRouteService, OsrmRouteService>(client =>
 var app = builder.Build();
 
 await IdentitySeeder.SeedAsync(app.Services);
+
+// Development komutları (provision-demo-store, generate-er): çalışırsa sunucu başlamaz.
+if (await DevCommands.TryRunAsync(app, args)) return;
 
 if (app.Environment.IsDevelopment() && demoOptions.RefreshOnStartup)
 {

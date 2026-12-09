@@ -25,14 +25,16 @@ Veritabanı: `scripts.sql`, ardından `scripts_v2_api.sql` (LocalDB `KuryeOpsDb`
 .\scripts\run-demo.ps1      # iki pencere: KuryeOps http://localhost:5005, mağaza http://localhost:5100
 ```
 
-Mağazayı KuryeOps'a bağlayın (admin@kuryeops.local → **Entegrasyon**):
-1. **Yeni API anahtarı**: mağaza "Moda Kitabevi" → Anahtar üret. Anahtar yalnızca bu ekranda bir kez görünür.
-2. **Yeni webhook adresi**: Moda Kitabevi, `http://localhost:5100/webhooks/kuryeops`, sır boş → üretilen sır bir kez görünür.
-3. İkisini mağazaya verin ve mağaza penceresini yeniden başlatın:
-   ```powershell
-   dotnet user-secrets --project KuryeOps.DemoStore set "KuryeOps:ApiKey" "ko_live_..."
-   dotnet user-secrets --project KuryeOps.DemoStore set "KuryeOps:WebhookSecret" "whsec_..."
-   ```
+Mağazayı KuryeOps'a bağlayın (tek komut, bir kez; tekrar çalıştırılırsa eski anahtarı iptal edip yenisini üretir):
+
+```powershell
+.\scripts\setup-demo-store.ps1
+```
+
+Komut Moda Kitabevi için API anahtarı ve `http://localhost:5100/webhooks/kuryeops` webhook adresi üretir; ham anahtarı ve imza
+sırrını ekrana basmadan yalnızca DemoStore'un user-secrets'ına (`KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`, `KuryeOps:BaseUrl`)
+yazar. Açıksa mağaza penceresini yeniden başlatın. Elle yapmak isterseniz: Admin → Entegrasyon → anahtar + webhook üretip
+`dotnet user-secrets --project KuryeOps.DemoStore set ...` ile yazın.
 
 Development'ta KuryeOps açılışta örnek veriyi "şimdi"ye göre yeniler (yeni bildirim/webhook üretmez) ve kurye simülasyonunu
 başlatır: kuryeler 8 kat hızlı ilerler, ekrandaki ETA'lar da aynı katsayıyla kısalır (`Demo:SpeedFactor`).
@@ -87,7 +89,7 @@ KuryeOps kapalıyken ve anahtar iptal edilince mağaza Türkçe mesaj gösterdi,
 
 ## Sorun giderme
 
-- Mağaza "kargo bağlantısı henüz kurulmamış" diyorsa: `KuryeOps:ApiKey` user-secrets'ta yok (adım 0).
+- Mağaza "kargo bağlantısı henüz kurulmamış" ya da "geçersiz/iptal" diyorsa: `.\\scripts\\setup-demo-store.ps1` çalıştırıp mağazayı yeniden başlatın.
 - Siparişlerim güncellenmiyorsa: webhook adresi ve `KuryeOps:WebhookSecret` (mağaza logunda "imza doğrulanamadı" uyarısı). Mağaza
   siparişleri bellekte tutar; mağaza yeniden başlarsa liste boşalır (KuryeOps'taki siparişler durur).
 - Harita boşsa: internet (karolar Esri'den, Leaflet unpkg'den). OSRM'ye ulaşılamazsa rota düz kesikli çizgiye düşer.
