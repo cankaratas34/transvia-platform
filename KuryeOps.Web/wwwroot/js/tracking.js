@@ -49,7 +49,7 @@
     if (route) {
       const n = nearest(route, pos);
       const rest = [pos, ...route.slice(Math.min(n.index + 1, route.length - 1))];
-      const style = { color: getComputedStyle($('map')).getPropertyValue('--a').trim() || '#ff7a1a', weight: 5, opacity: .9, lineCap: 'round', dashArray: m.routeSource === 'osrm' ? null : '6 8' };
+      const style = { color: getComputedStyle($('map')).getPropertyValue('--a').trim(), weight: 5, opacity: .9, lineCap: 'round', dashArray: m.routeSource === 'osrm' ? null : '6 8' };
       if (!line) line = L.polyline(rest, style).addTo(map); else line.setLatLngs(rest);
     }
     if (!fitted) {

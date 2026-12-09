@@ -1,0 +1,123 @@
+/*
+ * KuryeOps tasarım değişkenleri (tek kaynak). Rengi, yazı ölçeğini ya da köşeleri değiştirmek için yalnızca bu dosya düzenlenir.
+ * Sektör vurgu rengi --accent: _Layout ve _CourierLayout sektör profilinden satır içi ezer; --a kısa adıdır.
+ */
+:root {
+  /* Vurgu (sektör profili) */
+  --accent: #ff7a1a;
+  --a: var(--accent);
+  --soft: color-mix(in srgb, var(--a) 20%, transparent);
+  --on-a: #14100c;                      /* vurgu zemini üstündeki yazı */
+  --on-accent: #111;
+
+  /* Zemin ve yazı */
+  --bg: #0b0d10;
+  --ink: #f3efe9;
+  --ink-soft: #c9c4bd;
+  --mut: #9a9690;
+  --white: #fff;
+  --line: rgba(255, 255, 255, .13);
+  --glass: rgba(255, 255, 255, .055);
+  --glass-strong: rgba(18, 20, 24, .72);
+  --surface-2: #121317;
+  --surface-3: #2a2c31;
+  --surface-4: #3a3d44;
+  --surface-map: #0e1014;
+  --surface-map-alt: #0e1115;
+
+  /* Durum renkleri ve açık tonları (yazı için) */
+  --ok: #4ade80;
+  --ok-ink: #8ef0b2;
+  --ok-ink-soft: #a6f4c3;
+  --warn: #fbbf24;
+  --warn-ink: #fcd57a;
+  --bad: #f43f5e;
+  --bad-ink: #ff93a6;
+  --bad-ink-soft: #ffc2cd;
+  --info: #3b9cff;
+  --info-ink: #b9d3ff;
+
+  /* Saydam katmanlar: w = beyaz, k = siyah, ardından opaklık (08 = %8) */
+  --bad-08: rgba(244, 63, 94, .08);
+  --bad-14: rgba(244, 63, 94, .14);
+  --bad-16: rgba(244, 63, 94, .16);
+  --bad-18: rgba(244, 63, 94, .18);
+  --bad-20: rgba(244, 63, 94, .2);
+  --bad-26: rgba(244, 63, 94, .26);
+  --bad-30: rgba(244, 63, 94, .3);
+  --bg-35: rgba(11, 13, 16, .35);
+  --bg-60: rgba(11, 13, 16, .6);
+  --info-14: rgba(59, 156, 255, .14);
+  --info-25: rgba(59, 156, 255, .25);
+  --ink-35: rgba(243, 239, 233, .35);
+  --k-25: rgba(0, 0, 0, .25);
+  --k-30: rgba(0, 0, 0, .3);
+  --k-35: rgba(0, 0, 0, .35);
+  --k-50: rgba(0, 0, 0, .5);
+  --ok-14: rgba(74, 222, 128, .14);
+  --ok-15: rgba(74, 222, 128, .15);
+  --scrim-55: rgba(8, 9, 11, .55);
+  --scrim-70: rgba(5, 6, 8, .7);
+  --scrim-88: rgba(5, 6, 8, .88);
+  --surface-80: rgba(20, 22, 26, .8);
+  --surface-85: rgba(20, 22, 26, .85);
+  --surface-solid: rgba(16, 18, 22, .97);
+  --surface-tip: rgba(14, 16, 20, .9);
+  --w-03: rgba(255, 255, 255, .03);
+  --w-04: rgba(255, 255, 255, .04);
+  --w-05: rgba(255, 255, 255, .05);
+  --w-06: rgba(255, 255, 255, .06);
+  --w-08: rgba(255, 255, 255, .08);
+  --w-09: rgba(255, 255, 255, .09);
+  --w-10: rgba(255, 255, 255, .1);
+  --w-12: rgba(255, 255, 255, .12);
+  --w-14: rgba(255, 255, 255, .14);
+  --w-15: rgba(255, 255, 255, .15);
+  --w-16: rgba(255, 255, 255, .16);
+  --w-35: rgba(255, 255, 255, .35);
+  --w-85: rgba(255, 255, 255, .85);
+  --warn-16: rgba(251, 191, 36, .16);
+
+  /* Yazı ölçeği (font: Outfit) */
+  --fs-2xs: 11px;
+  --fs-xs: 12.5px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 15px;
+  --fs-xl: 16px;
+  --fs-2xl: 18px;
+  --fs-3xl: 20px;
+  --fs-4xl: 28px;
+  --fs-5xl: 30px;
+  --fs-6xl: 36px;
+  --fs-7xl: 44px;
+  --fs-hero: 60px;
+
+  /* Boşluk ölçeği (yeni bileşenlerde kullanılır) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  /* Köşe yarıçapları */
+  --r-hair: 2px;
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 14px;
+  --r-xl: 16px;
+  --r-2xl: 22px;
+  --r: 26px;
+  --r-pill: 999px;
+  --r-round: 50%;
+
+  /* Gölgeler ve odak */
+  --shadow-pop: 0 4px 14px rgba(0, 0, 0, .5);
+  --shadow-panel: 0 20px 60px rgba(0, 0, 0, .35);
+  --focus-ring: 2px solid var(--a);
+
+  /* Yerleşim */
+  --top: 84px;                          /* üst çubuğun kapladığı alan */
+}

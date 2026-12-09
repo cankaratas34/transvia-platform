@@ -31,6 +31,14 @@
         </section>
     }
 
+    @if (Model.Companies.Count == 0)
+    {
+        <section class="glass card empty-state">
+            <h2>Henüz mağaza yok</h2>
+            <p class="muted">Mağaza ekleyince paket, kullanım ve API anahtarı burada yönetilir.</p>
+            <a class="btn btn-accent" href="/Yonetim/magazalar/yeni">Mağaza ekle</a>
+        </section>
+    }
     <div class="co-list">
         @foreach (var c in Model.Companies)
         {

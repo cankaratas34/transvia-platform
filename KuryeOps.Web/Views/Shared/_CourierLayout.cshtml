@@ -4,7 +4,7 @@
     var action = ViewContext.RouteData.Values["action"] as string;
 }
 <!DOCTYPE html>
-<html lang="tr" data-bs-theme="dark" data-sector="@profile.Code" style="--a:@profile.AccentColor">
+<html lang="tr" data-bs-theme="dark" data-sector="@profile.Code" style="--accent:@profile.AccentColor">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -15,6 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap" />
     @await RenderSectionAsync("Head", required: false)
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/courier.css" asp-append-version="true" />
 </head>

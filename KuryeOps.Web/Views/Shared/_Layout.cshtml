@@ -11,7 +11,7 @@
 @inject KuryeOps.Web.Services.Admin.AdminRegistry AdminMenu
 
 <!DOCTYPE html>
-<html lang="tr" data-bs-theme="dark" data-sector="@profile.Code" data-map-layer="@profile.MapLayer" style="--a:@profile.AccentColor">
+<html lang="tr" data-bs-theme="dark" data-sector="@profile.Code" data-map-layer="@profile.MapLayer" style="--accent:@profile.AccentColor">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -21,6 +21,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/assistant.css" asp-append-version="true" />
     @await RenderSectionAsync("Head", required: false)
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />

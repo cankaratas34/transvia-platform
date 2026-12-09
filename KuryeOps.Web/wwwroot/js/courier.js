@@ -88,7 +88,7 @@
     const cfg = JSON.parse(cfgEl.textContent);
     const map = L.map(mapEl, { zoomControl: false }).setView(cfg.destination, 14);
     window.KuryeOpsTiles(map);
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--a').trim() || '#ff7a1a';
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--a').trim();
     const pts = [cfg.destination];
     L.marker(cfg.destination, { icon: L.divIcon({ className: '', html: '<div class="cr-pin"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), title: 'Teslimat adresi' }).addTo(map);
     if (cfg.pickup) {

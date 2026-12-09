@@ -6,7 +6,9 @@
   const cfg = JSON.parse(document.getElementById('ko-config').textContent);
   const $ = id => document.getElementById(id);
   const COLORS = { Free: 'var(--ok)', Busy: 'var(--warn)', Jammed: 'var(--bad)' };
-  const HEX = { Free: '#4ade80', Busy: '#fbbf24', Jammed: '#f43f5e' };
+  // Renkler tokens.css'ten okunur (tek kaynak).
+  const token = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const HEX = { Free: token('--ok'), Busy: token('--warn'), Jammed: token('--bad') };
   const SLA = {
     OnTime: { cls: 'ok', short: 'Zamanında', text: 'Söz verilen süre içinde' },
     Risk: { cls: 'warn', short: 'Risk', text: 'Uyarı eşiği aşılıyor' },
@@ -184,7 +186,7 @@
     const route = state.routes.get(d.deliveryId);
     if (!route || route.points.length < 2) return;
     const sel = d.deliveryId === state.selected;
-    const color = sel ? getComputedStyle(document.documentElement).getPropertyValue('--a').trim() || '#ff7a1a' : HEX[d.eta.trafficLevel];
+    const color = sel ? token('--a') : HEX[d.eta.trafficLevel];
     const dash = route.source === 'osrm' ? null : '6 8';
     const points = remainingPoints(route, d);
     let l = state.routeLayers.get(d.deliveryId);
@@ -309,16 +311,27 @@
       b.items.push(ev);
       buckets.set(key, b);
     });
-    [...buckets.values()].forEach(b => {
+    // Etiketler üst üste binmesin: aralarında bir etiket genişliğinden az mesafe kalan gruplar birleşir.
+    const minHours = 24 * 170 / Math.max($('tl').clientWidth, 1);
+    const groups = [];
+    [...buckets.values()].sort((x, y) => x.hour - y.hour).forEach(b => {
+      const last = groups[groups.length - 1];
+      if (last && b.hour - last.hour < minHours) last.items.push(...b.items);
+      else groups.push({ hour: b.hour, items: [...b.items] });
+    });
+    groups.forEach(b => {
       const bad = b.items.find(i => i.isProblem);
       const head = bad || b.items[b.items.length - 1];
       const more = b.items.length > 1 ? ` +${b.items.length - 1}` : '';
       const title = b.items.map(i => `${timeOf(i.at)} ${i.label}`).join('\n');
-      html += `<button type="button" class="ev ${bad ? 'bad' : ''}" style="left:${(b.hour + .25) / 24 * 100}%" data-id="${head.deliveryId}" title="${esc(title)}">${esc(head.label)}${more}</button>`;
+      html += `<button type="button" class="ev ${bad ? 'bad' : ''}" style="left:${(b.hour + .25) / 24 * 100}%" data-id="${head.deliveryId}" title="${esc(title)}"><span>${esc(head.label)}</span>${more ? `<b>${more}</b>` : ''}</button>`;
     });
     html += `<div class="now" id="tl-now" style="left:${state.hour / 24 * 100}%"></div>`;
     $('tl').innerHTML = html;
   }
+
+  let resizeTimer;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderTimeline, 150); });
 
   async function loadTimeline() {
     try { timeline = await getJson(cfg.endpoints.timeline); } catch { timeline = []; }
