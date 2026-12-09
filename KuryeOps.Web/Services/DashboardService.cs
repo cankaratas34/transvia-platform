@@ -187,13 +187,14 @@ public sealed class DashboardService(
 
     private IQueryable<ActiveRow> ActiveRows() =>
         db.Deliveries.AsNoTracking()
-            .Where(d => DeliveryStatuses.Active.Contains(d.Status))
+            // Aktif aşamalarda kurye zorunludur (CK_Deliveries_Courier); yine de null'lar süzülür.
+            .Where(d => DeliveryStatuses.Active.Contains(d.Status) && d.CourierId != null)
             .Select(d => new ActiveRow
             {
                 DeliveryId = d.DeliveryId,
                 Status = d.Status,
-                CourierId = d.CourierId,
-                CourierName = d.Courier.FullName,
+                CourierId = d.CourierId!.Value,
+                CourierName = d.Courier!.FullName,
                 SpeedKmh = d.Courier.Vehicle != null ? (decimal?)d.Courier.Vehicle.VehicleType.AvgSpeedKmh : null,
                 VehicleName = d.Courier.Vehicle != null ? d.Courier.Vehicle.VehicleType.TypeName + " · " + d.Courier.Vehicle.PlateNo : null,
                 OrderNo = d.Order.OrderNo,

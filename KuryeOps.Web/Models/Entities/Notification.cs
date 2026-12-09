@@ -7,7 +7,7 @@ public partial class Notification
 {
     public int NotificationId { get; set; }
 
-    public string UserId { get; set; } = null!;
+    public string? UserId { get; set; }
 
     public int? OrderId { get; set; }
 
@@ -18,6 +18,12 @@ public partial class Notification
     public bool IsRead { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    public string Channel { get; set; } = null!;
+
+    public string? Recipient { get; set; }
+
+    public string DeliveryStatus { get; set; } = null!;
 
     public virtual Order? Order { get; set; }
 }

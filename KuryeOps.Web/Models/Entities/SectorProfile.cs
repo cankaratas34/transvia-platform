@@ -20,4 +20,8 @@ public partial class SectorProfile
     public string MapLayer { get; set; } = null!;
 
     public bool IsActive { get; set; }
+
+    public virtual ICollection<Merchant> Merchants { get; set; } = new List<Merchant>();
+
+    public virtual ICollection<OrderStatusTransition> OrderStatusTransitions { get; set; } = new List<OrderStatusTransition>();
 }

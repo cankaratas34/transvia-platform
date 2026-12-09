@@ -9,11 +9,11 @@ public partial class Delivery
 
     public int OrderId { get; set; }
 
-    public int CourierId { get; set; }
+    public int? CourierId { get; set; }
 
     public string Status { get; set; } = null!;
 
-    public DateTime AssignedAt { get; set; }
+    public DateTime? AssignedAt { get; set; }
 
     public DateTime? PickedUpAt { get; set; }
 
@@ -27,7 +27,7 @@ public partial class Delivery
 
     public string? Note { get; set; }
 
-    public virtual Courier Courier { get; set; } = null!;
+    public virtual Courier? Courier { get; set; }
 
     public virtual ICollection<DeliveryEvent> DeliveryEvents { get; set; } = new List<DeliveryEvent>();
 

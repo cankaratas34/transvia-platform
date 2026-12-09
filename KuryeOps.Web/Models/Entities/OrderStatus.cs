@@ -15,5 +15,9 @@ public partial class OrderStatus
 
     public bool IsFinal { get; set; }
 
+    public virtual ICollection<OrderStatusTransition> OrderStatusTransitionFromStatuses { get; set; } = new List<OrderStatusTransition>();
+
+    public virtual ICollection<OrderStatusTransition> OrderStatusTransitionToStatuses { get; set; } = new List<OrderStatusTransition>();
+
     public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
 }

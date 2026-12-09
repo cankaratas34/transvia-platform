@@ -41,6 +41,14 @@ public partial class Order
 
     public string? Notes { get; set; }
 
+    public string TrackingToken { get; set; } = null!;
+
+    public string? ExternalRef { get; set; }
+
+    public string? IdempotencyKey { get; set; }
+
+    public byte[] RowVersion { get; set; } = null!;
+
     public virtual Coupon? Coupon { get; set; }
 
     public virtual Customer Customer { get; set; } = null!;
@@ -70,4 +78,6 @@ public partial class Order
     public virtual ICollection<ReturnRequest> ReturnRequests { get; set; } = new List<ReturnRequest>();
 
     public virtual SlaPolicy SlaPolicy { get; set; } = null!;
+
+    public virtual ICollection<WebhookDelivery> WebhookDeliveries { get; set; } = new List<WebhookDelivery>();
 }

@@ -13,5 +13,7 @@ public partial class SlaPolicy
 
     public int WarnMinutes { get; set; }
 
+    public string? Code { get; set; }
+
     public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
 }

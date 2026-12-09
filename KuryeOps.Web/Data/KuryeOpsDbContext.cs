@@ -12,6 +12,8 @@ public partial class KuryeOpsDbContext : DbContext
     {
     }
 
+    public virtual DbSet<ApiKey> ApiKeys { get; set; }
+
     public virtual DbSet<AuditLog> AuditLogs { get; set; }
 
     public virtual DbSet<Cart> Carts { get; set; }
@@ -60,6 +62,8 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<OrderStatus> OrderStatuses { get; set; }
 
+    public virtual DbSet<OrderStatusTransition> OrderStatusTransitions { get; set; }
+
     public virtual DbSet<PackageType> PackageTypes { get; set; }
 
     public virtual DbSet<Payment> Payments { get; set; }
@@ -100,10 +104,42 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<VwOrderSummary> VwOrderSummaries { get; set; }
 
+    public virtual DbSet<WebhookDelivery> WebhookDeliveries { get; set; }
+
+    public virtual DbSet<WebhookEndpoint> WebhookEndpoints { get; set; }
+
     public virtual DbSet<Zone> Zones { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<ApiKey>(entity =>
+        {
+            entity.HasIndex(e => e.KeyPrefix, "IX_ApiKeys_KeyPrefix");
+
+            entity.HasIndex(e => e.MerchantId, "IX_ApiKeys_MerchantId");
+
+            entity.HasIndex(e => e.KeyHash, "UQ_ApiKeys_KeyHash").IsUnique();
+
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysdatetime())", "DF_ApiKeys_CreatedAt");
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_ApiKeys_IsActive");
+            entity.Property(e => e.KeyHash)
+                .HasMaxLength(64)
+                .IsUnicode(false)
+                .IsFixedLength();
+            entity.Property(e => e.KeyPrefix)
+                .HasMaxLength(12)
+                .IsUnicode(false);
+            entity.Property(e => e.LastUsedAt).HasPrecision(0);
+            entity.Property(e => e.Name).HasMaxLength(100);
+
+            entity.HasOne(d => d.Merchant).WithMany(p => p.ApiKeys)
+                .HasForeignKey(d => d.MerchantId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ApiKeys_Merchants");
+        });
+
         modelBuilder.Entity<AuditLog>(entity =>
         {
             entity.HasIndex(e => e.CreatedAt, "IX_AuditLogs_CreatedAt");
@@ -289,7 +325,11 @@ public partial class KuryeOpsDbContext : DbContext
 
         modelBuilder.Entity<Customer>(entity =>
         {
-            entity.HasIndex(e => e.Email, "UQ_Customers_Email").IsUnique();
+            entity.HasIndex(e => e.Phone, "IX_Customers_Phone");
+
+            entity.HasIndex(e => e.Email, "UX_Customers_Email")
+                .IsUnique()
+                .HasFilter("([Email] IS NOT NULL)");
 
             entity.Property(e => e.CreatedAt)
                 .HasPrecision(0)
@@ -337,20 +377,17 @@ public partial class KuryeOpsDbContext : DbContext
 
             entity.HasIndex(e => e.Status, "IX_Deliveries_Status");
 
-            entity.Property(e => e.AssignedAt)
-                .HasPrecision(0)
-                .HasDefaultValueSql("(sysdatetime())", "DF_Deliveries_AssignedAt");
+            entity.Property(e => e.AssignedAt).HasPrecision(0);
             entity.Property(e => e.DeliveredAt).HasPrecision(0);
             entity.Property(e => e.Note).HasMaxLength(300);
             entity.Property(e => e.PickedUpAt).HasPrecision(0);
             entity.Property(e => e.Status)
                 .HasMaxLength(15)
-                .HasDefaultValue("Assigned", "DF_Deliveries_Status");
+                .HasDefaultValue("Created", "DF_Deliveries_Status");
             entity.Property(e => e.TrafficFactor).HasColumnType("decimal(4, 2)");
 
             entity.HasOne(d => d.Courier).WithMany(p => p.Deliveries)
                 .HasForeignKey(d => d.CourierId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Deliveries_Couriers");
 
             entity.HasOne(d => d.FailureReason).WithMany(p => p.Deliveries)
@@ -504,6 +541,10 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.MerchantName).HasMaxLength(120);
             entity.Property(e => e.Phone).HasMaxLength(20);
 
+            entity.HasOne(d => d.SectorProfile).WithMany(p => p.Merchants)
+                .HasForeignKey(d => d.SectorProfileId)
+                .HasConstraintName("FK_Merchants_SectorProfiles");
+
             entity.HasOne(d => d.Zone).WithMany(p => p.Merchants)
                 .HasForeignKey(d => d.ZoneId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -512,14 +553,23 @@ public partial class KuryeOpsDbContext : DbContext
 
         modelBuilder.Entity<Notification>(entity =>
         {
+            entity.HasIndex(e => e.CreatedAt, "IX_Notifications_CreatedAt");
+
             entity.HasIndex(e => e.OrderId, "IX_Notifications_OrderId");
 
             entity.HasIndex(e => e.UserId, "IX_Notifications_UserId");
 
             entity.Property(e => e.Body).HasMaxLength(400);
+            entity.Property(e => e.Channel)
+                .HasMaxLength(10)
+                .HasDefaultValue("InApp", "DF_Notifications_Channel");
             entity.Property(e => e.CreatedAt)
                 .HasPrecision(0)
                 .HasDefaultValueSql("(sysdatetime())", "DF_Notifications_CreatedAt");
+            entity.Property(e => e.DeliveryStatus)
+                .HasMaxLength(20)
+                .HasDefaultValue("Simüle", "DF_Notifications_DeliveryStatus");
+            entity.Property(e => e.Recipient).HasMaxLength(150);
             entity.Property(e => e.Title).HasMaxLength(120);
 
             entity.HasOne(d => d.Order).WithMany(p => p.Notifications)
@@ -541,6 +591,8 @@ public partial class KuryeOpsDbContext : DbContext
 
             entity.HasIndex(e => e.MerchantId, "IX_Orders_MerchantId");
 
+            entity.HasIndex(e => new { e.MerchantId, e.ExternalRef }, "IX_Orders_Merchant_ExternalRef");
+
             entity.HasIndex(e => e.OrderStatusId, "IX_Orders_OrderStatusId");
 
             entity.HasIndex(e => e.PackageTypeId, "IX_Orders_PackageTypeId");
@@ -549,17 +601,31 @@ public partial class KuryeOpsDbContext : DbContext
 
             entity.HasIndex(e => e.OrderNo, "UQ_Orders_OrderNo").IsUnique();
 
+            entity.HasIndex(e => new { e.MerchantId, e.IdempotencyKey }, "UX_Orders_Merchant_Idempotency")
+                .IsUnique()
+                .HasFilter("([IdempotencyKey] IS NOT NULL)");
+
+            entity.HasIndex(e => e.TrackingToken, "UX_Orders_TrackingToken").IsUnique();
+
             entity.Property(e => e.CreatedAt)
                 .HasPrecision(0)
                 .HasDefaultValueSql("(sysdatetime())", "DF_Orders_CreatedAt");
             entity.Property(e => e.DeliveryFee).HasColumnType("decimal(10, 2)");
             entity.Property(e => e.DiscountAmount).HasColumnType("decimal(10, 2)");
             entity.Property(e => e.DistanceKm).HasColumnType("decimal(8, 2)");
+            entity.Property(e => e.ExternalRef).HasMaxLength(100);
+            entity.Property(e => e.IdempotencyKey).HasMaxLength(100);
             entity.Property(e => e.Notes).HasMaxLength(500);
             entity.Property(e => e.OrderNo).HasMaxLength(20);
             entity.Property(e => e.OrderStatusId).HasDefaultValue(1, "DF_Orders_Status");
             entity.Property(e => e.PromisedAt).HasPrecision(0);
+            entity.Property(e => e.RowVersion)
+                .IsRowVersion()
+                .IsConcurrencyToken();
             entity.Property(e => e.TotalAmount).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.TrackingToken)
+                .HasMaxLength(64)
+                .IsUnicode(false);
             entity.Property(e => e.WeightKg)
                 .HasDefaultValue(0.5m, "DF_Orders_Weight")
                 .HasColumnType("decimal(8, 2)");
@@ -630,6 +696,28 @@ public partial class KuryeOpsDbContext : DbContext
 
             entity.Property(e => e.Code).HasMaxLength(20);
             entity.Property(e => e.StatusName).HasMaxLength(50);
+        });
+
+        modelBuilder.Entity<OrderStatusTransition>(entity =>
+        {
+            entity.HasIndex(e => new { e.SectorProfileId, e.FromStatusId, e.ToStatusId, e.AllowedRole }, "UQ_OrderStatusTransitions").IsUnique();
+
+            entity.Property(e => e.AllowedRole).HasMaxLength(30);
+
+            entity.HasOne(d => d.FromStatus).WithMany(p => p.OrderStatusTransitionFromStatuses)
+                .HasForeignKey(d => d.FromStatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_OrderStatusTransitions_From");
+
+            entity.HasOne(d => d.SectorProfile).WithMany(p => p.OrderStatusTransitions)
+                .HasForeignKey(d => d.SectorProfileId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_OrderStatusTransitions_SectorProfiles");
+
+            entity.HasOne(d => d.ToStatus).WithMany(p => p.OrderStatusTransitionToStatuses)
+                .HasForeignKey(d => d.ToStatusId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_OrderStatusTransitions_To");
         });
 
         modelBuilder.Entity<PackageType>(entity =>
@@ -835,6 +923,11 @@ public partial class KuryeOpsDbContext : DbContext
         {
             entity.HasIndex(e => e.PolicyName, "UQ_SlaPolicies_Name").IsUnique();
 
+            entity.HasIndex(e => e.Code, "UX_SlaPolicies_Code")
+                .IsUnique()
+                .HasFilter("([Code] IS NOT NULL)");
+
+            entity.Property(e => e.Code).HasMaxLength(20);
             entity.Property(e => e.PolicyName).HasMaxLength(50);
         });
 
@@ -933,6 +1026,47 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.StatusName).HasMaxLength(50);
             entity.Property(e => e.TotalAmount).HasColumnType("decimal(10, 2)");
             entity.Property(e => e.ZoneName).HasMaxLength(80);
+        });
+
+        modelBuilder.Entity<WebhookDelivery>(entity =>
+        {
+            entity.HasIndex(e => e.OrderId, "IX_WebhookDeliveries_OrderId");
+
+            entity.HasIndex(e => new { e.Success, e.NextAttemptAt }, "IX_WebhookDeliveries_Pending");
+
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysdatetime())", "DF_WebhookDeliveries_CreatedAt");
+            entity.Property(e => e.EventType).HasMaxLength(50);
+            entity.Property(e => e.LastError).HasMaxLength(300);
+            entity.Property(e => e.NextAttemptAt).HasPrecision(0);
+
+            entity.HasOne(d => d.Order).WithMany(p => p.WebhookDeliveries)
+                .HasForeignKey(d => d.OrderId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_WebhookDeliveries_Orders");
+
+            entity.HasOne(d => d.WebhookEndpoint).WithMany(p => p.WebhookDeliveries)
+                .HasForeignKey(d => d.WebhookEndpointId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_WebhookDeliveries_Endpoints");
+        });
+
+        modelBuilder.Entity<WebhookEndpoint>(entity =>
+        {
+            entity.HasIndex(e => e.MerchantId, "IX_WebhookEndpoints_MerchantId");
+
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysdatetime())", "DF_WebhookEndpoints_CreatedAt");
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_WebhookEndpoints_IsActive");
+            entity.Property(e => e.Secret).HasMaxLength(100);
+            entity.Property(e => e.Url).HasMaxLength(500);
+
+            entity.HasOne(d => d.Merchant).WithMany(p => p.WebhookEndpoints)
+                .HasForeignKey(d => d.MerchantId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_WebhookEndpoints_Merchants");
         });
 
         modelBuilder.Entity<Zone>(entity =>
