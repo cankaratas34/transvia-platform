@@ -26,8 +26,11 @@ var connectionString = builder.Configuration.GetConnectionString("KuryeOpsDb")
     ?? throw new InvalidOperationException("'KuryeOpsDb' bağlantı dizesi bulunamadı.");
 
 // Alan şeması (Database-First, scaffold edilmiş)
-builder.Services.AddDbContext<KuryeOpsDbContext>(options =>
-    options.UseSqlServer(connectionString));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddKuryeOpsDbDiagnostics(builder.Configuration);
+builder.Services.AddKuryeOpsHealthChecks(builder.Configuration);
+builder.Services.AddDbContext<KuryeOpsDbContext>((sp, options) =>
+    options.UseSqlServer(connectionString).AddInterceptors(sp.GetRequiredService<SlowQueryInterceptor>()));
 
 // Identity (Code-First, migration ile; aynı veritabanı, "auth" şeması)
 builder.Services.AddDbContext<ApplicationIdentityDbContext>(options =>
@@ -224,6 +227,7 @@ if (!app.Environment.IsDevelopment())
 // Güvenlik başlıkları her yanıta (hata sayfaları dahil); CSP rapor kipinde, karo sunucusu yapılandırmadan.
 var tileOptions = builder.Configuration.GetSection(MapTileOptions.Section).Get<MapTileOptions>() ?? new MapTileOptions();
 app.UseKuryeOpsSecurityHeaders([tileOptions.Url, tileOptions.LabelsUrl]);
+if (app.Environment.IsDevelopment()) app.UseKuryeOpsDbHeaders();
 
 // Gövdesiz 404/405 gibi yanıtlar: /api altında Türkçe ProblemDetails, diğer yollarda Türkçe sayfa.
 app.UseKuryeOpsStatusPages();
@@ -241,6 +245,7 @@ app.UseMiddleware<SectorProfileMiddleware>();
 app.MapStaticAssets();
 
 app.MapOpenApi("/openapi/{documentName}.json");
+app.MapKuryeOpsHealth(detailed: app.Environment.IsDevelopment());
 app.MapHub<KuryeOps.Web.Services.Realtime.OpsHub>(KuryeOps.Web.Services.Realtime.OpsHub.Path);
 app.MapHub<KuryeOps.Web.Services.Realtime.TrackHub>(KuryeOps.Web.Services.Realtime.TrackHub.Path);
 

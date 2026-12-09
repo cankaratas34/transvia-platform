@@ -383,9 +383,13 @@ public partial class KuryeOpsDbContext : DbContext
         {
             entity.HasIndex(e => e.CourierId, "IX_Deliveries_CourierId");
 
+            entity.HasIndex(e => new { e.CourierId, e.Status }, "IX_Deliveries_Courier_Status");
+
             entity.HasIndex(e => e.FailureReasonId, "IX_Deliveries_FailureReasonId");
 
             entity.HasIndex(e => e.OrderId, "IX_Deliveries_OrderId");
+
+            entity.HasIndex(e => new { e.OrderId, e.DeliveryId }, "IX_Deliveries_Order_Latest").IsDescending(false, true);
 
             entity.HasIndex(e => e.Status, "IX_Deliveries_Status");
 
@@ -414,6 +418,8 @@ public partial class KuryeOpsDbContext : DbContext
 
         modelBuilder.Entity<DeliveryEvent>(entity =>
         {
+            entity.HasIndex(e => e.CreatedAt, "IX_DeliveryEvents_CreatedAt");
+
             entity.HasIndex(e => e.DeliveryId, "IX_DeliveryEvents_DeliveryId");
 
             entity.Property(e => e.CreatedAt)
