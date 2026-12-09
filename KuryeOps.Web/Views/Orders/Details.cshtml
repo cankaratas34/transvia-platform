@@ -19,6 +19,10 @@
             <span class="st @o.Status">@o.StatusLabel</span>
             @if (o.WaitingAssignment) { <span class="st waiting">Atama bekliyor</span> }
             @if (o.Late) { <span class="st late">Gecikti</span> }
+            @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Dispatcher))
+            {
+                <a class="btn btn-ghost btn-sm ms-2" asp-controller="Admin" asp-action="Create" asp-route-key="olaylar" asp-route-orderId="@o.OrderId">Olay bildir</a>
+            }
         </div>
     </div>
     <partial name="_Flash" />

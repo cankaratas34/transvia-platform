@@ -95,10 +95,10 @@ button { font: inherit; color: inherit; }
 /* ---------- formlar (Bootstrap üstüne) ---------- */
 .form-label { font-size: 13.5px; color: var(--mut); margin-bottom: 6px; }
 .form-control, .form-select {
-  background: rgba(255, 255, 255, .06); border: 1px solid var(--line); color: var(--ink);
+  background-color: rgba(255, 255, 255, .06); border: 1px solid var(--line); color: var(--ink);
   border-radius: 14px; padding: 11px 14px; font-weight: 300;
 }
-.form-control:focus, .form-select:focus { background: rgba(255, 255, 255, .09); color: var(--ink); border-color: var(--a); box-shadow: 0 0 0 3px var(--soft); }
+.form-control:focus, .form-select:focus { background-color: rgba(255, 255, 255, .09); color: var(--ink); border-color: var(--a); box-shadow: 0 0 0 3px var(--soft); }
 .form-control::placeholder { color: rgba(243, 239, 233, .35); }
 .form-control.input-validation-error { border-color: var(--bad); }
 .form-check-input { background-color: rgba(255, 255, 255, .08); border-color: var(--line); }

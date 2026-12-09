@@ -17,3 +17,6 @@ appsettings.*.local.json
 
 # Plan yürütme çalışma alanı
 .superpowers/
+
+# Yüklenen kurye belgeleri (wwwroot dışı)
+KuryeOps.Web/App_Data/

@@ -74,6 +74,19 @@ public sealed class OrderStateMachine(
                 case DeliveryStatuses.PickedUp: delivery.PickedUpAt = now; break;
                 case DeliveryStatuses.Delivered: delivery.DeliveredAt = now; break;
             }
+            // Teslim edilemeyen sipariş iadeye dönünce iade talebi otomatik açılır (sipariş başına tek talep).
+            if (to.Code == DeliveryStatuses.Returned && !await db.ReturnRequests.AnyAsync(r => r.OrderId == orderId, ct))
+            {
+                var reasonName = delivery.FailureReasonId is int reasonId
+                    ? await db.FailureReasons.Where(r => r.FailureReasonId == reasonId).Select(r => r.ReasonName).FirstOrDefaultAsync(ct)
+                    : null;
+                var reason = "Teslim edilemedi" + (reasonName is null ? "" : ": " + reasonName)
+                    + (string.IsNullOrWhiteSpace(delivery.Note) ? "" : $" ({delivery.Note})");
+                db.ReturnRequests.Add(new ReturnRequest
+                {
+                    OrderId = orderId, CustomerId = order.CustomerId, Reason = Truncate(reason, 300)!, Status = "Pending", CreatedAt = now
+                });
+            }
             delivery.DeliveryEvents.Add(new DeliveryEvent
             {
                 OldStatus = from.Code,

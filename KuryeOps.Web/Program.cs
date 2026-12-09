@@ -145,12 +145,9 @@ builder.Services.AddScoped<OrderPanelService>();
 builder.Services.AddScoped<IntegrationService>();
 builder.Services.AddScoped<DemoStoreProvisioner>();
 
-// Yönetim ekranları: Services/Admin/Resources altındaki her kaynak bir IAdminResource olarak kaydedilir.
-builder.Services.AddScoped<IAuditService, AuditService>();
-builder.Services.AddScoped<AdminRegistry>();
-foreach (var type in typeof(AdminRegistry).Assembly.GetTypes()
-             .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IAdminResource).IsAssignableFrom(t)))
-    builder.Services.AddScoped(typeof(IAdminResource), type);
+// Yönetim ekranları: Services/Admin/Resources altındaki her kaynak; kurye belgeleri wwwroot dışında saklanır.
+builder.Services.AddAdminScreens(builder.Configuration["Documents:Path"]
+    ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "kurye-belgeleri"));
 builder.Services.AddHostedService<UnassignedRetryService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();

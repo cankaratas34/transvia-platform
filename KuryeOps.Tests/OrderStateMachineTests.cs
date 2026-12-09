@@ -1,3 +1,4 @@
+using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services.Notifications;
@@ -152,5 +153,24 @@ public class OrderStateMachineTests
             await db.SaveChangesAsync(ct);
             return courierId;
         }
+    }
+
+    [Fact]
+    public async Task Failed_To_Returned_Creates_One_Return_Request()
+    {
+        using var db = TestDb.Create();
+        TestDb.SeedOrderScenario(db, "Failed");
+        db.FailureReasons.Add(new FailureReason { FailureReasonId = 1, ReasonName = "Alıcı adreste yok" });
+        db.Deliveries.Add(new Delivery { DeliveryId = 1, OrderId = 1, CourierId = null, Status = "Failed", FailureReasonId = 1, Note = "Kapı açılmadı" });
+        db.SaveChanges();
+
+        var result = await Machine(db).TransitionAsync(1, "Returned", Roles.Dispatcher, "disp-1", null);
+
+        Assert.True(result.Ok, result.Error);
+        var request = db.ReturnRequests.Single();
+        Assert.Equal(1, request.OrderId);
+        Assert.Equal(1, request.CustomerId);
+        Assert.Equal("Pending", request.Status);
+        Assert.Equal("Teslim edilemedi: Alıcı adreste yok (Kapı açılmadı)", request.Reason);
     }
 }

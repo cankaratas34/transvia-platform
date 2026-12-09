@@ -78,6 +78,8 @@ public abstract class AdminResource<TEntity, TForm>(KuryeOpsDbContext db, IAudit
     protected virtual Task<string?> AfterSaveAsync(TEntity entity, TForm form, bool isNew, CancellationToken ct) => Task.FromResult<string?>(null);
     /// <summary>Silmeye özel engel (ör. sistemin kullandığı kayıt). Metin dönerse silinmez.</summary>
     protected virtual Task<string?> DeleteGuardAsync(TEntity entity, CancellationToken ct) => Task.FromResult<string?>(null);
+    /// <summary>Kalıcı silmeden sonra (ör. diskteki dosyayı silmek).</summary>
+    protected virtual void AfterDelete(TEntity entity) { }
     protected virtual Task<IReadOnlyList<AdminDetailSection>> DetailSectionsAsync(TEntity entity, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<AdminDetailSection>>([]);
     protected virtual IReadOnlyList<AdminLink> DetailLinks(TEntity entity) => [];
@@ -189,6 +191,7 @@ public abstract class AdminResource<TEntity, TForm>(KuryeOpsDbContext db, IAudit
             db.ChangeTracker.Clear();
             return new AdminResult(false, ReferencedMessage + ".");
         }
+        AfterDelete(entity);
         await audit.LogAsync(scope.UserId, "Sil", typeof(TEntity).Name, key, name, ct);
         return new AdminResult(true, null, key);
     }
