@@ -184,4 +184,75 @@ public class OrderIntakeTests
         Assert.True(result.Ok, result.Error);
         Assert.Equal("Cancelled", (await service.GetAsync(1, created.OrderNo))!.Status);
     }
+
+    // ---------- kupon ----------
+
+    private static void SeedCoupons(KuryeOpsDbContext db)
+    {
+        var today = DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+        db.PricingRules.Add(new PricingRule { PricingRuleId = 1, RuleName = "Standart", BaseFee = 40, PerKmFee = 0, PerKgFee = 0, MinFee = 40, IsActive = true });
+        db.Coupons.AddRange(
+            new Coupon { CouponId = 1, Code = "HOSGELDIN", DiscountType = "Amount", DiscountValue = 15, ValidFrom = today.AddDays(-1), ValidTo = today.AddDays(10), MaxUses = 5, UsedCount = 0, IsActive = true },
+            new Coupon { CouponId = 2, Code = "YARI", DiscountType = "Percent", DiscountValue = 50, ValidFrom = today, ValidTo = today, MaxUses = 5, UsedCount = 0, IsActive = true },
+            new Coupon { CouponId = 3, Code = "ESKI", DiscountType = "Amount", DiscountValue = 10, ValidFrom = today.AddDays(-30), ValidTo = today.AddDays(-1), MaxUses = 5, UsedCount = 0, IsActive = true },
+            new Coupon { CouponId = 4, Code = "DOLU", DiscountType = "Amount", DiscountValue = 10, ValidFrom = today, ValidTo = today, MaxUses = 2, UsedCount = 2, IsActive = true },
+            new Coupon { CouponId = 5, Code = "KAPALI", DiscountType = "Amount", DiscountValue = 10, ValidFrom = today, ValidTo = today, MaxUses = 2, UsedCount = 0, IsActive = false },
+            new Coupon { CouponId = 6, Code = "BUYUK", DiscountType = "Amount", DiscountValue = 500, ValidFrom = today, ValidTo = today, MaxUses = 2, UsedCount = 0, IsActive = true });
+        db.SaveChanges();
+    }
+
+    [Theory]
+    [InlineData("HOSGELDIN", 15, 1)]
+    [InlineData("yari", 20, 2)]          // büyük/küçük harf duyarsız, %50
+    [InlineData(" BUYUK ", 40, 6)]       // indirim ücreti aşamaz
+    public async Task Coupon_Reduces_Fee(string code, decimal expectedDiscount, int couponId)
+    {
+        using var db = Seeded();
+        SeedCoupons(db);
+        var req = Request();
+        req.CouponCode = code;
+
+        var result = await Service(db).CreateAsync(1, req, null);
+
+        var order = db.Orders.Single(o => o.OrderNo == result.OrderNo);
+        Assert.Equal(40m, order.DeliveryFee);
+        Assert.Equal(expectedDiscount, order.DiscountAmount);
+        Assert.Equal(40m - expectedDiscount, order.TotalAmount);
+        Assert.Equal(couponId, order.CouponId);
+        Assert.Equal(1, db.Coupons.Single(c => c.CouponId == couponId).UsedCount);
+    }
+
+    [Theory]
+    [InlineData("ESKI", "Kuponun süresi dolmuş.")]
+    [InlineData("DOLU", "Kuponun kullanım hakkı dolmuş.")]
+    [InlineData("KAPALI", "Kupon geçerli değil.")]
+    [InlineData("YOK", "Kupon geçerli değil.")]
+    public async Task Expired_Coupon_Rejected(string code, string message)
+    {
+        using var db = Seeded();
+        SeedCoupons(db);
+        var req = Request();
+        req.CouponCode = code;
+        var before = db.Orders.Count();
+
+        var ex = await Assert.ThrowsAsync<OrderValidationException>(() => Service(db).CreateAsync(1, req, null));
+
+        Assert.Equal([message], ex.Errors["CouponCode"]);
+        Assert.Equal(before, db.Orders.Count());
+        Assert.All(db.Coupons.Where(c => c.Code != "DOLU"), c => Assert.Equal(0, c.UsedCount));
+    }
+
+    [Fact]
+    public async Task No_Coupon_Keeps_Total_Equal_To_Fee()
+    {
+        using var db = Seeded();
+        SeedCoupons(db);
+
+        var result = await Service(db).CreateAsync(1, Request(), null);
+
+        var order = db.Orders.Single(o => o.OrderNo == result.OrderNo);
+        Assert.Equal(0m, order.DiscountAmount);
+        Assert.Equal(order.DeliveryFee, order.TotalAmount);
+        Assert.Null(order.CouponId);
+    }
 }

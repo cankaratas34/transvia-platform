@@ -53,6 +53,7 @@ public sealed class OrderIntakeService(
         var hub = await NearestHubAsync(point, ct);
         var distanceKm = hub is null ? 0 : GeoPoint.DistanceKm(new GeoPoint((double)hub.Lat, (double)hub.Lng), point) * RoadDetourFactor;
         var fee = await FeeAsync(req.ServiceLevel!, distanceKm, req.WeightKg, ct);
+        var (coupon, discount) = await CouponAsync(req.CouponCode, fee, DateOnly.FromDateTime(now), ct);
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         try
@@ -73,7 +74,9 @@ public sealed class OrderIntakeService(
                 WeightKg = req.WeightKg,
                 DistanceKm = Math.Round((decimal)distanceKm, 2),
                 DeliveryFee = fee,
-                TotalAmount = fee,
+                Coupon = coupon,
+                DiscountAmount = discount,
+                TotalAmount = fee - discount,
                 CreatedAt = now,
                 PromisedAt = now.AddMinutes(sla.TargetMinutes),
                 ExternalRef = req.ExternalRef?.Trim(),
@@ -254,6 +257,26 @@ public sealed class OrderIntakeService(
     }
 
     /// <summary>Ekspres için en yüksek, diğerleri için en düşük taban ücretli aktif tarife.</summary>
+    /// <summary>
+    /// Kupon: etkin, tarih aralığında ve kullanım hakkı kalmış olmalı. Tutar indirimi ücreti aşamaz, yüzde indirimi kuruşa yuvarlanır.
+    /// Kullanım sayacı siparişle aynı işlemde artar (veritabanında UsedCount ≤ MaxUses kısıtı da var).
+    /// </summary>
+    private async Task<(Coupon? Coupon, decimal Discount)> CouponAsync(string? code, decimal fee, DateOnly today, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return (null, 0m);
+        var normalized = code.Trim().ToUpperInvariant();
+        var coupon = await db.Coupons.FirstOrDefaultAsync(c => c.Code.ToUpper() == normalized, ct);
+        if (coupon is null || !coupon.IsActive || today < coupon.ValidFrom) throw Invalid("CouponCode", "Kupon geçerli değil.");
+        if (today > coupon.ValidTo) throw Invalid("CouponCode", "Kuponun süresi dolmuş.");
+        if (coupon.UsedCount >= coupon.MaxUses) throw Invalid("CouponCode", "Kuponun kullanım hakkı dolmuş.");
+
+        var discount = coupon.DiscountType == "Percent"
+            ? Math.Round(fee * Math.Min(coupon.DiscountValue, 100m) / 100m, 2, MidpointRounding.AwayFromZero)
+            : Math.Min(coupon.DiscountValue, fee);
+        coupon.UsedCount++;
+        return (coupon, discount);
+    }
+
     private async Task<decimal> FeeAsync(string serviceLevel, double distanceKm, decimal weightKg, CancellationToken ct)
     {
         var rules = await db.PricingRules.AsNoTracking().Where(r => r.IsActive && r.ZoneId == null).OrderBy(r => r.BaseFee).ToListAsync(ct);

@@ -34,7 +34,7 @@ public sealed partial class SectorProfileService(
     IMemoryCache cache,
     ILogger<SectorProfileService> logger) : ISectorProfileService
 {
-    private const string CacheKey = "sector-profiles";
+    public const string CacheKey = "sector-profiles";
 
     public async Task<IReadOnlyList<SectorProfileInfo>> GetActiveAsync(CancellationToken ct = default)
     {

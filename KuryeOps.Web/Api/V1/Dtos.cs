@@ -26,6 +26,10 @@ public sealed class CreateOrderRequest
     [Required(ErrorMessage = "Servis seviyesi zorunludur.")]
     [RegularExpression("^(express|standard|scheduled)$", ErrorMessage = "Servis seviyesi express, standard ya da scheduled olmalı.")]
     public string? ServiceLevel { get; set; }
+
+    /// <summary>İsteğe bağlı kupon kodu (büyük/küçük harf duyarsız); geçerliyse teslimat ücretinden düşülür.</summary>
+    [StringLength(30, ErrorMessage = "Kupon kodu en fazla {1} karakter olabilir.")]
+    public string? CouponCode { get; set; }
 }
 
 public sealed class CustomerInput

@@ -272,3 +272,110 @@ public class DocumentDownloadTests
         Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(await Controller(db, store, KuryeOps.Web.Constants.Roles.Admin).Download(99, default));
     }
 }
+
+public class CatalogAdminTests
+{
+    private static readonly AdminScope Staff1 = new("staff-1", false, false, MerchantId: 1);
+
+    private static (ServiceProvider Sp, KuryeOpsDbContext Db) Seed()
+    {
+        var (sp, db, _) = AdminResourcesTests.Build();
+        TestDb.SeedOrderScenario(db);
+        db.Merchants.Add(new Merchant { MerchantId = 2, MerchantName = "Başka Mağaza", ZoneId = 1, IsActive = true });
+        db.ProductCategories.Add(new ProductCategory { ProductCategoryId = 1, CategoryName = "Kitap" });
+        db.Products.AddRange(
+            new Product { ProductId = 1, MerchantId = 1, ProductCategoryId = 1, ProductName = "Roman", Sku = "R-1", Price = 100, WeightKg = 0.4m, StockQty = 3, IsActive = true },
+            new Product { ProductId = 2, MerchantId = 2, ProductCategoryId = 1, ProductName = "Gizli ürün", Sku = "G-1", Price = 50, WeightKg = 0.4m, StockQty = 1, IsActive = true });
+        db.SaveChanges();
+        return (sp, db);
+    }
+
+    [Fact]
+    public void MerchantStaff_Sees_Only_Products_Screen()
+    {
+        var (sp, _) = Seed();
+        Assert.Equal(["urunler"], sp.GetRequiredService<AdminRegistry>().All.Where(r => r.IsAllowed(Staff1)).Select(r => r.Key));
+    }
+
+    [Fact]
+    public async Task MerchantStaff_Cannot_See_Or_Edit_Other_Merchants_Products()
+    {
+        var (sp, db) = Seed();
+        var products = AdminResourcesTests.Resource(sp, "urunler");
+
+        var list = await products.ListAsync(Staff1, new AdminListQuery(null), default);
+        Assert.Equal(["Roman"], list.Rows.Select(r => r.Cells[0].Text));
+        Assert.Null(await products.GetFormAsync(Staff1, "2", default));
+        Assert.Null(await products.DetailAsync(Staff1, "2", default));
+        Assert.Equal(AdminResult.NotFound, await products.DeleteAsync(Staff1, "2", default));
+        Assert.Equal(AdminResult.NotFound, await AdminTests.Save(products, "2", new ProductForm { MerchantId = 2, ProductCategoryId = 1, ProductName = "X", Sku = "G-1", Price = 1, WeightKg = 1 }, Staff1));
+
+        // Kendi mağazası için yeni ürün: form önceden kendi mağazasıyla dolu; başka mağaza seçilirse reddedilir.
+        var form = (ProductForm)await products.NewFormAsync(Staff1, new Dictionary<string, string?>(), default);
+        Assert.Equal(1, form.MerchantId);
+        form.MerchantId = 2; form.ProductCategoryId = 1; form.ProductName = "Sızma"; form.Sku = "S-1"; form.Price = 1;
+        Assert.False((await AdminTests.Save(products, null, form, Staff1)).Ok);
+        Assert.True(db.Products.Single(p => p.ProductId == 2).IsActive);
+        Assert.DoesNotContain(db.Products, p => p.ProductName == "Sızma");
+        var options = await products.OptionsAsync(Staff1, default);
+        Assert.Equal(["1"], options["merchants"].Select(o => o.Value));
+    }
+
+    [Fact]
+    public async Task Sla_Warn_Cannot_Exceed_Target_And_Code_Is_Create_Only()
+    {
+        var (sp, db) = Seed();
+        var sla = AdminResourcesTests.Resource(sp, "sla-politikalari");
+        var form = (SlaPolicyForm)(await sla.GetFormAsync(AdminTests.AdminUser, "1", default))!;
+        form.WarnMinutes = 45;
+        Assert.False((await AdminTests.Save(sla, "1", form)).Ok);
+
+        form.WarnMinutes = 25; form.Code = "degisti";
+        Assert.True((await AdminTests.Save(sla, "1", form)).Ok);
+        Assert.Equal("express", db.SlaPolicies.Single().Code);
+    }
+
+    [Theory]
+    [InlineData("Percent", 120, "100")]
+    [InlineData("Amount", 10, null)]
+    public async Task Coupon_Rules(string type, decimal value, string? error)
+    {
+        var (sp, db) = Seed();
+        var form = new CouponForm { Code = "yeni-kod", DiscountType = type, DiscountValue = value, MaxUses = 5 };
+        var state = AdminTests.Validate(form);
+
+        var result = await AdminResourcesTests.Resource(sp, "kuponlar").SaveAsync(AdminTests.AdminUser, null, form, state, default);
+
+        if (error is null)
+        {
+            Assert.True(result.Ok, result.Error);
+            Assert.Equal("YENI-KOD", db.Coupons.Single().Code);
+        }
+        else Assert.Contains(error, state[nameof(CouponForm.DiscountValue)]!.Errors.Single().ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Customer_Detail_Shows_Order_History_Without_Full_Address()
+    {
+        var (sp, _) = Seed();
+
+        var detail = await AdminResourcesTests.Resource(sp, "musteriler").DetailAsync(AdminTests.AdminUser, "1", default);
+
+        Assert.NotNull(detail);
+        Assert.Equal("KO-1", detail.Sections[0].Rows.Single()[0]);
+        Assert.DoesNotContain(detail.Sections.SelectMany(s => s.Rows).SelectMany(r => r), v => v.Contains("Moda Cd."));
+    }
+
+    [Fact]
+    public async Task Read_Only_Screens_Reject_Writes()
+    {
+        var (sp, _) = Seed();
+        foreach (var key in new[] { "faturalar", "odemeler", "puanlar", "denetim-kayitlari" })
+        {
+            var r = AdminResourcesTests.Resource(sp, key);
+            Assert.False(r.CanCreate || r.CanEdit || r.CanDelete, key);
+            Assert.False((await r.DeleteAsync(AdminTests.AdminUser, "1", default)).Ok);
+            Assert.False((await r.SaveAsync(AdminTests.AdminUser, null, new NoForm(), new(), default)).Ok);
+        }
+    }
+}
