@@ -12,6 +12,11 @@
 {
     <a asp-controller="Dashboard" asp-action="Index" aria-current="@Current("Dashboard")">Canlı harita</a>
 }
+@if (isOps)
+{
+    @* Açık SLA olayı rozeti: site.js 5 sn'de bir /api/sla/open-count okur; sıfırsa gizli. *@
+    <a href="/Yonetim/olaylar?filter=slaopen" class="sla-link" data-sla-badge hidden>SLA <span class="sla-count" aria-label="açık SLA olayı">0</span></a>
+}
 @if (isPanel)
 {
     <a asp-controller="Orders" asp-action="Index" aria-current="@Current("Orders")">Siparişler</a>

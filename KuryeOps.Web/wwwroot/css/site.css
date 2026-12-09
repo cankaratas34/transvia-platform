@@ -194,3 +194,8 @@ button { font: inherit; color: inherit; }
   body:has(main > .page) .drawer { position: absolute; top: 70px; }
 }
 @media (min-width: 1101px) { .drawer { display: none !important; } }
+
+/* SLA rozeti (üst menü) */
+.sla-link { display: inline-flex; align-items: center; gap: 6px; }
+.sla-link[hidden] { display: none !important; }
+.sla-count { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--bad, #ff5b5b); color: #fff; font-size: 11.5px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }

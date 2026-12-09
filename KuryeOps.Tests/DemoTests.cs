@@ -77,6 +77,51 @@ public class DemoTests
     }
 
     [Fact]
+    public async Task Refresh_Removes_Rows_That_Reference_Old_History_Orders()
+    {
+        // Geçmiş siparişlere sonradan puan, rota durağı, SLA olayı, iade ve kalem bağlanabilir;
+        // SQL Server bunlar varken siparişi silmez (FK). Yenileme önce bağlı satırları temizlemeli.
+        using var db = TestDb.Create();
+        TestDb.SeedOrderScenario(db);
+        db.Couriers.Add(new Courier { CourierId = 1, FullName = "Emre Kaya", Phone = "1", MaxActiveOrders = 4, Status = "Available", IsActive = true, HireDate = new DateOnly(2025, 1, 1) });
+        db.IncidentTypes.Add(new IncidentType { IncidentTypeId = 1, TypeName = "SLA", Code = "SLA_LATE" });
+        db.PaymentMethods.Add(new PaymentMethod { PaymentMethodId = 1, MethodName = "Kart", IsActive = true });
+        db.SaveChanges();
+        var service = new DemoDataService(db, new FixedTime(new DateTime(2026, 12, 9, 10, 0, 0)), NullLogger<DemoDataService>.Instance);
+        await service.RefreshAsync(CancellationToken.None);
+
+        var h = db.Deliveries.First(d => d.Order.OrderNo.StartsWith(DemoDataService.HistoryPrefix));
+        db.Ratings.Add(new Rating { DeliveryId = h.DeliveryId, CustomerId = 1, Score = 4, CreatedAt = DateTime.Now });
+        var plan = new RoutePlan { CourierId = 1, PlanDate = new DateOnly(2026, 12, 9), Status = "Completed" };
+        plan.RouteStops.Add(new RouteStop { DeliveryId = h.DeliveryId, StopOrder = 1 });
+        db.RoutePlans.Add(plan);
+        var incident = new Incident { OrderId = h.OrderId, DeliveryId = h.DeliveryId, IncidentTypeId = 1, Severity = "High", Status = "Open", CreatedAt = DateTime.Now };
+        incident.Compensations.Add(new Compensation { CustomerId = 1, Amount = 10, Status = "Pending", CreatedAt = DateTime.Now });
+        db.Incidents.Add(incident);
+        db.ReturnRequests.Add(new ReturnRequest { OrderId = h.OrderId, CustomerId = 1, Reason = "x", Status = "Pending", CreatedAt = DateTime.Now });
+        db.OrderItems.Add(new OrderItem { OrderId = h.OrderId, ItemName = "Kitap", Quantity = 1, UnitPrice = 1 });
+        db.Notifications.Add(new Notification { OrderId = h.OrderId, Channel = "Email", Recipient = "a@b.c", Title = "x", DeliveryStatus = "Sent", CreatedAt = DateTime.Now });
+        db.Payments.Add(new Payment { OrderId = h.OrderId, PaymentMethodId = 1, Amount = 1, Status = "Paid" });
+        db.Invoices.Add(new Invoice { OrderId = h.OrderId, InvoiceNo = "F-1", IssueDate = new DateOnly(2026, 12, 9), Subtotal = 1, TaxAmount = 0, Total = 1 });
+        db.SaveChanges();
+
+        await service.RefreshAsync(CancellationToken.None);
+
+        var orderIds = db.Orders.Select(o => o.OrderId).ToList();
+        var deliveryIds = db.Deliveries.Select(d => d.DeliveryId).ToList();
+        Assert.DoesNotContain(orderIds, id => id == h.OrderId);
+        Assert.All(db.Ratings, r => Assert.Contains(r.DeliveryId, deliveryIds));
+        Assert.All(db.RouteStops, r => Assert.Contains(r.DeliveryId, deliveryIds));
+        Assert.All(db.Incidents, i => Assert.Contains(i.OrderId, orderIds));
+        Assert.Empty(db.Compensations);
+        Assert.All(db.ReturnRequests, r => Assert.Contains(r.OrderId, orderIds));
+        Assert.All(db.OrderItems, r => Assert.Contains(r.OrderId, orderIds));
+        Assert.All(db.Notifications, r => Assert.Contains(r.OrderId!.Value, orderIds));
+        Assert.All(db.Payments, r => Assert.Contains(r.OrderId, orderIds));
+        Assert.All(db.Invoices, r => Assert.Contains(r.OrderId, orderIds));
+    }
+
+    [Fact]
     public async Task History_Uses_Only_Seed_Order_Customers_When_Present()
     {
         using var db = TestDb.Create();

@@ -43,6 +43,7 @@ public class IncidentAdmin(KuryeOpsDbContext db, IAuditService audit, TimeProvid
     [
         ("open", "Açık olaylar", e => e.Status != "Resolved"),
         ("sla", "SLA olayları", e => e.IncidentType.Code == "SLA_RISK" || e.IncidentType.Code == "SLA_LATE"),
+        ("slaopen", "Açık SLA olayları", e => e.Status != "Resolved" && (e.IncidentType.Code == "SLA_RISK" || e.IncidentType.Code == "SLA_LATE")),
         ("resolved", "Çözülenler", e => e.Status == "Resolved")
     ];
     protected override string? DateRangeLabel => "Açılış";

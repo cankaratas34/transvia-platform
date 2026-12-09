@@ -1,3 +1,4 @@
+using KuryeOps.Web.Services.Sla;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Services.Demo;
@@ -233,7 +234,7 @@ public sealed class CourierWorkService(
         return new CourierDeliveryVm(
             r.DeliveryId, r.OrderNo, r.Status, DeliveryStatuses.DisplayName(r.Status),
             TrackingService.ShortName(r.CustomerName), r.ZoneName, r.AddressLine,
-            km, eta, r.PromisedAt, Late: r.PromisedAt is { } p && p < now);
+            km, eta, r.PromisedAt, Late: r.PromisedAt is { } p && SlaEvaluator.IsOverdue(now, p));
     }
 
     private async Task FreeIfIdleAsync(int courierId, CancellationToken ct)

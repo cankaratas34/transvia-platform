@@ -1,3 +1,4 @@
+using KuryeOps.Web.Services.Sla;
 using System.Globalization;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
@@ -270,9 +271,7 @@ public sealed class DashboardService(
         var arrival = now.AddMinutes(totalMinutes);
 
         var promised = r.PromisedAt ?? r.CreatedAt.AddMinutes(r.SlaTarget);
-        var state = arrival > promised ? SlaStates.Late
-            : (arrival - r.CreatedAt).TotalMinutes > r.SlaWarn ? SlaStates.Risk
-            : SlaStates.OnTime;
+        var state = SlaEvaluator.ToState(SlaEvaluator.Evaluate(now, r.CreatedAt, promised, arrival, r.SlaWarn));
 
         loads.TryGetValue(r.CourierId, out var load);
         locations.TryGetValue(r.CourierId, out var loc);

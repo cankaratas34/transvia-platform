@@ -151,6 +151,8 @@ builder.Services.AddScoped<DemoStoreProvisioner>();
 builder.Services.AddAdminScreens(builder.Configuration["Documents:Path"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "kurye-belgeleri"));
 builder.Services.AddHostedService<UnassignedRetryService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Sla.SlaMonitor>();
+builder.Services.AddHostedService<KuryeOps.Web.Services.Sla.SlaMonitorService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
 builder.Services.AddHttpClient(WebhookSenderService.HttpClientName, c => c.Timeout = WebhookSenderService.Timeout)

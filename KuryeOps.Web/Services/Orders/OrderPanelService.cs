@@ -1,3 +1,4 @@
+using KuryeOps.Web.Services.Sla;
 using System.Security.Claims;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
@@ -232,7 +233,7 @@ public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine m
         r.OrderId, r.OrderNo, r.ExternalRef, r.MerchantName, r.ZoneName, r.Status, DeliveryStatuses.DisplayName(r.Status),
         WaitingAssignment: r.Status == DeliveryStatuses.Packed && r.CourierId is null,
         r.CourierName, r.CreatedAt, r.PromisedAt,
-        Late: OpenStatuses.Contains(r.Status) && r.PromisedAt is { } p && p < now);
+        Late: OpenStatuses.Contains(r.Status) && r.PromisedAt is { } p && SlaEvaluator.IsOverdue(now, p));
 
     private async Task<IReadOnlyList<CourierOption>> CourierOptionsAsync(CancellationToken ct)
     {

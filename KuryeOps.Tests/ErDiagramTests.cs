@@ -33,6 +33,6 @@ public class ErDiagramTests
     {
         using var db = SqlModel();
         var tables = db.Model.GetEntityTypes().Where(t => t.GetViewName() is null).Select(t => t.GetTableName()!);
-        Assert.Empty(tables.Where(t => ErDiagram.GroupOf(t) is null));
+        Assert.DoesNotContain(tables, t => ErDiagram.GroupOf(t) is null);
     }
 }

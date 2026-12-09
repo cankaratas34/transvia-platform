@@ -87,3 +87,25 @@
     if (msg && !window.confirm(msg)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
 })();
+
+// SLA rozeti (Admin/Dispatcher): açık SLA olayı sayısı, sekme görünürken 5 sn'de bir.
+(() => {
+  const badges = document.querySelectorAll('[data-sla-badge]');
+  if (!badges.length) return;
+  async function tick() {
+    if (document.hidden) return;
+    try {
+      const r = await fetch('/api/sla/open-count', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+      if (!r.ok) return;
+      const { count } = await r.json();
+      badges.forEach(b => {
+        b.hidden = count === 0;
+        b.querySelector('.sla-count').textContent = count;
+        b.title = count + ' açık SLA olayı';
+      });
+    } catch { /* ağ geçici olarak yoksa sonraki turda */ }
+  }
+  tick();
+  setInterval(tick, 5000);
+  document.addEventListener('visibilitychange', tick);
+})();

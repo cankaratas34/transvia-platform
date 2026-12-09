@@ -48,12 +48,22 @@ public sealed class DemoDataService(KuryeOpsDbContext db, TimeProvider clock, IL
 
         await EnsureShiftsAsync(DateOnly.FromDateTime(now), ct);
         await ResetSeedOrdersAsync(now, statusIds, ct);
+        await ClearSeedSlaIncidentsAsync(ct);
         await RebuildHistoryAsync(now, statusIds, ct);
         await db.SaveChangesAsync(ct);
         await PlaceCouriersAsync(now, ct);
         await db.SaveChangesAsync(ct);
 
         logger.LogInformation("Örnek veri {Now:HH:mm} saatine göre yenilendi.", now);
+    }
+
+    /// <summary>Örnek siparişlerin zamanı "şimdi"ye kaydığı için eski SLA olayları anlamsızlaşır; tazminat bağlanmamış olanlar silinir.</summary>
+    private async Task ClearSeedSlaIncidentsAsync(CancellationToken ct)
+    {
+        var seedNumbers = SeedOrders.Select(o => o.OrderNo).ToList();
+        db.Incidents.RemoveRange(await db.Incidents
+            .Where(i => seedNumbers.Contains(i.Order.OrderNo) && (i.IncidentType.Code == "SLA_RISK" || i.IncidentType.Code == "SLA_LATE") && !i.Compensations.Any())
+            .ToListAsync(ct));
     }
 
     /// <summary>Çevrimdışı olmayan her aktif kurye bugün tüm vardiyalarda: demo günün her saatinde atama yapabilsin.</summary>
@@ -161,6 +171,19 @@ public sealed class DemoDataService(KuryeOpsDbContext db, TimeProvider clock, IL
         if (old.Count > 0)
         {
             var oldDeliveries = await db.Deliveries.Include(d => d.DeliveryEvents).Where(d => old.Contains(d.OrderId)).ToListAsync(ct);
+            var deliveryIds = oldDeliveries.Select(d => d.DeliveryId).ToList();
+            // Geçmiş siparişlere sonradan bağlanmış satırlar (puan, rota durağı, SLA olayı, iade, bildirim...) önce silinir;
+            // aksi halde veritabanı yabancı anahtar yüzünden siparişi silmez ve açılış yenilemesi düşer.
+            db.Ratings.RemoveRange(await db.Ratings.Where(r => deliveryIds.Contains(r.DeliveryId)).ToListAsync(ct));
+            db.RouteStops.RemoveRange(await db.RouteStops.Where(r => deliveryIds.Contains(r.DeliveryId)).ToListAsync(ct));
+            db.Compensations.RemoveRange(await db.Compensations.Where(c => old.Contains(c.Incident.OrderId)).ToListAsync(ct));
+            db.Incidents.RemoveRange(await db.Incidents.Where(i => old.Contains(i.OrderId)).ToListAsync(ct));
+            db.ReturnRequests.RemoveRange(await db.ReturnRequests.Where(r => old.Contains(r.OrderId)).ToListAsync(ct));
+            db.OrderItems.RemoveRange(await db.OrderItems.Where(r => old.Contains(r.OrderId)).ToListAsync(ct));
+            db.Notifications.RemoveRange(await db.Notifications.Where(n => n.OrderId != null && old.Contains(n.OrderId.Value)).ToListAsync(ct));
+            db.Payments.RemoveRange(await db.Payments.Where(r => old.Contains(r.OrderId)).ToListAsync(ct));
+            db.Invoices.RemoveRange(await db.Invoices.Where(r => old.Contains(r.OrderId)).ToListAsync(ct));
+            db.WebhookDeliveries.RemoveRange(await db.WebhookDeliveries.Where(w => old.Contains(w.OrderId)).ToListAsync(ct));
             db.DeliveryEvents.RemoveRange(oldDeliveries.SelectMany(d => d.DeliveryEvents));
             db.Deliveries.RemoveRange(oldDeliveries);
             db.Orders.RemoveRange(await db.Orders.Where(o => old.Contains(o.OrderId)).ToListAsync(ct));
