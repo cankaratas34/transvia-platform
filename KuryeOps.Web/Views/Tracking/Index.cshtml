@@ -69,6 +69,41 @@ else
                     <li><time>@e.At.ToString("HH:mm")</time><span>@e.Label</span></li>
                 }
             </ol>
+            @{
+                var rating = ViewData["Rating"] as KuryeOps.Web.Services.Tracking.RatingState;
+                var result = Context.Request.Query["puan"].ToString();
+            }
+            @if (rating is not null && (rating.CanRate || rating.Score is not null))
+            {
+                <section class="rate" id="puan" aria-labelledby="rate-h">
+                    <h2 class="ev-h" id="rate-h">Teslimatı puanlayın</h2>
+                    @if (result is "gecersiz")
+                    {
+                        <p class="rate-msg bad" role="alert">Lütfen 1 ile 5 arasında bir puan seçin.</p>
+                    }
+                    @if (rating.Score is { } given)
+                    {
+                        <p class="rate-msg" role="status">@(result == "ok" ? "Teşekkürler! " : "")Puanınız: <span class="stars" aria-label="5 üzerinden @given">@(new string('★', given) + new string('☆', 5 - given))</span></p>
+                    }
+                    else
+                    {
+                        <form method="post" action="/t/@ViewData["Token"]/puan" class="rate-form">
+                            @Html.AntiForgeryToken()
+                            <fieldset class="rate-stars">
+                                <legend class="visually-hidden">Puan (1 en düşük, 5 en yüksek)</legend>
+                                @for (var i = 5; i >= 1; i--)
+                                {
+                                    <input type="radio" id="r@(i)" name="score" value="@i" required />
+                                    <label for="r@(i)" title="@i / 5">★<span class="visually-hidden">@i</span></label>
+                                }
+                            </fieldset>
+                            <label for="comment" class="visually-hidden">Yorum (isteğe bağlı)</label>
+                            <textarea id="comment" name="comment" maxlength="@KuryeOps.Web.Services.Tracking.RatingService.MaxComment" rows="2" placeholder="Yorumunuz (isteğe bağlı)"></textarea>
+                            <button type="submit" class="btn-rate">Gönder</button>
+                        </form>
+                    }
+                </section>
+            }
             <p class="upd" id="upd">Son güncelleme @m.UpdatedAt.ToString("HH:mm:ss")@(m.IsFinal ? "" : " · otomatik yenilenir")</p>
         </section>
     </div>

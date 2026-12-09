@@ -17,6 +17,19 @@
     }
     else
     {
+        @if (Model.Plan is { } plan)
+        {
+            <section class="cr-plan glass" aria-labelledby="plan-h">
+                <h2 id="plan-h">Önerilen durak sırası</h2>
+                <p class="cr-plan-sum">@plan.Stops.Count durak · ~@plan.TotalDistanceKm.ToString("0.0") km · ~@plan.EstimatedMinutes dk</p>
+                <ol>
+                    @foreach (var s in plan.Stops)
+                    {
+                        <li><a asp-action="Delivery" asp-route-id="@s.DeliveryId"><b>@s.StopOrder</b><span>@s.OrderNo · @s.ZoneName</span><time>@s.PlannedArrival.ToString("HH:mm")</time></a></li>
+                    }
+                </ol>
+            </section>
+        }
         <ol class="cr-list">
             @foreach (var d in Model.Deliveries)
             {

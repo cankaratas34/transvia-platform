@@ -112,6 +112,8 @@
       paintCard(last);
       paintMap(last);
       if (last.isFinal && timer) { clearInterval(timer); timer = null; }
+      // Teslim anını sayfa açıkken yakaladıysak puan formu sunucuda çizilsin diye bir kez yenile.
+      if (last.status === 'Delivered' && cfg.model.status !== 'Delivered') location.reload();
     } catch { /* bağlantı geçici olarak yoksa bir sonraki turda denenir */ }
   }
 

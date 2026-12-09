@@ -53,3 +53,17 @@
   .steps li.now i { animation: none; }
   .tk-courier { transition: none; }
 }
+
+/* teslim sonrası puan */
+.rate { margin-top: 14px; }
+.rate-msg { margin: 6px 0 0; font-size: 14px; color: var(--mut); }
+.rate-msg.bad { color: var(--bad); }
+.rate-msg .stars, .rate-stars label { color: var(--a); letter-spacing: 2px; }
+.rate-form { display: grid; gap: 10px; margin-top: 6px; }
+.rate-stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; margin: 0; padding: 0; border: 0; }
+.rate-stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rate-stars label { font-size: 30px; line-height: 1; cursor: pointer; color: #3a3d44; transition: color .12s; }
+.rate-stars label:hover, .rate-stars label:hover ~ label, .rate-stars input:checked ~ label { color: var(--a); }
+.rate-stars input:focus-visible + label { outline: 2px solid var(--a); outline-offset: 2px; border-radius: 4px; }
+.rate-form textarea { width: 100%; resize: vertical; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--ink); font: inherit; font-size: 14px; }
+.btn-rate { justify-self: start; padding: 9px 20px; border: 0; border-radius: 999px; background: var(--a); color: #111; font: inherit; font-weight: 500; cursor: pointer; }

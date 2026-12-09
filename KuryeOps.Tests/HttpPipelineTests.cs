@@ -24,6 +24,12 @@ namespace KuryeOps.Tests;
 /// <summary>Gerçek controller'lar ve Program.cs'in kullandığı aynı uzantılarla küçük bir test sunucusu.</summary>
 public class HttpPipelineTests
 {
+    private sealed class FakeRatings : IRatingService
+    {
+        public Task<RatingState?> StateAsync(string token, CancellationToken ct) => Task.FromResult<RatingState?>(null);
+        public Task<RatingOutcome> RateAsync(string token, int score, string? comment, CancellationToken ct) => Task.FromResult(RatingOutcome.NotFound);
+    }
+
     private sealed class FakeTracking : ITrackingService
     {
         public Task<TrackingViewModel?> GetAsync(string token, CancellationToken ct, bool includeRoute = false) =>
@@ -65,6 +71,7 @@ public class HttpPipelineTests
         builder.WebHost.UseTestServer();
         builder.Services.AddControllers().AddApplicationPart(typeof(TrackingController).Assembly);
         builder.Services.AddSingleton<ITrackingService, FakeTracking>();
+        builder.Services.AddSingleton<IRatingService, FakeRatings>();
         builder.Services.AddSingleton<ICourierWorkService>(Work);
         builder.Services.AddKuryeOpsRateLimits(trackingLimit, courierLimit);
         builder.Services.AddAuthentication("smart")

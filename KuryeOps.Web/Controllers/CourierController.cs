@@ -13,7 +13,7 @@ namespace KuryeOps.Web.Controllers;
 /// </summary>
 [Authorize(Roles = Roles.Courier + "," + Roles.Admin)]
 [Route("Courier")]
-public sealed class CourierController(ICourierWorkService work) : Controller
+public sealed class CourierController(ICourierWorkService work, IRoutePlanner planner) : Controller
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
@@ -21,8 +21,10 @@ public sealed class CourierController(ICourierWorkService work) : Controller
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var list = await work.ListMineAsync(UserId, ct);
+        // 2+ aktif teslimatta durak sırası her açılışta güncel konuma göre yeniden planlanır (RoutePlans/RouteStops).
+        var plan = list.Count >= 2 ? await planner.PlanForUserAsync(UserId, ct) : null;
         // Admin'in kurye kaydı olmaz; ekranı görebilir ama listesi boştur.
-        return View(new CourierHomeViewModel(User.IsInRole(Roles.Courier), list));
+        return View(new CourierHomeViewModel(User.IsInRole(Roles.Courier), list, plan));
     }
 
     [HttpGet("Delivery/{id:int}")]

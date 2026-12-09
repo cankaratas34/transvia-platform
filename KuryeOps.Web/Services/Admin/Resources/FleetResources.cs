@@ -1,3 +1,4 @@
+using KuryeOps.Web.Constants;
 using System.Linq.Expressions;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
@@ -97,6 +98,24 @@ public class CourierAdmin(KuryeOpsDbContext db, IAuditService audit, TimeProvide
         }
         foreach (var id in shiftIds.Where(id => !e.CourierShifts.Any(s => s.ShiftDate == today && s.ShiftId == id)))
             e.CourierShifts.Add(new CourierShift { ShiftId = id, ShiftDate = today });
+    }
+
+    public override bool HasDetail => true;
+
+    /// <summary>Ayrıntıda bugünün açık rota planı (durak sırası), RoutePlanner'ın yazdığı RoutePlans/RouteStops'tan.</summary>
+    protected override async Task<IReadOnlyList<AdminDetailSection>> DetailSectionsAsync(Courier e, CancellationToken ct)
+    {
+        var stops = await Db.RouteStops.AsNoTracking()
+            .Where(s => s.RoutePlan.CourierId == e.CourierId && s.RoutePlan.PlanDate == Today && s.RoutePlan.Status == "Active")
+            .OrderBy(s => s.StopOrder)
+            .Select(s => new { s.StopOrder, s.Delivery.Order.OrderNo, Zone = s.Delivery.Order.DeliveryAddress.Zone.ZoneName, s.Delivery.Status, s.PlannedArrival })
+            .ToListAsync(ct);
+        return
+        [
+            new AdminDetailSection("Bugünkü durak sırası", ["Sıra", "Sipariş", "Bölge", "Durum", "Planlanan varış"],
+                stops.Select(s => (IReadOnlyList<string>)[s.StopOrder.ToString(), s.OrderNo, s.Zone, DeliveryStatuses.DisplayName(s.Status), s.PlannedArrival?.ToString("HH:mm") ?? "—"]).ToList(),
+                "Açık rota planı yok (kuryenin 2'den az aktif teslimatı var).")
+        ];
     }
 
     protected override async Task<AdminOptions> LoadOptionsAsync(AdminScope scope, CancellationToken ct) => new()

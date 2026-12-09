@@ -27,4 +27,5 @@ public sealed class CourierAdvanceInput
     public string? Note { get; set; }
 }
 
-public sealed record CourierHomeViewModel(bool HasCourierRecord, IReadOnlyList<KuryeOps.Web.Services.Couriers.CourierDeliveryVm> Deliveries);
+public sealed record CourierHomeViewModel(bool HasCourierRecord, IReadOnlyList<KuryeOps.Web.Services.Couriers.CourierDeliveryVm> Deliveries,
+    KuryeOps.Web.Services.Couriers.RoutePlanResult? Plan = null);

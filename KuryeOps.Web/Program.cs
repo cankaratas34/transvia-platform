@@ -141,6 +141,8 @@ builder.Services.AddScoped<IOrderIntakeService, OrderIntakeService>();
 builder.Services.AddScoped<ITrackingService, TrackingService>();
 builder.Services.AddSingleton<ICourierPresence, CourierPresence>();
 builder.Services.AddScoped<ICourierWorkService, CourierWorkService>();
+builder.Services.AddScoped<IRoutePlanner, RoutePlanner>();
+builder.Services.AddScoped<IRatingService, RatingService>();
 builder.Services.AddScoped<OrderPanelService>();
 builder.Services.AddScoped<IntegrationService>();
 builder.Services.AddScoped<DemoStoreProvisioner>();
