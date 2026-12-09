@@ -211,6 +211,7 @@ if (!app.Environment.IsDevelopment())
 
 // Gövdesiz 404/405 gibi yanıtlar: /api altında Türkçe ProblemDetails, diğer yollarda Türkçe sayfa.
 app.UseKuryeOpsStatusPages();
+app.UseKuryeOpsApiBodyLimit();
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthentication();

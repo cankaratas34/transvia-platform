@@ -1,6 +1,7 @@
 @model KuryeOps.Web.Services.Tracking.TrackingViewModel?
 @using System.Text.Json
 @{
+    ViewData["CustomerView"] = true;
     ViewData["Title"] = Model is null ? "Takip bulunamadı" : $"{Model.OrderNo} takibi";
     var token = ViewData["Token"] as string;
     string Hm(DateTime? t) => t?.ToString("HH:mm") ?? "";

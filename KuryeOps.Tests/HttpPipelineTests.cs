@@ -82,6 +82,7 @@ public class HttpPipelineTests
         builder.Services.AddAuthorization();
         var app = builder.Build();
         app.UseKuryeOpsStatusPages();
+        app.UseKuryeOpsApiBodyLimit();
         app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
@@ -135,6 +136,22 @@ public class HttpPipelineTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal("Kaynak bulunamadı", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task Api_Body_Over_1MB_Gets_Turkish_413()
+    {
+        var client = await Client();
+        var big = "{\"lat\":40.99,\"lng\":29.03,\"pad\":\"" + new string('a', HttpPipeline.MaxApiBodyBytes) + "\"}";
+
+        var response = await client.SendAsync(Location(big, "u1|Courier"));
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("İstek gövdesi çok büyük", body.GetProperty("title").GetString());
+        Assert.Contains("1 MB", body.GetProperty("detail").GetString());
+        Assert.Empty(Work.Reported);
     }
 
     private static HttpRequestMessage Location(string json, string? user)

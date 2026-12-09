@@ -11,6 +11,9 @@ public static class HttpPipeline
     public const string CourierLocationPolicy = "courier-location";
     public const string ProblemJson = "application/problem+json";
 
+    /// <summary>/api altındaki isteklerde en büyük gövde (1 MB). Sipariş gövdesi pratikte birkaç KB'dir.</summary>
+    public const int MaxApiBodyBytes = 1024 * 1024;
+
     /// <summary>Durum kodunun Türkçe ProblemDetails başlığı.</summary>
     public static string Title(int status) => status switch
     {
@@ -21,6 +24,7 @@ public static class HttpPipeline
         405 => "Bu adres bu HTTP yöntemini desteklemiyor",
         406 => "İstenen yanıt biçimi desteklenmiyor",
         409 => "İşlem mevcut durumla çakışıyor",
+        413 => "İstek gövdesi çok büyük",
         415 => "Desteklenmeyen içerik türü",
         422 => "İstek işlenemedi",
         429 => "Çok fazla istek",
@@ -80,6 +84,31 @@ public static class HttpPipeline
         app.UseWhen(http => !IsApi(http), web => web.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}"));
         return app;
     }
+
+    /// <summary>
+    /// /api altında gövde sınırı (<see cref="MaxApiBodyBytes"/>). Content-Length büyükse gövde hiç okunmadan Türkçe 413;
+    /// uzunluk bildirmeyen (chunked) istekte sunucu sınırı okuma sırasında devreye girer ve aynı yanıt yazılır.
+    /// </summary>
+    public static IApplicationBuilder UseKuryeOpsApiBodyLimit(this IApplicationBuilder app) =>
+        app.UseWhen(IsApi, api => api.Use(async (http, next) =>
+        {
+            const string detail = "İstek gövdesi en fazla 1 MB olabilir.";
+            if (http.Request.ContentLength > MaxApiBodyBytes)
+            {
+                await WriteProblemAsync(http, StatusCodes.Status413PayloadTooLarge, detail, http.RequestAborted);
+                return;
+            }
+            var feature = http.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
+            if (feature is { IsReadOnly: false }) feature.MaxRequestBodySize = MaxApiBodyBytes;
+            try
+            {
+                await next(http);
+            }
+            catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge && !http.Response.HasStarted)
+            {
+                await WriteProblemAsync(http, StatusCodes.Status413PayloadTooLarge, detail, http.RequestAborted);
+            }
+        }));
 
     private static bool IsApi(HttpContext http) => http.Request.Path.StartsWithSegments("/api");
 

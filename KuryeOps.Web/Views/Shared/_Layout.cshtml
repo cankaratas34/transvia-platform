@@ -1,6 +1,8 @@
 @{
     var profile = Sector.Current;
-    var signedIn = User.Identity?.IsAuthenticated == true;
+    // Müşteri sayfası (takip): personel girişli açsa bile müşterinin gördüğü sade düzen; menü, asistan, sektör seçimi yok.
+    var customerView = ViewData["CustomerView"] is true;
+    var signedIn = !customerView && User.Identity?.IsAuthenticated == true;
     var displayName = User.FindFirst(AppClaimsPrincipalFactory.FullNameClaim)?.Value ?? User.Identity?.Name;
     var controller = ViewContext.RouteData.Values["controller"] as string;
     var returnUrl = Context.Request.Path + Context.Request.QueryString;

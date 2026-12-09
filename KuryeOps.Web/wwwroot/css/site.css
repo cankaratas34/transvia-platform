@@ -153,6 +153,13 @@ button { font: inherit; color: inherit; }
 
 /* Açık renkli karoları koyulaştırma (ör. OSM); filtre appsettings "Map:Tiles:Filter" ile gelir. */
 .tiles-filtered .leaflet-tile-pane { filter: var(--tile-filter); }
+.tile-status { color: var(--warn-ink); }
+.tile-notice {
+  position: absolute; left: 50%; top: var(--sp-4); transform: translateX(-50%); z-index: 1000;
+  max-width: min(92%, 460px); padding: var(--sp-2) var(--sp-3);
+  background: var(--glass-strong); border: 1px solid var(--line); border-radius: var(--r-md);
+  color: var(--warn-ink); font-size: var(--fs-sm); text-align: center; pointer-events: none;
+}
 
 /* ---------- Yönetim açılır menüsü ve dar ekran çekmecesi ---------- */
 .tabs .menu { position: relative; }

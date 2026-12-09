@@ -319,12 +319,15 @@
       if (last && b.hour - last.hour < minHours) last.items.push(...b.items);
       else groups.push({ hour: b.hour, items: [...b.items] });
     });
+    // Etiket ortalanır (en fazla 170 px); kenara yakın etiket çizelgenin dışına taşmasın diye içeri itilir.
+    const width = Math.max($('tl').clientWidth, 1);
+    const leftOf = hour => Math.min(Math.max((hour + .25) / 24 * width, 85), width - 85);
     groups.forEach(b => {
       const bad = b.items.find(i => i.isProblem);
       const head = bad || b.items[b.items.length - 1];
       const more = b.items.length > 1 ? ` +${b.items.length - 1}` : '';
       const title = b.items.map(i => `${timeOf(i.at)} ${i.label}`).join('\n');
-      html += `<button type="button" class="ev ${bad ? 'bad' : ''}" style="left:${(b.hour + .25) / 24 * 100}%" data-id="${head.deliveryId}" title="${esc(title)}"><span>${esc(head.label)}</span>${more ? `<b>${more}</b>` : ''}</button>`;
+      html += `<button type="button" class="ev ${bad ? 'bad' : ''}" style="left:${leftOf(b.hour)}px" data-id="${head.deliveryId}" title="${esc(title)}"><span>${esc(head.label)}</span>${more ? `<b>${more}</b>` : ''}</button>`;
     });
     html += `<div class="now" id="tl-now" style="left:${state.hour / 24 * 100}%"></div>`;
     $('tl').innerHTML = html;
