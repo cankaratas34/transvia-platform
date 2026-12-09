@@ -10,7 +10,7 @@ namespace KuryeOps.Web.Infrastructure;
 /// </summary>
 public static partial class DevCommands
 {
-    public static readonly string[] Names = ["provision-demo-store", "generate-er"];
+    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan"];
 
     public static async Task<bool> TryRunAsync(WebApplication app, string[] args)
     {
@@ -33,6 +33,15 @@ public static partial class DevCommands
                     break;
                 case "generate-er":
                     await GenerateErAsync(scope.ServiceProvider, app.Environment.ContentRootPath);
+                    break;
+                case "crawl-plan":
+                    // Tarama betiği için plan: `-- crawl-plan <dosya.json>`
+                    var outPath = args.SkipWhile(a => a != "crawl-plan").Skip(1).FirstOrDefault()
+                        ?? throw new InvalidOperationException("Kullanım: crawl-plan <dosya.json>");
+                    var targets = await CrawlPlan.BuildAsync(scope.ServiceProvider.GetRequiredService<KuryeOps.Web.Data.KuryeOpsDbContext>(),
+                        scope.ServiceProvider.GetRequiredService<KuryeOps.Web.Services.Admin.AdminRegistry>(), merchantId: 1);
+                    await File.WriteAllTextAsync(outPath, CrawlPlan.ToJson(targets));
+                    Console.WriteLine($"Tarama planı yazıldı: {outPath} ({targets.Count} adres).");
                     break;
             }
         }
