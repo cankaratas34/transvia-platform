@@ -1,0 +1,69 @@
+# Tablo kullanım haritası
+
+Her alan tablosunu hangi ekranın, servisin ya da API uç noktasının yazdığı ve okuduğu. Kaynak koddaki `db.<Tablo>` erişimleri ve yönetim kaynakları taranarak çıkarıldı, sonra elle doğrulandı (9 Aralık 2026). Identity tabloları (`auth` şeması) ayrıca: AspNetUsers, AspNetRoles, AspNetUserRoles, AspNetUserClaims (mağaza personelinin `merchant_id`'si) vb.
+
+**Özet:** 47 alan tablosunun 43'ü tam kullanımda, 2'si kısmen (Payments ve Invoices: yalnızca okunur örnek veri), 2'si kullanılmıyor (Carts, CartItems).
+
+| Grup | Tablo | Yazan | Okuyan / ekran | Durum |
+|---|---|---|---|---|
+| Filo | VehicleTypes | Yönetim › Araç tipleri | Araç formu, ETA hız katsayısı (TrafficService), rota planı hızı | Kullanılıyor |
+| Filo | Vehicles | Yönetim › Araçlar | Kurye formu, kurye ekranı (araç tipi), takip sayfası | Kullanılıyor |
+| Filo | Couriers | Yönetim › Kuryeler, IdentitySeeder (UserId bağı) | Otomatik atama, panel, kurye ekranı, simülasyon, rota planı | Kullanılıyor |
+| Filo | CourierZones | Yönetim › Kuryeler (bölge seçimi) | Otomatik atama (bölge uygunluğu) | Kullanılıyor |
+| Filo | Shifts | Yönetim › Vardiyalar | Kurye formu (bugünkü vardiya) | Kullanılıyor |
+| Filo | CourierShifts | Yönetim › Kuryeler (bugünkü vardiya), demo verisi | Otomatik atama (vardiyada mı) | Kullanılıyor |
+| Filo | VehicleMaintenance | Yönetim › Bakım kayıtları | Liste/ayrıntı | Kullanılıyor |
+| Filo | FuelLogs | Yönetim › Yakıt kayıtları | Liste/ayrıntı | Kullanılıyor |
+| Filo | CourierDocuments | Yönetim › Kurye belgeleri (dosya yükleme) | Güvenli indirme (`/Yonetim/kurye-belgeleri/{id}/dosya`) | Kullanılıyor |
+| Müşteri | Customers | API `POST /api/v1/orders` (bul ya da oluştur) | Yönetim › Müşteriler (sipariş geçmişi), panel | Kullanılıyor |
+| Müşteri | CustomerAddresses | API sipariş girişi | Takip haritası (varış noktası), ETA, rota planı | Kullanılıyor |
+| Müşteri | Zones | Yönetim › Bölgeler | API (bölge eşleme), atama, tarife, trafik yedek katsayısı | Kullanılıyor |
+| Sipariş | SlaPolicies | Yönetim › SLA politikaları | API (`slaCode`), söz verilen zaman, panel SLA rozeti | Kullanılıyor |
+| Sipariş | OrderStatuses | Seed (sabit) | Durum makinesi, panel, takip | Kullanılıyor (sabit liste) |
+| Sipariş | Orders | API, durum makinesi | Panel, takip, kurye ekranı, bildirim, webhook | Kullanılıyor |
+| Sipariş | OrderItems | API (`items` dizisi; SKU ürünle eşlenir) | Sipariş ayrıntısı “Ürünler” kartı | Kullanılıyor |
+| Sipariş | Deliveries | Atama, durum makinesi | Panel, kurye ekranı, takip, simülasyon, puan, rota | Kullanılıyor |
+| Sipariş | DeliveryEvents | Durum makinesi (her geçiş) | Sipariş zaman çizelgesi, takip “Hareketler”, panel | Kullanılıyor (salt sistem yazar) |
+| Sipariş | FailureReasons | Yönetim › Teslim edilemedi nedenleri | Kurye ekranı “Teslim edilemedi”, iade talebi nedeni | Kullanılıyor |
+| Sipariş | OrderStatusTransitions | Seed (`scripts_v2_api.sql`) | Durum makinesi kuralları (sektör + rol) | Kullanılıyor (sabit kural tablosu) |
+| Olay | IncidentTypes | Yönetim › Olay tipleri (SLA kodları korumalı) | Olay formu, SLA izleme (`SLA_RISK`, `SLA_LATE`) | Kullanılıyor |
+| Olay | Incidents | Yönetim › Olaylar, sipariş ayrıntısında “Olay bildir” | Tazminat formu | Kullanılıyor |
+| Olay | Compensations | Yönetim › Tazminatlar | Liste/ayrıntı | Kullanılıyor |
+| Olay | Ratings | Takip sayfası `POST /t/{token}/puan` | Yönetim › Puanlar | Kullanılıyor |
+| Olay | Notifications | NotificationService (simüle e-posta/SMS) | `/Notifications` ekranı | Kullanılıyor (salt sistem yazar) |
+| Olay | ReturnRequests | Durum makinesi (Returned’da otomatik) | Yönetim › İade talepleri (onay/ret) | Kullanılıyor |
+| Ek | Merchants | Yönetim › Mağazalar | API anahtarı sahibi, ürünler, panel süzgeci | Kullanılıyor |
+| Ek | Hubs | Yönetim › Merkezler | Kurye formu, harita, rota planı başlangıcı | Kullanılıyor |
+| Ek | PackageTypes | Yönetim › Paket tipleri | API (`packageType`) | Kullanılıyor |
+| Ek | PaymentMethods | Yönetim › Ödeme yöntemleri | Ödemeler listesi | Kullanılıyor |
+| Ek | Payments | `scripts.sql` örnek verisi | Yönetim › Ödemeler (salt okunur) | Kısmen: gerçek ödeme akışı yok (mağaza tahsil eder) |
+| Ek | Invoices | `scripts.sql` örnek verisi | Yönetim › Faturalar (salt okunur) | Kısmen: fatura üretimi yok, örnek veri |
+| Ek | PricingRules | Yönetim › Tarifeler | API teslimat ücreti hesabı | Kullanılıyor |
+| Ek | Coupons | Yönetim › Kuponlar | API `couponCode` (UsedCount artar) | Kullanılıyor |
+| Ek | CourierLocations | Kurye ekranı konum paylaşımı, simülasyon | Canlı harita, takip, atama (en yakın), rota | Kullanılıyor |
+| Ek | RoutePlans | RoutePlanner (kurye ekranı açılınca) | Kurye ekranı, Yönetim › Kurye ayrıntısı | Kullanılıyor |
+| Ek | RouteStops | RoutePlanner | Kurye ekranı “Önerilen durak sırası” | Kullanılıyor |
+| Ek | AuditLogs | AuditService (yönetim ekranları), demo seed | Yönetim › Denetim kayıtları | Kullanılıyor (salt sistem yazar) |
+| Yeni | Products | Yönetim › Ürünler (mağaza personeli kendi mağazası) | API sipariş kalemleri (SKU eşleme) | Kullanılıyor |
+| Yeni | ProductCategories | Yönetim › Ürün kategorileri | Ürün formu | Kullanılıyor |
+| Yeni | Carts | — | — | **Kullanılmıyor.** Sepet DemoStore (mağaza sitesi) tarafında bellekte tutulur. Müşteri portalı kaldırılınca boşa çıktı; ileride mağaza sepeti senkronizasyonu / terk edilen sepet raporu için ayrıldı. |
+| Yeni | CartItems | — | — | **Kullanılmıyor.** Carts ile aynı gerekçe. |
+| Yeni | SectorProfiles | Yönetim › Sektör profilleri | Üst çubuk, renk/terimler (ITermService), durum kuralları | Kullanılıyor |
+| Yeni | TrafficSnapshots | Seed (saatlik katsayılar) | TrafficService (ETA), harita yol renkleri | Kullanılıyor |
+| API | ApiKeys | `/ApiKeys` (Admin), `provision-demo-store` komutu | API kimlik doğrulama (SHA-256 özeti) | Kullanılıyor |
+| API | WebhookEndpoints | `/ApiKeys` (Admin) | WebhookDispatcher | Kullanılıyor |
+| API | WebhookDeliveries | WebhookDispatcher / WebhookSenderService | `/ApiKeys` teslim geçmişi | Kullanılıyor (salt sistem yazar) |
+
+## Görünümler (view)
+
+| Görünüm | Kullanım |
+|---|---|
+| vw_DailyDeliveryStats | DashboardService (harita alt şeridi) |
+| vw_CourierLoad | DashboardService (kurye yük paneli) |
+| vw_OrderSummary | **Kullanılmıyor** (raporlar LINQ ile hesaplanır; görünüm SQL tarafında ad-hoc sorgu için duruyor) |
+
+## Notlar
+
+- “Salt sistem yazar” tablolarda yönetim ekranı yalnızca okur; elle düzenleme izlenebilirliği bozardı.
+- Payments ve Invoices için ödeme sağlayıcı entegrasyonu ve e-fatura kapsam dışı (raporda “ileride”). Ekranlar salt okunur listeler ve ayrıntıdır.
+- Carts/CartItems şemada kaldı: tablo silmek (DROP) gece planında yasak; dürüstçe kullanılmıyor olarak işaretlendi.

@@ -34,7 +34,10 @@ public sealed record CourierOption(int CourierId, string Name, string Status, in
 public sealed record OrderEventRow(DateTime At, string? OldStatus, string NewStatus, string Label, string? Note, string? CreatedBy);
 
 public sealed record OrderDetail(OrderListItem Order, string CustomerName, string AddressLine, string? ServiceLevel, string TrackingToken,
-    IReadOnlyList<OrderEventRow> Events, IReadOnlyList<StatusOption> NextStatuses, bool CanAssign, IReadOnlyList<CourierOption> Couriers, int? CourierId);
+    IReadOnlyList<OrderEventRow> Events, IReadOnlyList<StatusOption> NextStatuses, bool CanAssign, IReadOnlyList<CourierOption> Couriers, int? CourierId,
+    IReadOnlyList<OrderItemRow> Items);
+
+public sealed record OrderItemRow(string Name, int Quantity, decimal UnitPrice, decimal LineTotal);
 
 /// <summary>
 /// Firma paneli (/Orders) sorguları ve işlemleri. Mağaza kapsamı burada uygulanır: başka mağazanın
@@ -82,6 +85,9 @@ public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine m
             .Select(e => new { e.CreatedAt, e.OldStatus, e.NewStatus, e.Note, e.CreatedBy })
             .ToListAsync(ct);
 
+        var items = await db.OrderItems.AsNoTracking().Where(i => i.OrderId == orderId).OrderBy(i => i.OrderItemId)
+            .Select(i => new OrderItemRow(i.ItemName, i.Quantity, i.UnitPrice, i.UnitPrice * i.Quantity)).ToListAsync(ct);
+
         // Atama ayrı formla yapılır (kurye seçimi gerekir); aşama düğmelerinde gösterilmez.
         var next = (await machine.AllowedNextAsync(orderId, scope.ActorRole, ct))
             .Where(c => c != DeliveryStatuses.Assigned)
@@ -95,7 +101,7 @@ public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine m
             ToItem(row, clock.GetLocalNow().DateTime),
             extra.FullName, extra.AddressLine, extra.Sla, extra.TrackingToken,
             events.Select(e => new OrderEventRow(e.CreatedAt, e.OldStatus, e.NewStatus, DeliveryStatuses.DisplayName(e.NewStatus), e.Note, e.CreatedBy)).ToList(),
-            next, canAssign, couriers, row.CourierId);
+            next, canAssign, couriers, row.CourierId, items);
     }
 
     /// <summary>Aşama düğmesi. Sipariş görünmüyorsa null; geçiş kuralları durum makinesindedir.</summary>

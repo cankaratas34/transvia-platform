@@ -56,6 +56,21 @@ public class OrderPanelTests
     }
 
     [Fact]
+    public async Task Detail_Lists_Order_Items()
+    {
+        using var db = Seeded();
+        db.OrderItems.AddRange(
+            new OrderItem { OrderId = 1, ItemName = "Roman", Quantity = 2, UnitPrice = 120 },
+            new OrderItem { OrderId = 2, ItemName = "Başka", Quantity = 1, UnitPrice = 5 });
+        db.SaveChanges();
+
+        var detail = await Service(db).DetailAsync(Shop1, 1, default);
+
+        var item = Assert.Single(detail!.Items);
+        Assert.Equal(("Roman", 2, 240m), (item.Name, item.Quantity, item.LineTotal));
+    }
+
+    [Fact]
     public async Task Other_Merchant_Detail_And_Actions_Return_Null()
     {
         using var db = Seeded();
