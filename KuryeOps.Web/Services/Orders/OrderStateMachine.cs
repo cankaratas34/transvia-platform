@@ -13,7 +13,8 @@ public sealed class OrderStateMachine(
     INotificationService notifications,
     IWebhookDispatcher webhooks,
     TimeProvider clock,
-    ILogger<OrderStateMachine> logger) : IOrderStateMachine
+    ILogger<OrderStateMachine> logger,
+    KuryeOps.Web.Services.Realtime.IRealtimePublisher? realtime = null) : IOrderStateMachine
 {
     public const string StatusChangedEvent = "order.status_changed";
     private const string DefaultProfileCode = "courier";
@@ -107,6 +108,8 @@ public sealed class OrderStateMachine(
 
         logger.LogInformation("Sipariş {OrderId}: {From} → {To} ({Role})", orderId, from.Code, to.Code, actorRole);
         await SideEffectsAsync(orderId, to.Code, ct);
+        if (realtime is not null)
+            await realtime.OrderChangedAsync(order.MerchantId, order.OrderNo, to.Code, order.TrackingToken, ct);
 
         if (to.Code == DeliveryStatuses.Packed)
         {

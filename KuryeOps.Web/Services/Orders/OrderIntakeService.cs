@@ -21,7 +21,8 @@ public sealed class OrderIntakeService(
     IWebhookDispatcher webhooks,
     ITrackingLinks links,
     TimeProvider clock,
-    ILogger<OrderIntakeService> logger) : IOrderIntakeService
+    ILogger<OrderIntakeService> logger,
+    KuryeOps.Web.Services.Realtime.IRealtimePublisher? realtime = null) : IOrderIntakeService
 {
     /// <summary>Sipariş numarası = "KO-" + (taban + OrderId); örnek verideki KO-204xx ile çakışmaz.</summary>
     private const int OrderNoBase = 30000;
@@ -120,6 +121,8 @@ public sealed class OrderIntakeService(
 
             logger.LogInformation("Mağaza {MerchantId} siparişi alındı: {OrderNo}", merchantId, order.OrderNo);
             await SideEffectsAsync(order.OrderId, ct);
+            if (realtime is not null)
+                await realtime.OrderChangedAsync(merchantId, order.OrderNo, DeliveryStatuses.Created, order.TrackingToken, ct);
             return new IntakeResult(order.OrderNo, links.For(order.TrackingToken), DeliveryStatuses.Created, order.PromisedAt!.Value, Duplicate: false);
         }
         catch (DbUpdateException) when (idempotencyKey is not null)

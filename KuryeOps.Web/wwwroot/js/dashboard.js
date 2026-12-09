@@ -412,11 +412,16 @@
   });
   $('live').addEventListener('click', () => { setHour(nowHour(), true); loadOverview(); });
 
-  // Canlı güncelleme: sekme görünürken 5 sn'de bir konumlar ve paneller, 30 sn'de bir çizelge.
+  // Canlı güncelleme: SignalR bağlıysa sunucunun dürtüsüyle (sipariş, kurye konumu, SLA) hemen yenilenir ve
+  // yoklama 30 sn'ye iner; bağlantı yoksa eskisi gibi sekme görünürken 5 sn'de bir.
+  let lastLoad = Date.now();
+  const refresh = () => { if (document.hidden) return; lastLoad = Date.now(); if (state.live) setHour(nowHour(), true); loadOverview(); };
+  const live = window.KuryeOpsLive
+    ? KuryeOpsLive.connect('/hubs/ops', (() => { const r = KuryeOpsLive.debounce(refresh, 400); return { orderChanged: r, courierMoved: r, slaChanged: r }; })())
+    : { connected: false };
   setInterval(() => {
-    if (document.hidden) return;
-    if (state.live) setHour(nowHour(), true);
-    loadOverview();
+    if (live.connected && Date.now() - lastLoad < 30000) return;
+    refresh();
   }, 5000);
   setInterval(() => { if (!document.hidden) loadTimeline(); }, 30000);
 

@@ -145,6 +145,9 @@ builder.Services.AddScoped<IOrderIntakeService, OrderIntakeService>();
 builder.Services.AddScoped<ITrackingService, TrackingService>();
 builder.Services.AddSingleton<ICourierPresence, CourierPresence>();
 builder.Services.AddScoped<ICourierWorkService, CourierWorkService>();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<KuryeOps.Web.Services.Realtime.IRealtimePublisher, KuryeOps.Web.Services.Realtime.RealtimePublisher>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Realtime.ITrackingTokenCheck, KuryeOps.Web.Services.Realtime.TrackingTokenCheck>();
 builder.Services.AddScoped<KuryeOps.Web.Services.MerchantPortal.IMerchantPortalService, KuryeOps.Web.Services.MerchantPortal.MerchantPortalService>();
 builder.Services.AddScoped<IRoutePlanner, RoutePlanner>();
 builder.Services.AddScoped<IRatingService, RatingService>();
@@ -234,6 +237,8 @@ app.UseMiddleware<SectorProfileMiddleware>();
 app.MapStaticAssets();
 
 app.MapOpenApi("/openapi/{documentName}.json");
+app.MapHub<KuryeOps.Web.Services.Realtime.OpsHub>(KuryeOps.Web.Services.Realtime.OpsHub.Path);
+app.MapHub<KuryeOps.Web.Services.Realtime.TrackHub>(KuryeOps.Web.Services.Realtime.TrackHub.Path);
 
 app.MapControllerRoute(
     name: "default",

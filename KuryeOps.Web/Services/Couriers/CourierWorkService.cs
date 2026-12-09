@@ -15,7 +15,8 @@ public sealed class CourierWorkService(
     ITrafficService traffic,
     IRouteService routes,
     TimeProvider clock,
-    CourierSimulationOptions demo) : ICourierWorkService
+    CourierSimulationOptions demo,
+    KuryeOps.Web.Services.Realtime.IRealtimePublisher? realtime = null) : ICourierWorkService
 {
     internal const string NotFound = "Teslimat bulunamadı.";
     internal const string ReasonRequired = "Teslim edilemedi için bir neden seçin.";
@@ -145,6 +146,13 @@ public sealed class CourierWorkService(
         });
         await db.SaveChangesAsync(ct);
         presence.MarkRealDevice(courier.CourierId, now);
+        if (realtime is not null)
+        {
+            var tokens = await db.Deliveries.AsNoTracking()
+                .Where(d => d.CourierId == courier.CourierId && (d.Status == DeliveryStatuses.PickedUp || d.Status == DeliveryStatuses.OnTheWay))
+                .Select(d => d.Order.TrackingToken).ToListAsync(ct);
+            await realtime.CourierMovedAsync(courier.CourierId, tokens, ct);
+        }
         return true;
     }
 

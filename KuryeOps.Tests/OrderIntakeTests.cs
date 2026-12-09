@@ -50,6 +50,33 @@ public class OrderIntakeTests
         return db;
     }
 
+    private sealed class RecordingRealtime : KuryeOps.Web.Services.Realtime.IRealtimePublisher
+    {
+        public List<(int? Merchant, string OrderNo, string Status)> Orders { get; } = [];
+        public Task OrderChangedAsync(int? merchantId, string orderNo, string status, string? trackingToken, CancellationToken ct = default)
+        { Orders.Add((merchantId, orderNo, status)); return Task.CompletedTask; }
+        public Task CourierMovedAsync(int courierId, IReadOnlyCollection<string> trackingTokens, CancellationToken ct = default) => Task.CompletedTask;
+        public Task SlaChangedAsync(CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task New_Order_Publishes_To_Hub_Once()
+    {
+        using var db = Seeded();
+        var realtime = new RecordingRealtime();
+        var machine = new OrderStateMachine(db, new NoAssign(), new NullNotificationService(), new NullWebhookDispatcher(),
+            Clock, NullLogger<OrderStateMachine>.Instance, realtime);
+        var service = new OrderIntakeService(db, machine, new NullNotificationService(), new NullWebhookDispatcher(),
+            new Links(), Clock, NullLogger<OrderIntakeService>.Instance, realtime);
+
+        var first = await service.CreateAsync(1, Request(), "idem-rt");
+        var again = await service.CreateAsync(1, Request(), "idem-rt");
+
+        Assert.True(again.Duplicate);
+        var sent = Assert.Single(realtime.Orders);   // aynı Idempotency-Key ikinci kez yayınlanmaz
+        Assert.Equal((1, first.OrderNo, "Created"), sent);
+    }
+
     [Fact]
     public async Task Creates_Order_With_Tracking_Token_And_Created_Status()
     {

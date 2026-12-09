@@ -18,6 +18,10 @@
         </form>
     </div>
     <partial name="_Flash" />
+    <p class="live-note glass" data-live-note role="status" hidden>
+        <span>Siparişlerde yeni değişiklik var.</span>
+        <a href="" class="btn btn-ghost btn-sm" data-live-reload>Listeyi yenile</a>
+    </p>
 
     <section class="glass tbl-wrap">
         <table class="tbl">
@@ -61,3 +65,15 @@
         </table>
     </section>
 </div></div>
+@section Scripts {
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    <script src="~/js/realtime.js" asp-append-version="true"></script>
+    <script>
+        // Liste kendiliğinden değişmez (seçim ve odak kaybolmasın); değişiklik gelince şerit belirir.
+        (function () {
+            const note = document.querySelector('[data-live-note]');
+            if (!note || !window.KuryeOpsLive) return;
+            KuryeOpsLive.connect('/hubs/ops', { orderChanged: () => { note.hidden = false; } });
+        })();
+    </script>
+}

@@ -68,6 +68,20 @@ Tüm eylemlerin tam listesi ve rol başına beklenen HTTP sonucu `scripts/smoke-
 - `/api/v1` çerez kullanmaz (API anahtarı), CSRF uygulanamaz; `[IgnoreAntiforgeryToken]`.
 - Çerezle çalışan tek API (`POST /api/courier/location`) yalnızca `application/json` kabul eder: tarayıcı formu bu türü gönderemez, başka kökenden JSON isteği CORS ön kontrolüne takılır (CORS açık değil).
 
+## 3a. Canlı güncelleme (SignalR)
+
+Hub'lar denetleyici değildir; yetki matrisi testinin dışında kalırlar, kendi testleri `RealtimeTests`'tedir.
+
+| Hub | Kim bağlanır | Ne alır |
+|---|---|---|
+| `/hubs/ops` | Admin, Dispatcher (`ops` grubu); MerchantStaff yalnızca `merchant:{oturumdaki merchant_id}` grubu. Anonim 401; mağazasız personel ve kurye bağlantısı kapatılır. | `orderChanged` (sipariş no + durum), `courierMoved` ve `slaChanged` yalnızca operasyona |
+| `/hubs/track?token=…` | Girişsiz; token biçimi ve varlığı bağlanırken doğrulanır, bilinmeyen ya da bozuk token'da bağlantı kapatılır. | Yalnızca kendi token grubunun `trackingChanged` / `courierMoved` dürtüsü |
+
+- İstemcinin çağırabileceği hub yöntemi yoktur: grup üyeliği sunucuda, oturumdan ya da bağlanırken verilen token'dan belirlenir; bağlantı sonradan başka gruba abone olamaz.
+- Olay gövdesi veri taşımaz (telefon, adres, konum yok); sayfa veriyi zaten yetkisi denetlenen uç noktadan (`/t/{token}/data`, panel API'si) yeniden çeker.
+- Takip grubunun adı token'ın SHA-256 özetidir; token sunucu belleğinde grup adı olarak dolaşmaz.
+- Hub hatası durum değişikliğini bozmaz (`RealtimePublisher` hatayı günlüğe yazıp yutar); bağlantı yoksa sayfalar 5 sn yoklamaya döner.
+
 ## 4. HTTP başlıkları ve çerezler
 
 `Infrastructure/SecurityHeaders.cs`, her yanıta (HTML, API, hata sayfaları) ekler. Test: `SecurityHeadersTests`.

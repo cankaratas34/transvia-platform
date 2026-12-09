@@ -1,0 +1,4 @@
+@microsoft/signalr 10.0.11 (npm paketi, dist/browser/signalr.min.js).
+Lisans: MIT (package.json "license": "MIT"), telif hakkı .NET Foundation and Contributors.
+Kaynak: https://github.com/dotnet/aspnetcore/tree/main/src/SignalR/clients/ts
+Pakette ayrı LICENSE dosyası yok; MIT metni için aspnetcore deposundaki LICENSE.txt'ye bakın.

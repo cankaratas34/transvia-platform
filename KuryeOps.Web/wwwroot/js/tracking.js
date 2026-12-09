@@ -120,6 +120,15 @@
   initMap(last);
   paintMap(last);
   if (needsRoute(last)) tick();
-  if (!last.isFinal) timer = setInterval(tick, 5000);
+  // SignalR bağlıysa durum ya da kurye konumu değişince hemen; yoklama yine de sürer (bağlıyken 30 sn, değilken 5 sn).
+  let lastTick = Date.now();
+  const tickNow = () => { lastTick = Date.now(); tick(); };
+  const live = (!last.isFinal && cfg.hub && window.KuryeOpsLive)
+    ? KuryeOpsLive.connect(cfg.hub, (() => { const r = KuryeOpsLive.debounce(tickNow, 300); return { trackingChanged: r, courierMoved: r }; })())
+    : { connected: false };
+  if (!last.isFinal) timer = setInterval(() => {
+    if (live.connected && Date.now() - lastTick < 30000) return;
+    tickNow();
+  }, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && timer) tick(); });
 })();

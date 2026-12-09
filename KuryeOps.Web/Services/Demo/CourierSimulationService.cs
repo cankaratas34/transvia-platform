@@ -84,6 +84,7 @@ public sealed class CourierSimulationService(
         var traffic = sp.GetRequiredService<ITrafficService>();
         var machine = sp.GetRequiredService<IOrderStateMachine>();
         var presence = sp.GetRequiredService<ICourierPresence>();
+        var realtime = sp.GetService<KuryeOps.Web.Services.Realtime.IRealtimePublisher>();
         var now = sp.GetRequiredService<TimeProvider>().GetLocalNow().DateTime;
 
         var moving = await db.Deliveries.AsNoTracking()
@@ -93,6 +94,7 @@ public sealed class CourierSimulationService(
                 d.DeliveryId,
                 d.OrderId,
                 d.Status,
+                d.Order.TrackingToken,
                 CourierId = d.CourierId!.Value,
                 d.Order.DeliveryAddress.ZoneId,
                 Lat = d.Order.DeliveryAddress.Lat ?? d.Order.DeliveryAddress.Zone.CenterLat,
@@ -154,6 +156,7 @@ public sealed class CourierSimulationService(
                 RecordedAt = now
             });
             await db.SaveChangesAsync(ct);
+            if (realtime is not null) await realtime.CourierMovedAsync(d.CourierId, [d.TrackingToken], ct);
 
             if (trip.TravelledKm >= trip.Route.LengthKm)
             {

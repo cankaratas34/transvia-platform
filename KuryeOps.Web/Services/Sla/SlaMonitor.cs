@@ -12,7 +12,7 @@ public sealed record SlaScanResult(int Opened, int Closed);
 /// sipariş akıştan çıkınca (teslim, iptal, teslim edilemedi, iade) açık SLA olaylarını kapatır.
 /// Canlı ETA yerine geçen süreye bakar: izleme simülasyon hızından bağımsız ve tekrarlanabilir kalır.
 /// </summary>
-public sealed class SlaMonitor(KuryeOpsDbContext db, TimeProvider clock)
+public sealed class SlaMonitor(KuryeOpsDbContext db, TimeProvider clock, KuryeOps.Web.Services.Realtime.IRealtimePublisher? realtime = null)
 {
     public const string RiskCode = "SLA_RISK";
     public const string LateCode = "SLA_LATE";
@@ -74,7 +74,11 @@ public sealed class SlaMonitor(KuryeOpsDbContext db, TimeProvider clock)
             i.ResolvedAt = now < i.CreatedAt ? i.CreatedAt : now;
         }
 
-        if (opened + stale.Count > 0) await db.SaveChangesAsync(ct);
+        if (opened + stale.Count > 0)
+        {
+            await db.SaveChangesAsync(ct);
+            if (realtime is not null) await realtime.SlaChangedAsync(ct);
+        }
         return new SlaScanResult(opened, stale.Count);
     }
 }

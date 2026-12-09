@@ -37,6 +37,7 @@ else
     var config = new
     {
         data = Url.Content($"~/t/{token}/data"),
+        hub = Url.Content($"~{KuryeOps.Web.Services.Realtime.TrackHub.Path}?token={token}"),
         model = m
     };
     <div class="track" style="--a:@m.AccentColor">
@@ -116,6 +117,8 @@ else
     {
         <partial name="_LeafletScript" />
         <partial name="_MapTiles" />
+        <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+        <script src="~/js/realtime.js" asp-append-version="true"></script>
         <script src="~/js/tracking.js" asp-append-version="true"></script>
     }
 }

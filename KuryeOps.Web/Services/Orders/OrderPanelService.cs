@@ -44,7 +44,8 @@ public sealed record OrderItemRow(string Name, int Quantity, decimal UnitPrice, 
 /// Firma paneli (/Orders) sorguları ve işlemleri. Mağaza kapsamı burada uygulanır: başka mağazanın
 /// siparişi için her işlem null döner (controller 404 verir). Durum değişiklikleri yalnızca durum makinesiyle yapılır.
 /// </summary>
-public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine machine, TimeProvider clock)
+public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine machine, TimeProvider clock,
+    KuryeOps.Web.Services.Realtime.IRealtimePublisher? realtime = null)
 {
     public const string WaitingFilter = "waiting";
     private const int ListLimit = 200;
@@ -185,6 +186,12 @@ public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine m
 
             if (previousId is { } p) await FreeIfIdleAsync(p, ct);
             await MarkBusyAsync(courierId, ct);
+            if (realtime is not null)
+            {
+                var o = await db.Orders.AsNoTracking().Where(x => x.OrderId == orderId)
+                    .Select(x => new { x.MerchantId, x.OrderNo, x.TrackingToken }).SingleAsync(ct);
+                await realtime.OrderChangedAsync(o.MerchantId, o.OrderNo, DeliveryStatuses.Assigned, o.TrackingToken, ct);
+            }
             return TransitionResult.Success(DeliveryStatuses.Assigned);
         }
 
