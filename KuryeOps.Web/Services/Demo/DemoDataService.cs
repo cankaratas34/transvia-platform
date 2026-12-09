@@ -152,7 +152,12 @@ public sealed class DemoDataService(KuryeOpsDbContext db, TimeProvider clock, IL
             await db.SaveChangesAsync(ct);
         }
 
-        var addresses = await db.CustomerAddresses.AsNoTracking().OrderBy(a => a.AddressId).ToListAsync(ct);
+        // Geçmiş yalnızca örnek siparişlerin müşterileriyle üretilir; API'den gelen gerçek müşterilere sahte geçmiş yazılmaz.
+        var seedNumbers = SeedOrders.Select(o => o.OrderNo).ToList();
+        var seedCustomers = await db.Orders.Where(o => seedNumbers.Contains(o.OrderNo)).Select(o => o.CustomerId).Distinct().ToListAsync(ct);
+        var addresses = await db.CustomerAddresses.AsNoTracking()
+            .Where(a => seedCustomers.Count == 0 || seedCustomers.Contains(a.CustomerId))
+            .OrderBy(a => a.AddressId).ToListAsync(ct);
         var policies = await db.SlaPolicies.AsNoTracking().OrderBy(p => p.TargetMinutes).ToListAsync(ct);
         var package = await db.PackageTypes.AsNoTracking().OrderBy(p => p.PackageTypeId).FirstOrDefaultAsync(ct);
         var merchant = await db.Merchants.AsNoTracking().OrderBy(m => m.MerchantId).FirstOrDefaultAsync(ct);

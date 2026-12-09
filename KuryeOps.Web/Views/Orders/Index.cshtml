@@ -1,0 +1,63 @@
+@model OrdersIndexViewModel
+@{
+    ViewData["Title"] = "Siparişler";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <h1>Siparişler</h1>
+            <p>@(Model.ShowMerchant ? "Tüm mağazalar" : "Mağazanızın siparişleri") · son @Model.Orders.Count kayıt</p>
+        </div>
+        <form method="get" asp-action="Index" role="search">
+            <label for="filter" class="visually-hidden">Duruma göre süz</label>
+            <select id="filter" name="filter" class="form-select" asp-items="Model.Filters" onchange="this.form.submit()"></select>
+            <noscript><button type="submit" class="btn btn-ghost">Süz</button></noscript>
+        </form>
+    </div>
+    <partial name="_Flash" />
+
+    <section class="glass tbl-wrap">
+        <table class="tbl">
+            <caption class="visually-hidden">Sipariş listesi</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Sipariş</th>
+                    @if (Model.ShowMerchant) { <th scope="col">Mağaza</th> }
+                    <th scope="col">Bölge</th>
+                    <th scope="col">Durum</th>
+                    <th scope="col">Kurye</th>
+                    <th scope="col">Alındı</th>
+                    <th scope="col">Söz verilen</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Orders.Count == 0)
+                {
+                    <tr class="empty-row"><td colspan="7">Bu süzgece uyan sipariş yok.</td></tr>
+                }
+                @foreach (var o in Model.Orders)
+                {
+                    <tr>
+                        <td>
+                            <a class="rowlink" asp-action="Details" asp-route-id="@o.OrderId">@o.OrderNo</a>
+                            @if (o.ExternalRef is not null) { <div class="muted small">@o.ExternalRef</div> }
+                        </td>
+                        @if (Model.ShowMerchant) { <td>@(o.MerchantName ?? "Portal")</td> }
+                        <td>@o.ZoneName</td>
+                        <td>
+                            <span class="st @o.Status">@o.StatusLabel</span>
+                            @if (o.WaitingAssignment) { <span class="st waiting">Atama bekliyor</span> }
+                            @if (o.Late) { <span class="st late">Gecikti</span> }
+                        </td>
+                        <td>@(o.CourierName ?? "—")</td>
+                        <td class="num">@o.CreatedAt.ToString("dd.MM HH:mm")</td>
+                        <td class="num">@(o.PromisedAt?.ToString("HH:mm") ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div></div>

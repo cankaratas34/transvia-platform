@@ -71,4 +71,23 @@ public class DemoTests
         Assert.Contains(db.CourierShifts.ToList(), s => s.CourierId == 1 && s.ShiftDate == new DateOnly(2026, 12, 9));
         Assert.Equal(history.Count, history.Select(h => h.TrackingToken).Distinct().Count());
     }
+
+    [Fact]
+    public async Task History_Uses_Only_Seed_Order_Customers_When_Present()
+    {
+        using var db = TestDb.Create();
+        TestDb.SeedOrderScenario(db);
+        db.Couriers.Add(new Courier { CourierId = 1, FullName = "Emre Kaya", Phone = "1", MaxActiveOrders = 4, Status = "Available", IsActive = true, HireDate = new DateOnly(2025, 1, 1) });
+        db.Orders.Single().OrderNo = "KO-20418"; // örnek sipariş, müşteri 1
+        // API'den gelmiş başka bir müşteri: geçmişte kullanılmamalı.
+        db.Customers.Add(new Customer { CustomerId = 2, FullName = "API Müşterisi", Phone = "05339999999", CustomerType = "Individual", CreatedAt = DateTime.Now });
+        db.CustomerAddresses.Add(new CustomerAddress { AddressId = 2, CustomerId = 2, ZoneId = 1, Title = "Teslimat", AddressLine = "Başka adres 5", Lat = 40.99m, Lng = 29.03m });
+        db.SaveChanges();
+
+        await new DemoDataService(db, new FixedTime(new DateTime(2026, 12, 9, 10, 0, 0)), NullLogger<DemoDataService>.Instance).RefreshAsync(CancellationToken.None);
+
+        var history = db.Orders.Where(o => o.OrderNo.StartsWith(DemoDataService.HistoryPrefix)).ToList();
+        Assert.NotEmpty(history);
+        Assert.All(history, h => Assert.Equal(1, h.CustomerId));
+    }
 }

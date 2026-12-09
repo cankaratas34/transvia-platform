@@ -12,7 +12,6 @@ namespace KuryeOps.Web.Api.V1;
 [ApiController]
 [Route("api/v1/orders")]
 [Authorize(AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
-[Produces("application/json")]
 [IgnoreAntiforgeryToken]
 public sealed class OrdersController(IOrderIntakeService intake) : ControllerBase
 {

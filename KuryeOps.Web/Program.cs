@@ -131,6 +131,8 @@ builder.Services.AddScoped<IOrderStateMachine, OrderStateMachine>();
 builder.Services.AddScoped<ICourierAssignmentService, CourierAssignmentService>();
 builder.Services.AddScoped<IOrderIntakeService, OrderIntakeService>();
 builder.Services.AddScoped<ITrackingService, TrackingService>();
+builder.Services.AddScoped<OrderPanelService>();
+builder.Services.AddScoped<IntegrationService>();
 builder.Services.AddHostedService<UnassignedRetryService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
@@ -168,6 +170,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Gövdesiz 404/403 gibi yanıtlar Türkçe sayfa olsun (gövdesi olanlar, ör. API ProblemDetails, etkilenmez).
+app.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}");
 app.UseHttpsRedirection();
 app.UseRouting();
 

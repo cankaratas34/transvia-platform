@@ -1,0 +1,5 @@
+@if (TempData["Flash"] is string flash)
+{
+    var kind = TempData["FlashKind"] as string ?? "ok";
+    <div class="flash-msg @kind" role="@(kind == "ok" ? "status" : "alert")">@flash</div>
+}

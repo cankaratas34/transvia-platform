@@ -1,0 +1,18 @@
+@{
+    var code = ViewData["Code"] as int? ?? 0;
+    var (title, text) = code switch
+    {
+        404 => ("Sayfa bulunamadı", "Aradığınız kayıt yok ya da görme yetkiniz bulunmuyor."),
+        403 => ("Yetkiniz yok", "Bu sayfayı görüntülemek için yetkiniz bulunmuyor."),
+        _ => ("İstek tamamlanamadı", "Sayfayı yenileyip tekrar deneyin.")
+    };
+    ViewData["Title"] = title;
+}
+<div class="auth">
+    <section class="auth-card glass" aria-labelledby="status-title">
+        <p class="eyebrow">@code</p>
+        <h1 id="status-title">@title</h1>
+        <p class="lead">@text</p>
+        <a class="btn btn-accent" href="~/">Ana sayfaya dön</a>
+    </section>
+</div>

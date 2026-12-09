@@ -19,6 +19,15 @@ public class HomeController : Controller
         return Redirect(RoleRoutes.HomeFor(User.FindAll(ClaimTypes.Role).Select(c => c.Value)));
     }
 
+    /// <summary>Gövdesiz hata kodları için sayfa (UseStatusCodePagesWithReExecute).</summary>
+    [AllowAnonymous]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Status(int code)
+    {
+        ViewData["Code"] = code;
+        return View();
+    }
+
     [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

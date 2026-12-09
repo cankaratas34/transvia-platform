@@ -1,0 +1,38 @@
+@model IReadOnlyList<NotificationRow>
+@{
+    ViewData["Title"] = "Bildirimler";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <h1>Müşteriye giden mesajlar</h1>
+            <p>E-posta ve SMS gönderimi simüle edilir: mesajlar burada görünür, gerçek gönderim yapılmaz. Son @Model.Count kayıt.</p>
+        </div>
+        <a class="btn btn-ghost" asp-action="Index">Yenile</a>
+    </div>
+    <section class="glass tbl-wrap">
+        <table class="tbl">
+            <thead><tr><th scope="col">Zaman</th><th scope="col">Kanal</th><th scope="col">Alıcı</th><th scope="col">Sipariş</th><th scope="col">Mesaj</th><th scope="col">Durum</th></tr></thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr class="empty-row"><td colspan="6">Henüz gönderilmiş mesaj yok.</td></tr>
+                }
+                @foreach (var n in Model)
+                {
+                    <tr>
+                        <td class="num">@n.CreatedAt.ToString("dd.MM HH:mm:ss")</td>
+                        <td>@(n.Channel == "Sms" ? "SMS" : "E-posta")</td>
+                        <td class="num">@n.Recipient</td>
+                        <td class="num">@n.OrderNo</td>
+                        <td><b class="fw-normal">@n.Title</b><div class="wrap">@n.Body</div></td>
+                        <td><span class="st Packed">@n.DeliveryStatus</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div></div>

@@ -1,0 +1,110 @@
+@model OrderDetailsViewModel
+@{
+    var d = Model.Detail;
+    var o = d.Order;
+    ViewData["Title"] = o.OrderNo;
+    var problem = new[] { DeliveryStatuses.Cancelled, DeliveryStatuses.Failed };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <p><a asp-action="Index" class="muted">← Siparişler</a></p>
+            <h1>@o.OrderNo</h1>
+            <p>@(o.MerchantName ?? "Müşteri portalı")@(o.ExternalRef is null ? "" : " · " + o.ExternalRef) · @d.ServiceLevel</p>
+        </div>
+        <div>
+            <span class="st @o.Status">@o.StatusLabel</span>
+            @if (o.WaitingAssignment) { <span class="st waiting">Atama bekliyor</span> }
+            @if (o.Late) { <span class="st late">Gecikti</span> }
+        </div>
+    </div>
+    <partial name="_Flash" />
+
+    <div class="detail">
+        <div>
+            <section class="card glass" aria-labelledby="act-h">
+                <h2 id="act-h">Sonraki aşama</h2>
+                @if (d.NextStatuses.Count == 0 && !d.CanAssign)
+                {
+                    <p class="muted mb-0">@(o.WaitingAssignment ? "Uygun kurye çıkınca sistem otomatik atar (30 sn'de bir denenir)." : "Bu aşamada sizin yapabileceğiniz bir işlem yok.")</p>
+                }
+                <div class="actions">
+                    @foreach (var n in d.NextStatuses.OrderBy(n => problem.Contains(n.Code)))
+                    {
+                        <form method="post" asp-action="Advance" asp-route-id="@o.OrderId">
+                            <input type="hidden" name="ToStatus" value="@n.Code" />
+                            <button type="submit" class="btn @(problem.Contains(n.Code) ? "btn-danger-soft" : "btn-accent")"
+                                    data-veil="@n.Label aşamasına geçiliyor">@n.Label</button>
+                        </form>
+                    }
+                </div>
+                @if (d.CanAssign)
+                {
+                    <form method="post" asp-action="Assign" asp-route-id="@o.OrderId" class="mt-4">
+                        <label class="form-label" for="CourierId">@(o.Status == DeliveryStatuses.Assigned ? "Kuryeyi değiştir" : "Elle kurye ata")</label>
+                        <div class="copy">
+                            <select id="CourierId" name="CourierId" class="form-select" required>
+                                <option value="">Kurye seçin</option>
+                                @foreach (var c in d.Couriers)
+                                {
+                                    <option value="@c.CourierId" selected="@(c.CourierId == d.CourierId)">@c.Name · @c.ActiveLoad/@c.MaxActiveOrders iş · @(c.Status == "Available" ? "müsait" : c.Status == "Busy" ? "meşgul" : "molada")</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-ghost" data-veil="Kurye atanıyor">Ata</button>
+                        </div>
+                    </form>
+                }
+            </section>
+
+            <section class="card glass" aria-labelledby="ev-h">
+                <h2 id="ev-h">Süreç çizelgesi</h2>
+                <ol class="tl">
+                    @foreach (var e in d.Events)
+                    {
+                        <li>
+                            <time datetime="@e.At.ToString("s")">@e.At.ToString("HH:mm:ss")</time>
+                            <div class="ev">
+                                <b>@e.Label</b>
+                                <small>@e.CreatedBy@(e.Note is null ? "" : " · " + e.Note)</small>
+                            </div>
+                        </li>
+                    }
+                </ol>
+            </section>
+        </div>
+
+        <div>
+            <section class="card glass" aria-labelledby="info-h">
+                <h2 id="info-h">Teslimat</h2>
+                <div class="row-kv"><span>Müşteri</span><b>@d.CustomerName</b></div>
+                <div class="row-kv"><span>Adres</span><b>@d.AddressLine</b></div>
+                <div class="row-kv"><span>Bölge</span><b>@o.ZoneName</b></div>
+                <div class="row-kv"><span>Kurye</span><b>@(o.CourierName ?? "—")</b></div>
+                <div class="row-kv"><span>Alındı</span><b>@o.CreatedAt.ToString("dd.MM.yyyy HH:mm")</b></div>
+                <div class="row-kv"><span>Söz verilen</span><b>@(o.PromisedAt?.ToString("HH:mm") ?? "—")</b></div>
+            </section>
+            <section class="card glass" aria-labelledby="trk-h">
+                <h2 id="trk-h">Müşteri takip bağlantısı</h2>
+                <div class="copy">
+                    <label for="trk" class="visually-hidden">Takip bağlantısı</label>
+                    <input id="trk" class="form-control" readonly value="@Model.TrackingUrl" />
+                    <button type="button" class="btn btn-ghost" data-copy="#trk">Kopyala</button>
+                </div>
+                <p class="mt-2 mb-0"><a href="@Model.TrackingUrl" target="_blank" rel="noopener noreferrer">Takip sayfasını aç ↗</a></p>
+            </section>
+        </div>
+    </div>
+</div></div>
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+            const input = document.querySelector(b.dataset.copy);
+            try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
+            b.textContent = 'Kopyalandı';
+            setTimeout(() => b.textContent = 'Kopyala', 1600);
+        }));
+    </script>
+}

@@ -1,0 +1,145 @@
+@model ApiKeysViewModel
+@{
+    ViewData["Title"] = "Entegrasyon";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <h1>Mağaza entegrasyonu</h1>
+            <p>Mağazalar siparişi <span class="mono">POST /api/v1/orders</span> ile gönderir; durum değişiklikleri imzalı webhook ile geri bildirilir.</p>
+        </div>
+    </div>
+    <partial name="_Flash" />
+
+    @if (Model.RevealValue is not null)
+    {
+        <section class="glass reveal" role="alert" aria-labelledby="rv-h">
+            <h2 id="rv-h">@Model.RevealTitle</h2>
+            <div class="copy">
+                <label for="rv" class="visually-hidden">@Model.RevealTitle</label>
+                <input id="rv" class="form-control mono" readonly value="@Model.RevealValue" autocomplete="off" />
+                <button type="button" class="btn btn-ghost" data-copy="#rv">Kopyala</button>
+            </div>
+            <p>@Model.RevealNote</p>
+        </section>
+    }
+
+    <div class="grid2">
+        <section class="card glass" aria-labelledby="nk-h">
+            <h2 id="nk-h">Yeni API anahtarı</h2>
+            <form method="post" asp-action="Create" novalidate>
+                <div asp-validation-summary="ModelOnly"></div>
+                <div class="mb-3">
+                    <label asp-for="NewKey.MerchantId" class="form-label"></label>
+                    <select asp-for="NewKey.MerchantId" asp-items="Model.Merchants" class="form-select"><option value="">Mağaza seçin</option></select>
+                    <span asp-validation-for="NewKey.MerchantId"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="NewKey.Name" class="form-label"></label>
+                    <input asp-for="NewKey.Name" class="form-control" placeholder="ör. Canlı mağaza sunucusu" />
+                    <span asp-validation-for="NewKey.Name"></span>
+                </div>
+                <button type="submit" class="btn btn-accent" data-veil="Anahtar üretiliyor">Anahtar üret</button>
+            </form>
+        </section>
+
+        <section class="card glass" aria-labelledby="nw-h">
+            <h2 id="nw-h">Yeni webhook adresi</h2>
+            <form method="post" asp-action="CreateWebhook" novalidate>
+                <div class="mb-3">
+                    <label asp-for="NewWebhook.MerchantId" class="form-label"></label>
+                    <select asp-for="NewWebhook.MerchantId" asp-items="Model.Merchants" class="form-select"><option value="">Mağaza seçin</option></select>
+                    <span asp-validation-for="NewWebhook.MerchantId"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="NewWebhook.Url" class="form-label"></label>
+                    <input asp-for="NewWebhook.Url" class="form-control" placeholder="https://magaza.ornek/kuryeops-webhook" />
+                    <span asp-validation-for="NewWebhook.Url"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="NewWebhook.Secret" class="form-label"></label>
+                    <input asp-for="NewWebhook.Secret" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="NewWebhook.Secret"></span>
+                </div>
+                <button type="submit" class="btn btn-accent" data-veil="Webhook kaydediliyor">Webhook ekle</button>
+            </form>
+        </section>
+    </div>
+
+    <section class="glass tbl-wrap mb-4" aria-labelledby="k-h">
+        <h2 id="k-h" class="visually-hidden">API anahtarları</h2>
+        <table class="tbl">
+            <thead><tr><th scope="col">Anahtar</th><th scope="col">Mağaza</th><th scope="col">Ad</th><th scope="col">Oluşturuldu</th><th scope="col">Son kullanım</th><th scope="col">Durum</th><th scope="col"><span class="visually-hidden">İşlem</span></th></tr></thead>
+            <tbody>
+                @if (Model.Overview.Keys.Count == 0)
+                {
+                    <tr class="empty-row"><td colspan="7">Henüz API anahtarı yok.</td></tr>
+                }
+                @foreach (var k in Model.Overview.Keys)
+                {
+                    <tr>
+                        <td class="mono">@k.KeyPrefix…</td>
+                        <td>@k.MerchantName</td>
+                        <td>@k.Name</td>
+                        <td class="num">@k.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td class="num">@(k.LastUsedAt?.ToString("dd.MM HH:mm") ?? "—")</td>
+                        <td><span class="st @(k.IsActive ? "Delivered" : "Cancelled")">@(k.IsActive ? "Aktif" : "Devre dışı")</span></td>
+                        <td>
+                            @if (k.IsActive)
+                            {
+                                <form method="post" asp-action="Deactivate" asp-route-id="@k.ApiKeyId" class="m-0">
+                                    <button type="submit" class="btn btn-danger-soft btn-sm" onclick="return confirm('Bu anahtarla gelen istekler reddedilecek. Devam edilsin mi?')">Devre dışı bırak</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <section class="glass tbl-wrap" aria-labelledby="w-h">
+        <h2 id="w-h" class="visually-hidden">Webhook adresleri</h2>
+        <table class="tbl">
+            <thead><tr><th scope="col">Webhook adresi</th><th scope="col">Mağaza</th><th scope="col">Son başarılı</th><th scope="col">Kuyrukta</th><th scope="col">Vazgeçilen</th><th scope="col">Durum</th><th scope="col"><span class="visually-hidden">İşlem</span></th></tr></thead>
+            <tbody>
+                @if (Model.Overview.Webhooks.Count == 0)
+                {
+                    <tr class="empty-row"><td colspan="7">Henüz webhook adresi yok.</td></tr>
+                }
+                @foreach (var w in Model.Overview.Webhooks)
+                {
+                    <tr>
+                        <td class="mono">@w.Url</td>
+                        <td>@w.MerchantName</td>
+                        <td class="num">@(w.LastSuccessAt?.ToString("dd.MM HH:mm") ?? "—")</td>
+                        <td class="num">@w.Pending</td>
+                        <td class="num">@w.Failed</td>
+                        <td><span class="st @(w.IsActive ? "Delivered" : "Cancelled")">@(w.IsActive ? "Aktif" : "Devre dışı")</span></td>
+                        <td>
+                            @if (w.IsActive)
+                            {
+                                <form method="post" asp-action="DeactivateWebhook" asp-route-id="@w.WebhookEndpointId" class="m-0">
+                                    <button type="submit" class="btn btn-danger-soft btn-sm">Devre dışı bırak</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div></div>
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+            const input = document.querySelector(b.dataset.copy);
+            try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
+            b.textContent = 'Kopyalandı';
+            setTimeout(() => b.textContent = 'Kopyala', 1600);
+        }));
+    </script>
+}
