@@ -43,7 +43,8 @@ public interface ITrafficService
 
 public sealed class TrafficService(KuryeOpsDbContext db, IMemoryCache cache) : ITrafficService
 {
-    private const string CacheKey = "traffic-snapshots";
+    /// <summary>Katsayı tablosu 10 dk önbellekte; bölge katsayısı değişince yönetim ekranı bu anahtarı siler.</summary>
+    public const string CacheKey = "traffic-snapshots";
 
     /// <summary>Araç tipi hızı bilinmiyorsa kullanılan ortalama şehir içi hız.</summary>
     public const double DefaultSpeedKmh = 30;
@@ -51,7 +52,7 @@ public sealed class TrafficService(KuryeOpsDbContext db, IMemoryCache cache) : I
     public async Task<decimal> GetFactorAsync(int zoneId, double hour, CancellationToken ct = default)
     {
         var table = await LoadAsync(ct);
-        return table.TryGetValue(zoneId, out var hours) ? Interpolate(hours, hour) : 1m;
+        return table.TryGetValue(zoneId, out var zone) ? Interpolate(zone, hour) : 1m;
     }
 
     public async Task<IReadOnlyDictionary<int, decimal>> GetFactorsAsync(double hour, CancellationToken ct = default)
@@ -77,32 +78,37 @@ public sealed class TrafficService(KuryeOpsDbContext db, IMemoryCache cache) : I
         _ => TrafficLevel.Jammed
     };
 
+    /// <summary>Bir bölgenin saatlik katsayıları; kaydı olmayan saatte bölgenin genel katsayısı (Zones.TrafficFactor) kullanılır.</summary>
+    private sealed record ZoneTraffic(decimal Fallback, decimal?[] Hours);
+
     /// <summary>Saat aralarında doğrusal geçiş (ör. 8,5 → 08:00 ile 09:00 ortası). 23,5 gece yarısına doğru gider.</summary>
-    private static decimal Interpolate(decimal?[] hours, double hour)
+    private static decimal Interpolate(ZoneTraffic zone, double hour)
     {
+        if (!double.IsFinite(hour)) hour = 0;
         hour = ((hour % 24) + 24) % 24;
         var h0 = (int)Math.Floor(hour);
         var h1 = (h0 + 1) % 24;
-        var f0 = hours[h0] ?? 1m;
-        var f1 = hours[h1] ?? f0;
+        var f0 = zone.Hours[h0] ?? zone.Fallback;
+        var f1 = zone.Hours[h1] ?? zone.Fallback;
         var t = (decimal)(hour - h0);
         return Math.Round(f0 + (f1 - f0) * t, 2);
     }
 
-    private async Task<Dictionary<int, decimal?[]>> LoadAsync(CancellationToken ct)
+    private async Task<Dictionary<int, ZoneTraffic>> LoadAsync(CancellationToken ct)
     {
-        if (cache.TryGetValue(CacheKey, out Dictionary<int, decimal?[]>? cached) && cached is not null)
+        if (cache.TryGetValue(CacheKey, out Dictionary<int, ZoneTraffic>? cached) && cached is not null)
             return cached;
 
+        var zones = await db.Zones.AsNoTracking().Select(z => new { z.ZoneId, z.TrafficFactor }).ToListAsync(ct);
         var rows = await db.TrafficSnapshots.AsNoTracking()
             .Select(t => new { t.ZoneId, t.HourOfDay, t.TrafficFactor })
             .ToListAsync(ct);
 
-        var table = new Dictionary<int, decimal?[]>();
+        var table = zones.ToDictionary(z => z.ZoneId, z => new ZoneTraffic(z.TrafficFactor > 0 ? z.TrafficFactor : 1m, new decimal?[24]));
         foreach (var r in rows)
         {
-            if (!table.TryGetValue(r.ZoneId, out var hours)) table[r.ZoneId] = hours = new decimal?[24];
-            if (r.HourOfDay < 24) hours[r.HourOfDay] = r.TrafficFactor;
+            if (!table.TryGetValue(r.ZoneId, out var zone)) table[r.ZoneId] = zone = new ZoneTraffic(1m, new decimal?[24]);
+            if (r.HourOfDay < 24) zone.Hours[r.HourOfDay] = r.TrafficFactor;
         }
 
         cache.Set(CacheKey, table, TimeSpan.FromMinutes(10));

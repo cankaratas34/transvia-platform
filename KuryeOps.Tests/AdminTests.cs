@@ -10,6 +10,9 @@ using KuryeOps.Web.Services.Admin.Resources;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using KuryeOps.Web.Services;
 
 namespace KuryeOps.Tests;
 
@@ -139,7 +142,7 @@ public class AdminTests
     {
         using var db = TestDb.Create();
         TestDb.SeedOrderScenario(db);
-        var resource = new ZoneAdmin(db, new AuditService(db, TimeProvider.System));
+        var resource = new ZoneAdmin(db, new AuditService(db, TimeProvider.System), new ServiceCollection().BuildServiceProvider());
 
         var first = await resource.DeleteAsync(AdminUser, "1", default);
         Assert.True(first.Ok, first.Error);
@@ -148,6 +151,23 @@ public class AdminTests
         Assert.True(second.Ok);
         Assert.True(db.Zones.Single().IsActive);
         Assert.Equal(["Pasifleştir", "Etkinleştir"], db.AuditLogs.OrderBy(a => a.AuditLogId).Select(a => a.ActionName));
+    }
+
+    [Fact]
+    public async Task Saving_Zone_Clears_Traffic_Cache()
+    {
+        using var db = TestDb.Create();
+        TestDb.SeedOrderScenario(db);
+        var services = new ServiceCollection().AddMemoryCache().BuildServiceProvider();
+        var cache = services.GetRequiredService<IMemoryCache>();
+        cache.Set(TrafficService.CacheKey, "eski tablo");
+        var resource = new ZoneAdmin(db, new AuditService(db, TimeProvider.System), services);
+        var form = (ZoneForm)(await resource.GetFormAsync(AdminUser, "1", default))!;
+        form.TrafficFactor = 2.1m;
+
+        Assert.True((await Save(resource, "1", form)).Ok);
+
+        Assert.False(cache.TryGetValue(TrafficService.CacheKey, out _));
     }
 
     [Fact]
@@ -179,7 +199,7 @@ public class AdminTests
     private static AdminController Controller(KuryeOpsDbContext db, params string[] roles)
     {
         var audit = new AuditService(db, TimeProvider.System);
-        var registry = new AdminRegistry([new PackageTypeAdmin(db, audit), new ZoneAdmin(db, audit), new TestOpsResource(db, audit)]);
+        var registry = new AdminRegistry([new PackageTypeAdmin(db, audit), new ZoneAdmin(db, audit, new ServiceCollection().BuildServiceProvider()), new TestOpsResource(db, audit)]);
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, "u1") };
         claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
         return new AdminController(registry)

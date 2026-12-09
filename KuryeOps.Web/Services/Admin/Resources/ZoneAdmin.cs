@@ -1,3 +1,4 @@
+using KuryeOps.Web.Services;
 using System.Linq.Expressions;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
@@ -7,8 +8,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KuryeOps.Web.Services.Admin.Resources;
 
-public class ZoneAdmin(KuryeOpsDbContext db, IAuditService audit) : AdminResource<Zone, ZoneForm>(db, audit)
+public class ZoneAdmin(KuryeOpsDbContext db, IAuditService audit, IServiceProvider services) : AdminResource<Zone, ZoneForm>(db, audit)
 {
+    // Trafik katsayısı tablosu önbellekte; yedek katsayı değişince ETA hemen yeni değeri kullansın.
+    protected override Task<string?> AfterSaveAsync(Zone e, ZoneForm f, bool isNew, CancellationToken ct)
+    {
+        services.GetService<Microsoft.Extensions.Caching.Memory.IMemoryCache>()?.Remove(TrafficService.CacheKey);
+        return Task.FromResult<string?>(null);
+    }
+
     public override string Key => "bolgeler";
     public override string Title => "Bölgeler";
     public override string Singular => "bölge";
