@@ -16,8 +16,9 @@ public class AuthorizationMatrixTests
     /// <summary>Girişsiz açık olmasına izin verilen eylemler: giriş, hata sayfaları, müşteri takip bağlantısı.</summary>
     private static readonly HashSet<string> AnonymousAllowList =
     [
+        // Geliştirici belgesi (/docs/api): herkese açık, mağazaya özel veri yok.
         "Account.Login", "Account.AccessDenied", "Home.Index", "Home.Status", "Home.Error",
-        "Tracking.Index", "Tracking.Data", "Tracking.Rate"
+        "Tracking.Index", "Tracking.Data", "Tracking.Rate", "Docs.Api"
     ];
 
     /// <summary>Rol sınırı olmadan her girişli kullanıcıya açık eylemler.</summary>

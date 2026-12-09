@@ -2,6 +2,7 @@ using KuryeOps.Web.Services.Admin;
 using KuryeOps.Web.Services.Couriers;
 using KuryeOps.Web.Infrastructure;
 using KuryeOps.Web.Api;
+using KuryeOps.Web.Api.V1;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models;
@@ -63,6 +64,8 @@ builder.Services.AddAuthentication()
         ApiKeyAuthenticationHandler.SchemeName, null);
 
 builder.Services.AddKuryeOpsCookiePolicy(builder.Environment);
+// Mağaza API belgesi: /openapi/v1.json (yalnızca /api/v1), arayüz /docs/api.
+builder.Services.AddKuryeOpsOpenApi();
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.Name = CookieNames.Auth;
@@ -228,6 +231,8 @@ app.UseRateLimiter();
 app.UseMiddleware<SectorProfileMiddleware>();
 
 app.MapStaticAssets();
+
+app.MapOpenApi("/openapi/{documentName}.json");
 
 app.MapControllerRoute(
     name: "default",

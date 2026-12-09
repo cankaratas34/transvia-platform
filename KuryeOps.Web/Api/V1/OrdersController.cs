@@ -15,6 +15,10 @@ namespace KuryeOps.Web.Api.V1;
 [Authorize(AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
 [IgnoreAntiforgeryToken]
 [ServiceFilter(typeof(PlanLimitFilter))]
+[Tags("Siparişler")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized, "application/problem+json")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge, "application/problem+json")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests, "application/problem+json")]
 public sealed class OrdersController(IOrderIntakeService intake, IQuotaService quota) : ControllerBase
 {
     public const string IdempotencyHeader = "Idempotency-Key";
@@ -23,6 +27,13 @@ public sealed class OrdersController(IOrderIntakeService intake, IQuotaService q
 
     /// <summary>Sipariş oluşturur. Aynı Idempotency-Key ile tekrar gelirse ilk sipariş 200 ile döner.</summary>
     [HttpPost]
+    [Consumes("application/json")]
+    [EndpointSummary("Sipariş oluştur")]
+    [EndpointDescription("Siparişi KuryeOps'a iletir. Yanıttaki `trackingUrl` müşteriye gönderilebilecek takip bağlantısıdır. "
+        + "Kota siparişi asla reddetmez: aşım faturada fazla kullanım olarak görünür ve `X-KuryeOps-Overage: true` başlığı eklenir.")]
+    [ProducesResponseType(typeof(IntakeResult), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(IntakeResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> Create([FromBody] CreateOrderRequest request, CancellationToken ct)
     {
         Request.Headers.TryGetValue(IdempotencyHeader, out var key);
@@ -51,6 +62,10 @@ public sealed class OrdersController(IOrderIntakeService intake, IQuotaService q
     }
 
     [HttpGet("{orderNo}")]
+    [EndpointSummary("Sipariş durumunu sorgula")]
+    [EndpointDescription("Siparişin güncel durumu, söz verilen teslim zamanı, kurye adı (yalnızca ad ve soyadın baş harfi) ve hareket geçmişi.")]
+    [ProducesResponseType(typeof(OrderStatusResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Get(string orderNo, CancellationToken ct)
     {
         var order = await intake.GetAsync(MerchantId, orderNo, ct);
@@ -58,6 +73,11 @@ public sealed class OrdersController(IOrderIntakeService intake, IQuotaService q
     }
 
     [HttpPost("{orderNo}/cancel")]
+    [EndpointSummary("Siparişi iptal et")]
+    [EndpointDescription("Yalnızca Alındı, Hazırlanıyor ve Paketlendi aşamalarında iptal edilebilir. Gövde isteğe bağlı: `{ \"reason\": \"...\" }`.")]
+    [ProducesResponseType(typeof(OrderStatusResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> Cancel(string orderNo, [FromBody] CancelOrderRequest? request, CancellationToken ct)
     {
         var result = await intake.CancelAsync(MerchantId, orderNo, request?.Reason, ct);

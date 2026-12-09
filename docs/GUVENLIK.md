@@ -16,7 +16,7 @@ Bu belge KuryeOps'un yetki modelini, HTTP sertleştirmesini ve gece 2 (10 Aralı
 Kural: her controller eylemi ya `[Authorize(Roles = ...)]` (veya API anahtarı şeması) ya da izin listesindeki `[AllowAnonymous]` taşır. `KuryeOps.Tests/AuthorizationMatrixTests.cs` bunu yansıma ile denetler; yeni bir korumasız eylem eklenirse test kırılır. Aşağıdaki tablo da aynı testte koddaki özniteliklerle karşılaştırılır; tablo ile kod ayrışırsa test kırılır.
 
 İzin listeleri:
-- Girişsiz: giriş sayfası, erişim reddi, hata sayfaları, müşteri takip sayfası (görünüm, veri, puan).
+- Girişsiz: giriş sayfası, erişim reddi, hata sayfaları, müşteri takip sayfası (görünüm, veri, puan), API belgesi (`/docs/api`, `/openapi/v1.json`; paket fiyatları dışında veri yok).
 - Rol belirtmeden her girişli kullanıcı: yalnızca çıkış.
 
 Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:

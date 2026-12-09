@@ -79,6 +79,7 @@
   --warn-16: rgba(251, 191, 36, .16);
 
   /* Yazı ölçeği (font: Outfit) */
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
   --fs-2xs: 11px;
   --fs-xs: 12.5px;
   --fs-sm: 13px;

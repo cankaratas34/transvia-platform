@@ -1,0 +1,169 @@
+@model KuryeOps.Web.Controllers.ApiDocsViewModel
+@using KuryeOps.Web.Api.V1
+@using KuryeOps.Web.Controllers
+@using KuryeOps.Web.Services.Billing
+@using KuryeOps.Web.Services.Webhooks
+@{
+    ViewData["Title"] = "Mağaza API'si";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    string Usd(decimal v) => "$" + v.ToString(v % 1 == 0 ? "N0" : "0.00", tr);
+    var spec = Url.Content("~/openapi/v1.json");
+    var featureCodes = new[] { Features.Webhooks, Features.Reports, Features.Sla, Features.PriorityAssignment };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/swagger-ui/swagger-ui.css" />
+    <link rel="stylesheet" href="~/css/docs.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide doc">
+    <div class="ph">
+        <div>
+            <h1>Mağaza API'si</h1>
+            <p>Siparişlerinizi KuryeOps'a gönderin, durumlarını sorgulayın, webhook ile anında haberdar olun.</p>
+        </div>
+        <div class="doc-links">
+            <a class="btn btn-ghost" href="@spec">OpenAPI (JSON)</a>
+            <a class="btn btn-ghost" href="#webhook">Webhook sözleşmesi</a>
+        </div>
+    </div>
+
+    <section class="glass" aria-labelledby="d-start">
+        <h2 id="d-start">Başlangıç</h2>
+        <nav class="doc-toc" aria-label="Bu sayfada">
+            <a href="#referans">Uç noktalar</a><a href="#webhook">Webhook</a><a href="#imza">İmza doğrulama</a>
+            <a href="#tekrar">Yeniden deneme</a><a href="#paketler">Paketler ve sınırlar</a><a href="#hatalar">Hata kodları</a>
+        </nav>
+        <ol>
+            <li>Mağaza panelinde <strong>Entegrasyonum</strong> ekranından bir API anahtarı üretin. Ham anahtar yalnızca bir kez gösterilir; KuryeOps yalnızca özetini saklar.</li>
+            <li>Her isteğe <code>X-Api-Key</code> başlığını ekleyin. Taban adres: <code>@Model.BaseUrl/api/v1</code>.</li>
+            <li>Aynı siparişi iki kez açmamak için <code>Idempotency-Key</code> gönderin (ör. sepet numarası). Aynı anahtarla gelen ikinci istek yeni sipariş açmaz, ilk siparişi <code>200</code> ve <code>"duplicate": true</code> ile döner.</li>
+            <li>Yanıttaki <code>trackingUrl</code> bağlantısını müşterinize iletin; giriş gerektirmez.</li>
+        </ol>
+        <div data-tabs>
+            <div class="doc-tabs" role="tablist" aria-label="Örnek istek">
+                <button type="button" role="tab" id="t-curl" aria-controls="p-curl" aria-selected="true">curl</button>
+                <button type="button" role="tab" id="t-ps" aria-controls="p-ps" aria-selected="false">PowerShell</button>
+                <button type="button" role="tab" id="t-body" aria-controls="p-body" aria-selected="false">siparis.json</button>
+            </div>
+            <pre id="p-curl" role="tabpanel" aria-labelledby="t-curl"><code>@WebhookSamples.CurlCreate(Model.BaseUrl)</code></pre>
+            <pre id="p-ps" role="tabpanel" aria-labelledby="t-ps" hidden><code>@WebhookSamples.PowerShellCreate(Model.BaseUrl)</code></pre>
+            <pre id="p-body" role="tabpanel" aria-labelledby="t-body" hidden><code>@OpenApiSetup.Examples.CreateOrder</code></pre>
+        </div>
+    </section>
+
+    <section class="glass" aria-labelledby="referans">
+        <h2 id="referans">Uç noktalar</h2>
+        <p>Etkileşimli başvuru OpenAPI belgesinden üretilir. "Authorize" ile anahtarınızı girip istekleri buradan da deneyebilirsiniz.</p>
+        <div class="api-ref"><div id="swagger-ui" data-spec="@spec"></div></div>
+    </section>
+
+    <section class="glass" aria-labelledby="webhook">
+        <h2 id="webhook">Webhook sözleşmesi</h2>
+        <p>Sipariş her aşama değiştirdiğinde (Hazırlanıyor, Paketlendi, Kuryeye atandı, Yolda, Teslim edildi, Teslim edilemedi, İptal, İade) mağazanızın adresine <code>POST</code> gelir. Webhook, paketinizde açık olmalı (Growth ve Scale).</p>
+        <div class="tbl-wrap">
+            <table class="tbl">
+                <thead><tr><th>Olay (<code>event</code>)</th><th>Ne zaman</th></tr></thead>
+                <tbody>
+                    <tr><td><code>order.status_changed</code></td><td class="wrap">Siparişin durumu değişti. <code>status</code> yeni durumun kodu, <code>statusLabel</code> Türkçe adı.</td></tr>
+                    <tr><td><code>order.test</code></td><td class="wrap">Entegrasyonum ekranındaki "Test olayı gönder" düğmesi. Gerçek sipariş yok; imzayı ve adresinizi denemek içindir.</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <h3>Gövde</h3>
+        <pre><code>@WebhookSamples.Payload</code></pre>
+        <h3>Başlıklar</h3>
+        <div class="tbl-wrap">
+            <table class="tbl">
+                <tbody>
+                    <tr><td><code>@WebhookDispatcher.SignatureHeader</code></td><td class="wrap"><code>sha256=</code> + gövdenin HMAC-SHA256 özeti (küçük harf hex). Anahtar: webhook sırrınız.</td></tr>
+                    <tr><td><code>X-KuryeOps-Event</code></td><td class="wrap">Olay adı (gövdedeki <code>event</code> ile aynı).</td></tr>
+                    <tr><td><code>X-KuryeOps-Delivery</code></td><td class="wrap">Bu gönderimin numarası. Yeniden denemede aynı kalır.</td></tr>
+                    <tr><td><code>Content-Type</code></td><td class="wrap"><code>application/json; charset=utf-8</code></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <h3>Tekrar gelen olaylar</h3>
+        <p>Aynı olay ağ hatası ya da elle "Yeniden gönder" yüzünden birden fazla gelebilir. <code>eventId</code> her olay için tektir ve yeniden gönderimde değişmez: işlediğiniz kimlikleri saklayın, aynı kimlik ikinci kez gelirse yalnızca <code>200</code> dönün. Olaylar sırasız gelebilir; <code>occurredAt</code> daha eski olanı yok sayın.</p>
+    </section>
+
+    <section class="glass" aria-labelledby="imza">
+        <h2 id="imza">İmza doğrulama</h2>
+        <p>İmzayı mutlaka <strong>ham gövde</strong> üzerinden hesaplayın (JSON'u ayrıştırıp yeniden yazarsanız boşluklar değişir, imza tutmaz) ve sabit zamanlı karşılaştırma kullanın.</p>
+        <div data-tabs>
+            <div class="doc-tabs" role="tablist" aria-label="İmza doğrulama örneği">
+                <button type="button" role="tab" id="t-cs" aria-controls="p-cs" aria-selected="true">C#</button>
+                <button type="button" role="tab" id="t-node" aria-controls="p-node" aria-selected="false">Node.js</button>
+                <button type="button" role="tab" id="t-pws" aria-controls="p-pws" aria-selected="false">PowerShell</button>
+            </div>
+            <pre id="p-cs" role="tabpanel" aria-labelledby="t-cs"><code>@WebhookSamples.CSharp</code></pre>
+            <pre id="p-node" role="tabpanel" aria-labelledby="t-node" hidden><code>@WebhookSamples.Node</code></pre>
+            <pre id="p-pws" role="tabpanel" aria-labelledby="t-pws" hidden><code>@WebhookSamples.PowerShell</code></pre>
+        </div>
+    </section>
+
+    <section class="glass" aria-labelledby="tekrar">
+        <h2 id="tekrar">Yeniden deneme politikası</h2>
+        <ul>
+            <li>Adresiniz <strong>@((int)WebhookSenderService.Timeout.TotalSeconds) saniye</strong> içinde <code>2xx</code> dönerse gönderim başarılı sayılır. Diğer her yanıt ve bağlantı hatası başarısızdır.</li>
+            <li>Başarısız gönderim @string.Join(", ", WebhookSenderService.Backoff.Select(b => b.TotalMinutes >= 1 ? $"{b.TotalMinutes:0} dk" : $"{b.TotalSeconds:0} sn")) sonra yeniden denenir; toplam <strong>@WebhookSenderService.MaxAttempts deneme</strong>.</li>
+            <li>Son denemeden sonra gönderim "başarısız" kalır. Entegrasyonum ekranındaki teslimat geçmişinden durum kodunu ve hatayı görüp <strong>Yeniden gönder</strong> diyebilirsiniz (aynı <code>eventId</code>).</li>
+            <li>Webhook gönderimi sipariş akışını bekletmez: adresiniz kapalı olsa da siparişler ilerler.</li>
+        </ul>
+    </section>
+
+    <section class="glass" aria-labelledby="paketler">
+        <h2 id="paketler">Paketler ve sınırlar</h2>
+        <p>Aylık kota siparişi asla reddetmez: aşan siparişler faturada "fazla kullanım" olarak görünür, yanıtta <code>X-KuryeOps-Overage: true</code> başlığı gelir. Bu ayki kullanım her yanıtta <code>X-KuryeOps-Quota</code> başlığındadır. Dakikalık istek sınırı aşılırsa <code>429</code> ve <code>Retry-After</code> döner.</p>
+        <div class="tbl-wrap">
+            <table class="tbl">
+                <thead>
+                    <tr><th>Paket</th><th>Aylık</th><th>Sipariş kotası</th><th>Fazla kullanım</th><th>İstek / dk</th>
+                        @foreach (var f in featureCodes) { <th>@Features.Label(f)</th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Plans)
+                    {
+                        <tr>
+                            <td><strong>@p.Name</strong></td>
+                            <td class="num">@Usd(p.MonthlyPriceUsd)</td>
+                            <td class="num">@p.MonthlyOrderQuota.ToString("N0", tr)</td>
+                            <td class="num">@Usd(p.OverageUsdPerOrder) / sipariş</td>
+                            <td class="num">@p.RequestsPerMinute</td>
+                            @foreach (var f in featureCodes)
+                            {
+                                var on = p.Features.TryGetValue(f, out var v) && v;
+                                <td class="@(on ? "yes" : "no")">@(on ? "Var" : "Yok")</td>
+                            }
+                        </tr>
+                    }
+                    @if (Model.Plans.Count == 0) { <tr class="empty-row"><td colspan="9">Tanımlı paket yok.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <p>Ek paket: <strong>@Features.Label(Features.AiAssistant)</strong>, aylık @Usd(AddOnCatalog.AiAssistantMonthlyUsd), her pakete eklenebilir.</p>
+    </section>
+
+    <section class="glass" aria-labelledby="hatalar">
+        <h2 id="hatalar">Hata kodları</h2>
+        <p>Tüm hatalar Türkçe <code>application/problem+json</code> gövdesiyle döner (<code>title</code>, <code>status</code>, <code>detail</code>; doğrulama hatalarında alan başına <code>errors</code>).</p>
+        <div class="tbl-wrap">
+            <table class="tbl">
+                <thead><tr><th>Kod</th><th>Anlamı</th><th>Ne yapmalı</th></tr></thead>
+                <tbody>
+                    <tr><td class="num">400</td><td class="wrap">Bozuk JSON ya da eksik/hatalı alan.</td><td class="wrap"><code>errors</code> içindeki alanları düzeltin.</td></tr>
+                    <tr><td class="num">401</td><td class="wrap">Anahtar yok, geçersiz ya da iptal edilmiş.</td><td class="wrap">Entegrasyonum ekranından anahtarı kontrol edin.</td></tr>
+                    <tr><td class="num">404</td><td class="wrap">Bu numarayla size ait sipariş yok.</td><td class="wrap">Sipariş numarasını kontrol edin.</td></tr>
+                    <tr><td class="num">409</td><td class="wrap">Sipariş bu aşamada iptal edilemez.</td><td class="wrap">Kuryeye atanmış siparişler için operasyonla iletişime geçin.</td></tr>
+                    <tr><td class="num">413</td><td class="wrap">Gövde 1 MB'tan büyük.</td><td class="wrap">Siparişi bölün; ürün açıklamalarını kısaltın.</td></tr>
+                    <tr><td class="num">415</td><td class="wrap"><code>Content-Type</code> JSON değil.</td><td class="wrap"><code>application/json</code> gönderin.</td></tr>
+                    <tr><td class="num">429</td><td class="wrap">Dakikalık istek sınırı aşıldı.</td><td class="wrap"><code>Retry-After</code> kadar bekleyin ya da paketi yükseltin.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div></div>
+@section Scripts {
+    <script src="~/lib/swagger-ui/swagger-ui-bundle.js"></script>
+    <script src="~/js/api-docs.js" asp-append-version="true"></script>
+}

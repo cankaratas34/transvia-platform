@@ -11,6 +11,7 @@
         <h3>Platform</h3>
         <a href="/Firmalar" aria-current="@(controller == "Companies" ? "page" : null)">Firmalar ve paketler</a>
         <a asp-controller="ApiKeys" asp-action="Index" aria-current="@(controller == "ApiKeys" ? "page" : null)">Entegrasyon (API, webhook)</a>
+        <a href="/docs/api">API belgesi</a>
     </div>
 }
 @foreach (var group in Model)
