@@ -1,0 +1,1012 @@
+# ER diyagramı
+
+EF Core modelinden otomatik üretildi (09.12.2026 19:11): `dotnet run --project KuryeOps.Web -- generate-er`. 47 alan tablosu, 63 yabancı anahtar. Identity tabloları (`auth` şeması) ayrı DbContext'te olduğundan dahil değildir; görünümler (view) gösterilmez.
+
+Gösterim: `||--o{` bire-çok (zorunlu), `|o--o{` bire-çok (isteğe bağlı yabancı anahtar), `||--o|` bire-bir. Grup diyagramlarında başka gruptan gelen tablolar yalnızca adıyla görünür.
+
+## Sipariş ve teslimat
+
+```mermaid
+erDiagram
+    Compensations {
+        int CompensationId PK
+        decimal Amount
+        datetime2 CreatedAt
+        int CustomerId FK
+        int IncidentId FK
+        nvarchar Status
+    }
+    CustomerAddresses {
+        int AddressId PK
+        nvarchar AddressLine
+        int CustomerId FK
+        bit IsDefault
+        decimal Lat
+        decimal Lng
+        nvarchar Title
+        int ZoneId FK
+    }
+    Customers {
+        int CustomerId PK
+        datetime2 CreatedAt
+        nvarchar CustomerType
+        nvarchar Email
+        nvarchar FullName
+        nvarchar Phone
+        nvarchar UserId
+    }
+    Deliveries {
+        int DeliveryId PK
+        datetime2 AssignedAt
+        int CourierId FK
+        datetime2 DeliveredAt
+        int EstimatedMinutes
+        int FailureReasonId FK
+        nvarchar Note
+        int OrderId FK
+        datetime2 PickedUpAt
+        nvarchar Status
+        decimal TrafficFactor
+    }
+    DeliveryEvents {
+        int DeliveryEventId PK
+        datetime2 CreatedAt
+        nvarchar CreatedBy
+        int DeliveryId FK
+        decimal Lat
+        decimal Lng
+        nvarchar NewStatus
+        nvarchar Note
+        nvarchar OldStatus
+    }
+    FailureReasons {
+        int FailureReasonId PK
+        nvarchar ReasonName
+    }
+    Incidents {
+        int IncidentId PK
+        int CourierId FK
+        datetime2 CreatedAt
+        int DeliveryId FK
+        nvarchar Description
+        int IncidentTypeId FK
+        int OrderId FK
+        datetime2 ResolvedAt
+        nvarchar Severity
+        nvarchar Status
+    }
+    IncidentTypes {
+        int IncidentTypeId PK
+        nvarchar Code
+        nvarchar TypeName
+    }
+    Notifications {
+        int NotificationId PK
+        nvarchar Body
+        nvarchar Channel
+        datetime2 CreatedAt
+        nvarchar DeliveryStatus
+        bit IsRead
+        int OrderId FK
+        nvarchar Recipient
+        nvarchar Title
+        nvarchar UserId
+    }
+    OrderItems {
+        int OrderItemId PK
+        nvarchar ItemName
+        int OrderId FK
+        int ProductId FK
+        int Quantity
+        decimal UnitPrice
+        decimal WeightKg
+    }
+    Orders {
+        int OrderId PK
+        int CouponId FK
+        datetime2 CreatedAt
+        int CustomerId FK
+        int DeliveryAddressId FK
+        decimal DeliveryFee
+        decimal DiscountAmount
+        decimal DistanceKm
+        nvarchar ExternalRef
+        int HubId FK
+        nvarchar IdempotencyKey
+        int MerchantId FK
+        nvarchar Notes
+        nvarchar OrderNo
+        int OrderStatusId FK
+        int PackageTypeId FK
+        datetime2 PromisedAt
+        varbinary RowVersion
+        int SlaPolicyId FK
+        decimal TotalAmount
+        nvarchar TrackingToken
+        decimal WeightKg
+    }
+    OrderStatuses {
+        int OrderStatusId PK
+        nvarchar Code
+        bit IsFinal
+        int SortOrder
+        nvarchar StatusName
+    }
+    OrderStatusTransitions {
+        int OrderStatusTransitionId PK
+        nvarchar AllowedRole
+        int FromStatusId FK
+        int SectorProfileId FK
+        int ToStatusId FK
+    }
+    Ratings {
+        int RatingId PK
+        nvarchar Comment
+        datetime2 CreatedAt
+        int CustomerId FK
+        int DeliveryId FK
+        int Score
+    }
+    ReturnRequests {
+        int ReturnRequestId PK
+        datetime2 CreatedAt
+        int CustomerId FK
+        int OrderId FK
+        nvarchar Reason
+        nvarchar Status
+    }
+    SlaPolicies {
+        int SlaPolicyId PK
+        nvarchar Code
+        nvarchar PolicyName
+        int TargetMinutes
+        int WarnMinutes
+    }
+    Coupons |o--o{ Orders : "CouponId"
+    Couriers |o--o{ Deliveries : "CourierId"
+    Couriers |o--o{ Incidents : "CourierId"
+    CustomerAddresses ||--o{ Orders : "DeliveryAddressId"
+    Customers ||--o{ Carts : "CustomerId"
+    Customers ||--o{ Compensations : "CustomerId"
+    Customers ||--o{ CustomerAddresses : "CustomerId"
+    Customers ||--o{ Orders : "CustomerId"
+    Customers ||--o{ Ratings : "CustomerId"
+    Customers ||--o{ ReturnRequests : "CustomerId"
+    Deliveries |o--o{ Incidents : "DeliveryId"
+    Deliveries ||--o{ DeliveryEvents : "DeliveryId"
+    Deliveries ||--o{ RouteStops : "DeliveryId"
+    Deliveries ||--o| Ratings : "DeliveryId"
+    FailureReasons |o--o{ Deliveries : "FailureReasonId"
+    Hubs |o--o{ Orders : "HubId"
+    IncidentTypes ||--o{ Incidents : "IncidentTypeId"
+    Incidents ||--o{ Compensations : "IncidentId"
+    Merchants |o--o{ Orders : "MerchantId"
+    OrderStatuses ||--o{ OrderStatusTransitions : "FromStatusId"
+    OrderStatuses ||--o{ OrderStatusTransitions : "ToStatusId"
+    OrderStatuses ||--o{ Orders : "OrderStatusId"
+    Orders |o--o{ Notifications : "OrderId"
+    Orders ||--o{ Deliveries : "OrderId"
+    Orders ||--o{ Incidents : "OrderId"
+    Orders ||--o{ Invoices : "OrderId"
+    Orders ||--o{ OrderItems : "OrderId"
+    Orders ||--o{ Payments : "OrderId"
+    Orders ||--o{ WebhookDeliveries : "OrderId"
+    Orders ||--o| ReturnRequests : "OrderId"
+    PackageTypes ||--o{ Orders : "PackageTypeId"
+    Products |o--o{ OrderItems : "ProductId"
+    SectorProfiles ||--o{ OrderStatusTransitions : "SectorProfileId"
+    SlaPolicies ||--o{ Orders : "SlaPolicyId"
+    Zones ||--o{ CustomerAddresses : "ZoneId"
+```
+
+## Filo
+
+```mermaid
+erDiagram
+    CourierDocuments {
+        int CourierDocumentId PK
+        nvarchar ContentType
+        int CourierId FK
+        nvarchar DocumentNo
+        nvarchar DocumentType
+        date ExpiryDate
+        int FileSizeBytes
+        nvarchar OriginalFileName
+        nvarchar Status
+        nvarchar StoredFileName
+        datetime2 UploadedAt
+    }
+    Couriers {
+        int CourierId PK
+        nvarchar FullName
+        date HireDate
+        int HubId FK
+        bit IsActive
+        int MaxActiveOrders
+        nvarchar Phone
+        nvarchar Status
+        nvarchar UserId
+        int VehicleId FK
+    }
+    CourierShifts {
+        int CourierShiftId PK
+        int CourierId FK
+        date ShiftDate
+        int ShiftId FK
+    }
+    CourierZones {
+        int CourierId PK, FK
+        int ZoneId PK, FK
+    }
+    FuelLogs {
+        int FuelLogId PK
+        int CourierId FK
+        decimal Liters
+        date LogDate
+        int OdometerKm
+        decimal TotalCost
+        int VehicleId FK
+    }
+    Hubs {
+        int HubId PK
+        nvarchar AddressLine
+        nvarchar HubName
+        bit IsActive
+        decimal Lat
+        decimal Lng
+        int ZoneId FK
+    }
+    Shifts {
+        int ShiftId PK
+        time EndTime
+        nvarchar ShiftName
+        time StartTime
+    }
+    VehicleMaintenance {
+        int MaintenanceId PK
+        decimal Cost
+        nvarchar Description
+        date MaintenanceDate
+        nvarchar MaintenanceType
+        int VehicleId FK
+    }
+    Vehicles {
+        int VehicleId PK
+        nvarchar Brand
+        int HubId FK
+        nvarchar Model
+        nvarchar PlateNo
+        nvarchar Status
+        int VehicleTypeId FK
+    }
+    VehicleTypes {
+        int VehicleTypeId PK
+        decimal AvgSpeedKmh
+        decimal MaxLoadKg
+        nvarchar TypeName
+    }
+    Couriers |o--o{ Deliveries : "CourierId"
+    Couriers |o--o{ FuelLogs : "CourierId"
+    Couriers |o--o{ Incidents : "CourierId"
+    Couriers ||--o{ CourierDocuments : "CourierId"
+    Couriers ||--o{ CourierLocations : "CourierId"
+    Couriers ||--o{ CourierShifts : "CourierId"
+    Couriers ||--o{ CourierZones : "CourierId"
+    Couriers ||--o{ RoutePlans : "CourierId"
+    Hubs |o--o{ Couriers : "HubId"
+    Hubs |o--o{ Orders : "HubId"
+    Hubs |o--o{ Vehicles : "HubId"
+    Shifts ||--o{ CourierShifts : "ShiftId"
+    VehicleTypes ||--o{ Vehicles : "VehicleTypeId"
+    Vehicles |o--o{ Couriers : "VehicleId"
+    Vehicles ||--o{ FuelLogs : "VehicleId"
+    Vehicles ||--o{ VehicleMaintenance : "VehicleId"
+    Zones ||--o{ CourierZones : "ZoneId"
+    Zones ||--o{ Hubs : "ZoneId"
+```
+
+## Katalog ve ticari
+
+```mermaid
+erDiagram
+    CartItems {
+        int CartItemId PK
+        int CartId FK
+        int ProductId FK
+        int Quantity
+        decimal UnitPrice
+    }
+    Carts {
+        int CartId PK
+        datetime2 CreatedAt
+        int CustomerId FK
+        nvarchar Status
+    }
+    Coupons {
+        int CouponId PK
+        nvarchar Code
+        nvarchar DiscountType
+        decimal DiscountValue
+        bit IsActive
+        int MaxUses
+        int UsedCount
+        date ValidFrom
+        date ValidTo
+    }
+    Invoices {
+        int InvoiceId PK
+        nvarchar InvoiceNo
+        date IssueDate
+        int OrderId FK
+        decimal Subtotal
+        decimal TaxAmount
+        decimal Total
+    }
+    Merchants {
+        int MerchantId PK
+        nvarchar AddressLine
+        bit IsActive
+        nvarchar MerchantName
+        nvarchar Phone
+        int SectorProfileId FK
+        int ZoneId FK
+    }
+    PackageTypes {
+        int PackageTypeId PK
+        bit IsFragile
+        decimal MaxWeightKg
+        nvarchar TypeName
+    }
+    PaymentMethods {
+        int PaymentMethodId PK
+        bit IsActive
+        nvarchar MethodName
+    }
+    Payments {
+        int PaymentId PK
+        decimal Amount
+        int OrderId FK
+        datetime2 PaidAt
+        int PaymentMethodId FK
+        nvarchar Status
+    }
+    PricingRules {
+        int PricingRuleId PK
+        decimal BaseFee
+        bit IsActive
+        decimal MinFee
+        decimal PerKgFee
+        decimal PerKmFee
+        nvarchar RuleName
+        int ZoneId FK
+    }
+    ProductCategories {
+        int ProductCategoryId PK
+        nvarchar CategoryName
+    }
+    Products {
+        int ProductId PK
+        bit IsActive
+        int MerchantId FK
+        decimal Price
+        int ProductCategoryId FK
+        nvarchar ProductName
+        nvarchar Sku
+        int StockQty
+        decimal WeightKg
+    }
+    SectorProfiles {
+        int SectorProfileId PK
+        nvarchar AccentColor
+        nvarchar Code
+        bit IsActive
+        nvarchar ItemTerm
+        nvarchar MapLayer
+        nvarchar ProfileName
+        nvarchar UnitTerm
+    }
+    Carts ||--o{ CartItems : "CartId"
+    Coupons |o--o{ Orders : "CouponId"
+    Customers ||--o{ Carts : "CustomerId"
+    Merchants |o--o{ Orders : "MerchantId"
+    Merchants ||--o{ ApiKeys : "MerchantId"
+    Merchants ||--o{ Products : "MerchantId"
+    Merchants ||--o{ WebhookEndpoints : "MerchantId"
+    Orders ||--o{ Invoices : "OrderId"
+    Orders ||--o{ Payments : "OrderId"
+    PackageTypes ||--o{ Orders : "PackageTypeId"
+    PaymentMethods ||--o{ Payments : "PaymentMethodId"
+    ProductCategories ||--o{ Products : "ProductCategoryId"
+    Products |o--o{ OrderItems : "ProductId"
+    Products ||--o{ CartItems : "ProductId"
+    SectorProfiles |o--o{ Merchants : "SectorProfileId"
+    SectorProfiles ||--o{ OrderStatusTransitions : "SectorProfileId"
+    Zones |o--o{ PricingRules : "ZoneId"
+    Zones ||--o{ Merchants : "ZoneId"
+```
+
+## Konum ve trafik
+
+```mermaid
+erDiagram
+    CourierLocations {
+        bigint CourierLocationId PK
+        int CourierId FK
+        decimal Lat
+        decimal Lng
+        datetime2 RecordedAt
+        decimal SpeedKmh
+    }
+    RoutePlans {
+        int RoutePlanId PK
+        int CourierId FK
+        int EstimatedMinutes
+        date PlanDate
+        nvarchar Status
+        decimal TotalDistanceKm
+    }
+    RouteStops {
+        int RouteStopId PK
+        datetime2 ActualArrival
+        int DeliveryId FK
+        datetime2 PlannedArrival
+        int RoutePlanId FK
+        int StopOrder
+    }
+    TrafficSnapshots {
+        int TrafficSnapshotId PK
+        tinyint HourOfDay
+        decimal TrafficFactor
+        int ZoneId FK
+    }
+    Zones {
+        int ZoneId PK
+        decimal CenterLat
+        decimal CenterLng
+        nvarchar City
+        bit IsActive
+        decimal TrafficFactor
+        nvarchar ZoneName
+    }
+    Couriers ||--o{ CourierLocations : "CourierId"
+    Couriers ||--o{ RoutePlans : "CourierId"
+    Deliveries ||--o{ RouteStops : "DeliveryId"
+    RoutePlans ||--o{ RouteStops : "RoutePlanId"
+    Zones |o--o{ PricingRules : "ZoneId"
+    Zones ||--o{ CourierZones : "ZoneId"
+    Zones ||--o{ CustomerAddresses : "ZoneId"
+    Zones ||--o{ Hubs : "ZoneId"
+    Zones ||--o{ Merchants : "ZoneId"
+    Zones ||--o{ TrafficSnapshots : "ZoneId"
+```
+
+## Entegrasyon ve denetim
+
+```mermaid
+erDiagram
+    ApiKeys {
+        int ApiKeyId PK
+        datetime2 CreatedAt
+        bit IsActive
+        nvarchar KeyHash
+        nvarchar KeyPrefix
+        datetime2 LastUsedAt
+        int MerchantId FK
+        nvarchar Name
+    }
+    AuditLogs {
+        bigint AuditLogId PK
+        nvarchar ActionName
+        datetime2 CreatedAt
+        nvarchar Detail
+        nvarchar EntityId
+        nvarchar EntityName
+        nvarchar UserId
+    }
+    WebhookDeliveries {
+        bigint WebhookDeliveryId PK
+        int Attempts
+        datetime2 CreatedAt
+        nvarchar EventType
+        nvarchar LastError
+        int LastStatusCode
+        datetime2 NextAttemptAt
+        int OrderId FK
+        nvarchar Payload
+        bit Success
+        int WebhookEndpointId FK
+    }
+    WebhookEndpoints {
+        int WebhookEndpointId PK
+        datetime2 CreatedAt
+        bit IsActive
+        int MerchantId FK
+        nvarchar Secret
+        nvarchar Url
+    }
+    Merchants ||--o{ ApiKeys : "MerchantId"
+    Merchants ||--o{ WebhookEndpoints : "MerchantId"
+    Orders ||--o{ WebhookDeliveries : "OrderId"
+    WebhookEndpoints ||--o{ WebhookDeliveries : "WebhookEndpointId"
+```
+
+## Tüm tablolar
+
+```mermaid
+erDiagram
+    ApiKeys {
+        int ApiKeyId PK
+        datetime2 CreatedAt
+        bit IsActive
+        nvarchar KeyHash
+        nvarchar KeyPrefix
+        datetime2 LastUsedAt
+        int MerchantId FK
+        nvarchar Name
+    }
+    AuditLogs {
+        bigint AuditLogId PK
+        nvarchar ActionName
+        datetime2 CreatedAt
+        nvarchar Detail
+        nvarchar EntityId
+        nvarchar EntityName
+        nvarchar UserId
+    }
+    CartItems {
+        int CartItemId PK
+        int CartId FK
+        int ProductId FK
+        int Quantity
+        decimal UnitPrice
+    }
+    Carts {
+        int CartId PK
+        datetime2 CreatedAt
+        int CustomerId FK
+        nvarchar Status
+    }
+    Compensations {
+        int CompensationId PK
+        decimal Amount
+        datetime2 CreatedAt
+        int CustomerId FK
+        int IncidentId FK
+        nvarchar Status
+    }
+    Coupons {
+        int CouponId PK
+        nvarchar Code
+        nvarchar DiscountType
+        decimal DiscountValue
+        bit IsActive
+        int MaxUses
+        int UsedCount
+        date ValidFrom
+        date ValidTo
+    }
+    CourierDocuments {
+        int CourierDocumentId PK
+        nvarchar ContentType
+        int CourierId FK
+        nvarchar DocumentNo
+        nvarchar DocumentType
+        date ExpiryDate
+        int FileSizeBytes
+        nvarchar OriginalFileName
+        nvarchar Status
+        nvarchar StoredFileName
+        datetime2 UploadedAt
+    }
+    CourierLocations {
+        bigint CourierLocationId PK
+        int CourierId FK
+        decimal Lat
+        decimal Lng
+        datetime2 RecordedAt
+        decimal SpeedKmh
+    }
+    Couriers {
+        int CourierId PK
+        nvarchar FullName
+        date HireDate
+        int HubId FK
+        bit IsActive
+        int MaxActiveOrders
+        nvarchar Phone
+        nvarchar Status
+        nvarchar UserId
+        int VehicleId FK
+    }
+    CourierShifts {
+        int CourierShiftId PK
+        int CourierId FK
+        date ShiftDate
+        int ShiftId FK
+    }
+    CourierZones {
+        int CourierId PK, FK
+        int ZoneId PK, FK
+    }
+    CustomerAddresses {
+        int AddressId PK
+        nvarchar AddressLine
+        int CustomerId FK
+        bit IsDefault
+        decimal Lat
+        decimal Lng
+        nvarchar Title
+        int ZoneId FK
+    }
+    Customers {
+        int CustomerId PK
+        datetime2 CreatedAt
+        nvarchar CustomerType
+        nvarchar Email
+        nvarchar FullName
+        nvarchar Phone
+        nvarchar UserId
+    }
+    Deliveries {
+        int DeliveryId PK
+        datetime2 AssignedAt
+        int CourierId FK
+        datetime2 DeliveredAt
+        int EstimatedMinutes
+        int FailureReasonId FK
+        nvarchar Note
+        int OrderId FK
+        datetime2 PickedUpAt
+        nvarchar Status
+        decimal TrafficFactor
+    }
+    DeliveryEvents {
+        int DeliveryEventId PK
+        datetime2 CreatedAt
+        nvarchar CreatedBy
+        int DeliveryId FK
+        decimal Lat
+        decimal Lng
+        nvarchar NewStatus
+        nvarchar Note
+        nvarchar OldStatus
+    }
+    FailureReasons {
+        int FailureReasonId PK
+        nvarchar ReasonName
+    }
+    FuelLogs {
+        int FuelLogId PK
+        int CourierId FK
+        decimal Liters
+        date LogDate
+        int OdometerKm
+        decimal TotalCost
+        int VehicleId FK
+    }
+    Hubs {
+        int HubId PK
+        nvarchar AddressLine
+        nvarchar HubName
+        bit IsActive
+        decimal Lat
+        decimal Lng
+        int ZoneId FK
+    }
+    Incidents {
+        int IncidentId PK
+        int CourierId FK
+        datetime2 CreatedAt
+        int DeliveryId FK
+        nvarchar Description
+        int IncidentTypeId FK
+        int OrderId FK
+        datetime2 ResolvedAt
+        nvarchar Severity
+        nvarchar Status
+    }
+    IncidentTypes {
+        int IncidentTypeId PK
+        nvarchar Code
+        nvarchar TypeName
+    }
+    Invoices {
+        int InvoiceId PK
+        nvarchar InvoiceNo
+        date IssueDate
+        int OrderId FK
+        decimal Subtotal
+        decimal TaxAmount
+        decimal Total
+    }
+    Merchants {
+        int MerchantId PK
+        nvarchar AddressLine
+        bit IsActive
+        nvarchar MerchantName
+        nvarchar Phone
+        int SectorProfileId FK
+        int ZoneId FK
+    }
+    Notifications {
+        int NotificationId PK
+        nvarchar Body
+        nvarchar Channel
+        datetime2 CreatedAt
+        nvarchar DeliveryStatus
+        bit IsRead
+        int OrderId FK
+        nvarchar Recipient
+        nvarchar Title
+        nvarchar UserId
+    }
+    OrderItems {
+        int OrderItemId PK
+        nvarchar ItemName
+        int OrderId FK
+        int ProductId FK
+        int Quantity
+        decimal UnitPrice
+        decimal WeightKg
+    }
+    Orders {
+        int OrderId PK
+        int CouponId FK
+        datetime2 CreatedAt
+        int CustomerId FK
+        int DeliveryAddressId FK
+        decimal DeliveryFee
+        decimal DiscountAmount
+        decimal DistanceKm
+        nvarchar ExternalRef
+        int HubId FK
+        nvarchar IdempotencyKey
+        int MerchantId FK
+        nvarchar Notes
+        nvarchar OrderNo
+        int OrderStatusId FK
+        int PackageTypeId FK
+        datetime2 PromisedAt
+        varbinary RowVersion
+        int SlaPolicyId FK
+        decimal TotalAmount
+        nvarchar TrackingToken
+        decimal WeightKg
+    }
+    OrderStatuses {
+        int OrderStatusId PK
+        nvarchar Code
+        bit IsFinal
+        int SortOrder
+        nvarchar StatusName
+    }
+    OrderStatusTransitions {
+        int OrderStatusTransitionId PK
+        nvarchar AllowedRole
+        int FromStatusId FK
+        int SectorProfileId FK
+        int ToStatusId FK
+    }
+    PackageTypes {
+        int PackageTypeId PK
+        bit IsFragile
+        decimal MaxWeightKg
+        nvarchar TypeName
+    }
+    PaymentMethods {
+        int PaymentMethodId PK
+        bit IsActive
+        nvarchar MethodName
+    }
+    Payments {
+        int PaymentId PK
+        decimal Amount
+        int OrderId FK
+        datetime2 PaidAt
+        int PaymentMethodId FK
+        nvarchar Status
+    }
+    PricingRules {
+        int PricingRuleId PK
+        decimal BaseFee
+        bit IsActive
+        decimal MinFee
+        decimal PerKgFee
+        decimal PerKmFee
+        nvarchar RuleName
+        int ZoneId FK
+    }
+    ProductCategories {
+        int ProductCategoryId PK
+        nvarchar CategoryName
+    }
+    Products {
+        int ProductId PK
+        bit IsActive
+        int MerchantId FK
+        decimal Price
+        int ProductCategoryId FK
+        nvarchar ProductName
+        nvarchar Sku
+        int StockQty
+        decimal WeightKg
+    }
+    Ratings {
+        int RatingId PK
+        nvarchar Comment
+        datetime2 CreatedAt
+        int CustomerId FK
+        int DeliveryId FK
+        int Score
+    }
+    ReturnRequests {
+        int ReturnRequestId PK
+        datetime2 CreatedAt
+        int CustomerId FK
+        int OrderId FK
+        nvarchar Reason
+        nvarchar Status
+    }
+    RoutePlans {
+        int RoutePlanId PK
+        int CourierId FK
+        int EstimatedMinutes
+        date PlanDate
+        nvarchar Status
+        decimal TotalDistanceKm
+    }
+    RouteStops {
+        int RouteStopId PK
+        datetime2 ActualArrival
+        int DeliveryId FK
+        datetime2 PlannedArrival
+        int RoutePlanId FK
+        int StopOrder
+    }
+    SectorProfiles {
+        int SectorProfileId PK
+        nvarchar AccentColor
+        nvarchar Code
+        bit IsActive
+        nvarchar ItemTerm
+        nvarchar MapLayer
+        nvarchar ProfileName
+        nvarchar UnitTerm
+    }
+    Shifts {
+        int ShiftId PK
+        time EndTime
+        nvarchar ShiftName
+        time StartTime
+    }
+    SlaPolicies {
+        int SlaPolicyId PK
+        nvarchar Code
+        nvarchar PolicyName
+        int TargetMinutes
+        int WarnMinutes
+    }
+    TrafficSnapshots {
+        int TrafficSnapshotId PK
+        tinyint HourOfDay
+        decimal TrafficFactor
+        int ZoneId FK
+    }
+    VehicleMaintenance {
+        int MaintenanceId PK
+        decimal Cost
+        nvarchar Description
+        date MaintenanceDate
+        nvarchar MaintenanceType
+        int VehicleId FK
+    }
+    Vehicles {
+        int VehicleId PK
+        nvarchar Brand
+        int HubId FK
+        nvarchar Model
+        nvarchar PlateNo
+        nvarchar Status
+        int VehicleTypeId FK
+    }
+    VehicleTypes {
+        int VehicleTypeId PK
+        decimal AvgSpeedKmh
+        decimal MaxLoadKg
+        nvarchar TypeName
+    }
+    WebhookDeliveries {
+        bigint WebhookDeliveryId PK
+        int Attempts
+        datetime2 CreatedAt
+        nvarchar EventType
+        nvarchar LastError
+        int LastStatusCode
+        datetime2 NextAttemptAt
+        int OrderId FK
+        nvarchar Payload
+        bit Success
+        int WebhookEndpointId FK
+    }
+    WebhookEndpoints {
+        int WebhookEndpointId PK
+        datetime2 CreatedAt
+        bit IsActive
+        int MerchantId FK
+        nvarchar Secret
+        nvarchar Url
+    }
+    Zones {
+        int ZoneId PK
+        decimal CenterLat
+        decimal CenterLng
+        nvarchar City
+        bit IsActive
+        decimal TrafficFactor
+        nvarchar ZoneName
+    }
+    Carts ||--o{ CartItems : "CartId"
+    Coupons |o--o{ Orders : "CouponId"
+    Couriers |o--o{ Deliveries : "CourierId"
+    Couriers |o--o{ FuelLogs : "CourierId"
+    Couriers |o--o{ Incidents : "CourierId"
+    Couriers ||--o{ CourierDocuments : "CourierId"
+    Couriers ||--o{ CourierLocations : "CourierId"
+    Couriers ||--o{ CourierShifts : "CourierId"
+    Couriers ||--o{ CourierZones : "CourierId"
+    Couriers ||--o{ RoutePlans : "CourierId"
+    CustomerAddresses ||--o{ Orders : "DeliveryAddressId"
+    Customers ||--o{ Carts : "CustomerId"
+    Customers ||--o{ Compensations : "CustomerId"
+    Customers ||--o{ CustomerAddresses : "CustomerId"
+    Customers ||--o{ Orders : "CustomerId"
+    Customers ||--o{ Ratings : "CustomerId"
+    Customers ||--o{ ReturnRequests : "CustomerId"
+    Deliveries |o--o{ Incidents : "DeliveryId"
+    Deliveries ||--o{ DeliveryEvents : "DeliveryId"
+    Deliveries ||--o{ RouteStops : "DeliveryId"
+    Deliveries ||--o| Ratings : "DeliveryId"
+    FailureReasons |o--o{ Deliveries : "FailureReasonId"
+    Hubs |o--o{ Couriers : "HubId"
+    Hubs |o--o{ Orders : "HubId"
+    Hubs |o--o{ Vehicles : "HubId"
+    IncidentTypes ||--o{ Incidents : "IncidentTypeId"
+    Incidents ||--o{ Compensations : "IncidentId"
+    Merchants |o--o{ Orders : "MerchantId"
+    Merchants ||--o{ ApiKeys : "MerchantId"
+    Merchants ||--o{ Products : "MerchantId"
+    Merchants ||--o{ WebhookEndpoints : "MerchantId"
+    OrderStatuses ||--o{ OrderStatusTransitions : "FromStatusId"
+    OrderStatuses ||--o{ OrderStatusTransitions : "ToStatusId"
+    OrderStatuses ||--o{ Orders : "OrderStatusId"
+    Orders |o--o{ Notifications : "OrderId"
+    Orders ||--o{ Deliveries : "OrderId"
+    Orders ||--o{ Incidents : "OrderId"
+    Orders ||--o{ Invoices : "OrderId"
+    Orders ||--o{ OrderItems : "OrderId"
+    Orders ||--o{ Payments : "OrderId"
+    Orders ||--o{ WebhookDeliveries : "OrderId"
+    Orders ||--o| ReturnRequests : "OrderId"
+    PackageTypes ||--o{ Orders : "PackageTypeId"
+    PaymentMethods ||--o{ Payments : "PaymentMethodId"
+    ProductCategories ||--o{ Products : "ProductCategoryId"
+    Products |o--o{ OrderItems : "ProductId"
+    Products ||--o{ CartItems : "ProductId"
+    RoutePlans ||--o{ RouteStops : "RoutePlanId"
+    SectorProfiles |o--o{ Merchants : "SectorProfileId"
+    SectorProfiles ||--o{ OrderStatusTransitions : "SectorProfileId"
+    Shifts ||--o{ CourierShifts : "ShiftId"
+    SlaPolicies ||--o{ Orders : "SlaPolicyId"
+    VehicleTypes ||--o{ Vehicles : "VehicleTypeId"
+    Vehicles |o--o{ Couriers : "VehicleId"
+    Vehicles ||--o{ FuelLogs : "VehicleId"
+    Vehicles ||--o{ VehicleMaintenance : "VehicleId"
+    WebhookEndpoints ||--o{ WebhookDeliveries : "WebhookEndpointId"
+    Zones |o--o{ PricingRules : "ZoneId"
+    Zones ||--o{ CourierZones : "ZoneId"
+    Zones ||--o{ CustomerAddresses : "ZoneId"
+    Zones ||--o{ Hubs : "ZoneId"
+    Zones ||--o{ Merchants : "ZoneId"
+    Zones ||--o{ TrafficSnapshots : "ZoneId"
+```
+

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using KuryeOps.Web.Services.Demo;
+using Microsoft.EntityFrameworkCore;
 
 namespace KuryeOps.Web.Infrastructure;
 
@@ -69,7 +70,14 @@ public static partial class DevCommands
         Console.WriteLine("  DemoStore açıksa yeniden başlatın.");
     }
 
-    private static Task GenerateErAsync(IServiceProvider sp, string contentRoot) => Task.CompletedTask;
+    private static async Task GenerateErAsync(IServiceProvider sp, string contentRoot)
+    {
+        var db = sp.GetRequiredService<KuryeOps.Web.Data.KuryeOpsDbContext>();
+        var path = Path.GetFullPath(Path.Combine(contentRoot, "..", "docs", "ER_DIYAGRAMI.md"));
+        await File.WriteAllTextAsync(path, ErDiagram.Generate(db.Model, DateTime.Now));
+        var tables = db.Model.GetEntityTypes().Count(e => e.GetViewName() is null);
+        Console.WriteLine($"ER diyagramı yazıldı: {path} ({tables} tablo).");
+    }
 
     [GeneratedRegex("<UserSecretsId>([^<]+)</UserSecretsId>")]
     private static partial Regex UserSecretsIdRegex();
