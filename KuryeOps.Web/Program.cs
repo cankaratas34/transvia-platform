@@ -1,8 +1,10 @@
+using KuryeOps.Web.Api;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models;
 using KuryeOps.Web.Models.Identity;
 using KuryeOps.Web.Services;
+using KuryeOps.Web.Services.Api;
 using KuryeOps.Web.Services.Demo;
 using KuryeOps.Web.Services.Notifications;
 using KuryeOps.Web.Services.Orders;
@@ -49,6 +51,12 @@ builder.Services
     .AddErrorDescriber<TurkishIdentityErrorDescriber>()
     .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>()
     .AddDefaultTokenProviders();
+
+// Dış mağaza API'si: X-Api-Key ile kimlik doğrulama (çerez şemasının yanında ikinci şema)
+builder.Services.AddScoped<IApiKeyService, ApiKeyService>();
+builder.Services.AddAuthentication()
+    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
+        ApiKeyAuthenticationHandler.SchemeName, null);
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
