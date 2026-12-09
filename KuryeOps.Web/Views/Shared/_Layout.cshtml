@@ -38,7 +38,7 @@
                 @if (adminMenu.Count > 0)
                 {
                     <div class="menu">
-                        <button type="button" class="menu-btn" aria-expanded="false" aria-controls="adm-menu" aria-current="@(controller == "Admin" ? "page" : null)">Yönetim <span aria-hidden="true">▾</span></button>
+                        <button type="button" class="menu-btn" aria-expanded="false" aria-controls="adm-menu" aria-current="@(controller is "Admin" or "Companies" or "ApiKeys" ? "page" : null)">Yönetim <span aria-hidden="true">▾</span></button>
                         <div id="adm-menu" class="menu-panel glass" hidden>
                             <partial name="_AdminNav" model="adminMenu" />
                             <a class="all" asp-controller="Admin" asp-action="Index">Tüm yönetim ekranları →</a>

@@ -33,7 +33,7 @@ Mağazayı KuryeOps'a bağlayın (tek komut, bir kez; tekrar çalıştırılırs
 
 Komut Moda Kitabevi için API anahtarı ve `http://localhost:5100/webhooks/kuryeops` webhook adresi üretir; ham anahtarı ve imza
 sırrını ekrana basmadan yalnızca DemoStore'un user-secrets'ına (`KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`, `KuryeOps:BaseUrl`)
-yazar. Açıksa mağaza penceresini yeniden başlatın. Elle yapmak isterseniz: Admin → Entegrasyon → anahtar + webhook üretip
+yazar. Açıksa mağaza penceresini yeniden başlatın. Elle yapmak isterseniz: Yönetim → Platform → Entegrasyon → anahtar + webhook üretip
 `dotnet user-secrets --project KuryeOps.DemoStore set ...` ile yazın.
 
 Development'ta KuryeOps açılışta örnek veriyi "şimdi"ye göre yeniler (yeni bildirim/webhook üretmez) ve kurye simülasyonunu
@@ -77,7 +77,7 @@ sipariş detayındaki süreç çizelgesinde "Emre Kaya (kurye)" görünür, Bild
 | Başka mağazanın siparişi | magaza@ ile başka mağazanın sipariş adresi | 404 |
 | Başka kuryenin teslimatı | kurye2@ ile kurye1'in teslimat adresi | 404 |
 | KuryeOps kapalı | KuryeOps penceresini kapatıp mağazadan sipariş | "Kargo sistemine şu an ulaşılamıyor…", sepet korunur |
-| Anahtar iptal | Entegrasyon → anahtarı **Devre dışı** → mağazadan sipariş | "Mağazanın kargo bağlantısı geçersiz ya da iptal edilmiş…", sepet korunur |
+| Anahtar iptal | Yönetim → Platform → Entegrasyon → anahtarı **Devre dışı** → mağazadan sipariş | "Mağazanın kargo bağlantısı geçersiz ya da iptal edilmiş…", sepet korunur |
 | Sahte webhook | `curl -X POST http://localhost:5100/webhooks/kuryeops -H "Content-Type: application/json" -d "{}"` | 401 "İmza doğrulanamadı", hiçbir şey yazılmaz |
 | Bozuk takip linki | linkte bir harfi değiştir | "Takip bağlantısı bulunamadı" |
 

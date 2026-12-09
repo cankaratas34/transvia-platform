@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Taslak mağaza sitesinin yapacağı isteğin aynısıdır: POST /api/v1/orders, X-Api-Key ve Idempotency-Key başlıklarıyla.
-    API anahtarı panelden (Admin > Entegrasyon) üretilir; repoya yazılmaz. Parametre ya da KURYEOPS_API_KEY ortam değişkeniyle verilir.
+    API anahtarı panelden (Yönetim > Platform > Entegrasyon ya da Firmalar) üretilir; repoya yazılmaz. Parametre ya da KURYEOPS_API_KEY ortam değişkeniyle verilir.
 
 .EXAMPLE
     .\scripts\demo-order.ps1 -ApiKey ko_growth_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
@@ -26,7 +26,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 if ([string]::IsNullOrWhiteSpace($ApiKey)) {
-    throw "API anahtarı gerekli: -ApiKey ko_growth_... ya da KURYEOPS_API_KEY ortam değişkeni. Anahtar panelde Admin > Entegrasyon sayfasında üretilir."
+    throw "API anahtarı gerekli: -ApiKey ko_growth_... ya da KURYEOPS_API_KEY ortam değişkeni. Anahtar panelde Yönetim > Platform > Entegrasyon sayfasında üretilir."
 }
 
 # Kadıköy ve Beşiktaş çevresinden rastgele bir müşteri ve adres

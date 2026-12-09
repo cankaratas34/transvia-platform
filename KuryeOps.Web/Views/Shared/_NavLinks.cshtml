@@ -5,7 +5,6 @@
     var isOps = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Dispatcher);
     var isCourier = User.IsInRole(Roles.Courier) || User.IsInRole(Roles.Admin);
     var isPanel = isOps || User.IsInRole(Roles.MerchantStaff);
-    var isAdmin = User.IsInRole(Roles.Admin);
     string? Current(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "page" : null;
 }
 @if (isOps)
@@ -25,10 +24,6 @@
 @if (isOps)
 {
     <a href="/Raporlar" aria-current="@Current("Reports")">Raporlar</a>
-}
-@if (isAdmin)
-{
-    <a asp-controller="ApiKeys" asp-action="Index" aria-current="@Current("ApiKeys")">Entegrasyon</a>
 }
 @* Kurye kendi mobil düzenini kullanır; üst menüde bu sekme yalnızca gemi profilinde (gemi komuta ekranı) görünür. *@
 @if (isCourier && profile.Code == "ship")

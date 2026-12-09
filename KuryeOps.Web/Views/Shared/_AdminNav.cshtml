@@ -1,7 +1,17 @@
 @using KuryeOps.Web.Services.Admin
 @model IReadOnlyList<IGrouping<string, IAdminResource>>
 @{
-    var current = ViewContext.RouteData.Values["controller"] as string == "Admin" ? ViewContext.RouteData.Values["key"] as string : null;
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var current = controller == "Admin" ? ViewContext.RouteData.Values["key"] as string : null;
+}
+@* Platform (yalnızca Admin): mağaza paketleri ve entegrasyon. Üst sekmeler sığsın diye Yönetim menüsünde. *@
+@if (User.IsInRole(KuryeOps.Web.Constants.Roles.Admin))
+{
+    <div class="mgroup">
+        <h3>Platform</h3>
+        <a href="/Firmalar" aria-current="@(controller == "Companies" ? "page" : null)">Firmalar ve paketler</a>
+        <a asp-controller="ApiKeys" asp-action="Index" aria-current="@(controller == "ApiKeys" ? "page" : null)">Entegrasyon (API, webhook)</a>
+    </div>
 }
 @foreach (var group in Model)
 {

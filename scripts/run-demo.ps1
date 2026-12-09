@@ -15,7 +15,7 @@ Write-Host "KuryeOps:      http://localhost:5005   (admin@kuryeops.local)"
 Write-Host "Moda Kitabevi: http://localhost:5100"
 Write-Host ""
 Write-Host "Ilk kurulum (bir kez):"
-Write-Host " 1. KuryeOps > Entegrasyon (/ApiKeys): 'Moda Kitabevi' icin API anahtari uretin."
+Write-Host " 1. KuryeOps > Yonetim > Platform > Entegrasyon (/ApiKeys): 'Moda Kitabevi' icin API anahtari uretin."
 Write-Host " 2. Ayni ekranda webhook adresi ekleyin: http://localhost:5100/webhooks/kuryeops (sir bos birakilirsa uretilir)."
 Write-Host " 3. Anahtari ve sirri magazaya verin, sonra magaza penceresini yeniden baslatin:"
 Write-Host '      dotnet user-secrets --project KuryeOps.DemoStore set "KuryeOps:ApiKey" "ko_growth_..."'

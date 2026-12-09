@@ -1,0 +1,125 @@
+@model KuryeOps.Web.Controllers.CompaniesViewModel
+@using KuryeOps.Web.Services.Billing
+@{
+    ViewData["Title"] = "Firmalar";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    string Usd(decimal v) => "$" + v.ToString(v % 1 == 0 ? "N0" : "N2", tr);
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/companies.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <h1>Firmalar</h1>
+            <p>Mağaza başına paket, yapay zeka ek paketi ve bu ayki kullanım. Fiyatlar demo değeridir; kota aşımı siparişi reddetmez, faturaya fazla kullanım olarak yansır.</p>
+        </div>
+    </div>
+    <partial name="_Flash" />
+
+    @if (Model.RevealKey is not null)
+    {
+        <section class="glass reveal" role="alert" aria-labelledby="rv-h">
+            <h2 id="rv-h">@Model.RevealFor için yeni API anahtarı</h2>
+            <div class="copy">
+                <label for="rv" class="visually-hidden">API anahtarı</label>
+                <input id="rv" class="form-control mono" readonly value="@Model.RevealKey" autocomplete="off" />
+                <button type="button" class="btn btn-ghost" data-copy="#rv">Kopyala</button>
+            </div>
+            <p>Anahtar yalnızca şimdi gösterilir; veritabanında özeti saklanır. Öneki mağazanın paketini gösterir.</p>
+        </section>
+    }
+
+    <div class="co-list">
+        @foreach (var c in Model.Companies)
+        {
+            <section class="glass co-card" aria-labelledby="co-@c.MerchantId">
+                <div class="co-head">
+                    <div>
+                        <h2 id="co-@c.MerchantId">@c.Name</h2>
+                        <p>@(c.PlanName ?? "Paket yok") · @c.ActiveKeys etkin API anahtarı@(c.IsActive ? "" : " · pasif mağaza")</p>
+                    </div>
+                    <div class="co-est" title="Bu ayın tahmini faturası">
+                        <span>Bu ay</span><b>@Usd(c.EstimatedUsd)</b>
+                    </div>
+                </div>
+
+                <div class="co-usage">
+                    <div class="co-bar @(c.Overage > 0 ? "over" : c.QuotaPercent >= 80 ? "near" : "")" role="progressbar" aria-valuemin="0" aria-valuemax="@c.Quota" aria-valuenow="@Math.Min(c.Orders, c.Quota)" aria-label="Sipariş kotası doluluğu">
+                        <i style="width:@c.QuotaPercent%"></i>
+                    </div>
+                    <p>
+                        <b>@c.Orders.ToString("N0", tr)</b> / @c.Quota.ToString("N0", tr) sipariş
+                        @if (c.Overage > 0)
+                        {
+                            <span class="co-over">· @c.Overage.ToString("N0", tr) fazla kullanım</span>
+                        }
+                        <span class="co-mut">· @c.ApiCalls.ToString("N0", tr) API çağrısı · @c.AiCalls asistan sorusu</span>
+                    </p>
+                </div>
+
+                <div class="co-actions">
+                    <form method="post" action="/Firmalar/@c.MerchantId/paket" class="co-plan">
+                        @Html.AntiForgeryToken()
+                        <label for="pl-@c.MerchantId">Paket</label>
+                        <select id="pl-@c.MerchantId" name="plan" class="form-select">
+                            @foreach (var p in Model.Plans)
+                            {
+                                <option value="@p.Code" selected="@(p.Code == c.PlanCode)">@p.Name · @Usd(p.MonthlyPriceUsd)/ay</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-ghost">Değiştir</button>
+                    </form>
+
+                    <form method="post" action="/Firmalar/@c.MerchantId/yapay-zeka">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="co-toggle" role="switch" aria-checked="@(c.AiEnabled ? "true" : "false")">
+                            <i aria-hidden="true"></i> Yapay zeka asistanı <small>+@Usd(AddOnCatalog.AiAssistantMonthlyUsd)/ay</small>
+                        </button>
+                    </form>
+
+                    <form method="post" action="/Firmalar/@c.MerchantId/anahtar">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-ghost">API anahtarı üret</button>
+                    </form>
+
+                    <form method="post" action="/Firmalar/@c.MerchantId/fatura">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-ghost" disabled="@(c.PlanCode is null)">@(c.InvoiceNo is null ? "Ay faturasını oluştur" : "Fatura: " + c.InvoiceNo)</button>
+                    </form>
+                </div>
+            </section>
+        }
+    </div>
+
+    <section class="glass card co-compare" aria-labelledby="cmp-h">
+        <h2 id="cmp-h">Paket karşılaştırma</h2>
+        <div class="tbl-wrap"><table class="tbl">
+            <thead>
+                <tr><th scope="col">Özellik</th>@foreach (var p in Model.Plans) { <th scope="col">@p.Name</th> }</tr>
+            </thead>
+            <tbody>
+                <tr><th scope="row">Aylık ücret</th>@foreach (var p in Model.Plans) { <td>@Usd(p.MonthlyPriceUsd)</td> }</tr>
+                <tr><th scope="row">Aylık sipariş kotası</th>@foreach (var p in Model.Plans) { <td>@p.MonthlyOrderQuota.ToString("N0", tr)</td> }</tr>
+                <tr><th scope="row">API istek / dakika</th>@foreach (var p in Model.Plans) { <td>@p.RequestsPerMinute</td> }</tr>
+                <tr><th scope="row">Fazla kullanım (sipariş başı)</th>@foreach (var p in Model.Plans) { <td>@Usd(p.OverageUsdPerOrder)</td> }</tr>
+                @foreach (var f in new[] { Features.Webhooks, Features.Reports, Features.Sla, Features.PriorityAssignment })
+                {
+                    <tr><th scope="row">@Features.Label(f)</th>@foreach (var p in Model.Plans) { <td>@(p.Features.GetValueOrDefault(f) ? "✓ Var" : "— Yok")</td> }</tr>
+                }
+                <tr><th scope="row">@Features.Label(Features.AiAssistant)</th>@foreach (var p in Model.Plans) { <td>Ek paket +@Usd(AddOnCatalog.AiAssistantMonthlyUsd)/ay</td> }</tr>
+            </tbody>
+        </table></div>
+    </section>
+</div></div>
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+            const input = document.querySelector(b.dataset.copy);
+            try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
+            b.textContent = 'Kopyalandı';
+            setTimeout(() => b.textContent = 'Kopyala', 1600);
+        }));
+    </script>
+}

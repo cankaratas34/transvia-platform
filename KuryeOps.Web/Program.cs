@@ -150,6 +150,7 @@ builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IQuotaService, KuryeOps
 builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IBillingService, KuryeOps.Web.Services.Billing.BillingService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Billing.PlanLimitFilter>();
 builder.Services.AddSingleton<KuryeOps.Web.Services.Billing.MerchantRateLimiter>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Billing.CompanyService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IReportService, KuryeOps.Web.Services.Reports.ReportService>();
 builder.Services.AddScoped<OrderPanelService>();
 builder.Services.AddScoped<IntegrationService>();

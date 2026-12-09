@@ -36,3 +36,17 @@ public class ErDiagramTests
         Assert.DoesNotContain(tables, t => ErDiagram.GroupOf(t) is null);
     }
 }
+
+public class ModelCustomizationTests
+{
+    [Fact]
+    public void Merchant_Has_Many_Subscriptions_With_Filtered_Unique_Active_Index()
+    {
+        using var db = new KuryeOpsDbContext(new DbContextOptionsBuilder<KuryeOpsDbContext>().UseSqlServer("Server=.;Database=yok;Trusted_Connection=True").Options);
+        var fk = db.Model.FindEntityType(typeof(KuryeOps.Web.Models.Entities.Subscription))!.GetForeignKeys().Single(f => f.PrincipalEntityType.ClrType == typeof(KuryeOps.Web.Models.Entities.Merchant));
+        Assert.False(fk.IsUnique);
+        var index = db.Model.FindEntityType(typeof(KuryeOps.Web.Models.Entities.Subscription))!.GetIndexes().Single(i => i.GetDatabaseName() == "UX_Subscriptions_ActiveMerchant");
+        Assert.True(index.IsUnique);
+        Assert.Equal("([Status]=N'Active')", index.GetFilter());
+    }
+}

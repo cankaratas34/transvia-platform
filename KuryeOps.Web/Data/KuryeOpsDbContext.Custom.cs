@@ -12,5 +12,14 @@ public partial class KuryeOpsDbContext
         // aynı geçişi denerse ikincisinin güncellemesi 0 satır etkiler ve DbUpdateConcurrencyException alır.
         // (RowVersion da belirteçtir; bu ek koşul bellek içi test sağlayıcısında da aynı davranışı verir.)
         modelBuilder.Entity<Order>().Property(o => o.OrderStatusId).IsConcurrencyToken();
+
+        // Abonelik geçmişi: mağaza başına çok satır, yalnızca biri "Active" (veritabanında filtreli tekil indeks).
+        // Scaffold bunu bire-bir kurduğu için yeniden bire-çok tanımlanır (Merchant.Custom.cs).
+        modelBuilder.Entity<Merchant>().Ignore(m => m.Subscription);
+        modelBuilder.Entity<Subscription>()
+            .HasOne(s => s.Merchant).WithMany(m => m.Subscriptions)
+            .HasForeignKey(s => s.MerchantId)
+            .OnDelete(DeleteBehavior.ClientSetNull)
+            .HasConstraintName("FK_Subscriptions_Merchants");
     }
 }

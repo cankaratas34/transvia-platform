@@ -1,0 +1,36 @@
+/* Firmalar: mağaza kartları, kota çubuğu, ek paket anahtarı. */
+.co-list { display: grid; gap: 14px; margin-bottom: 14px; }
+.co-card { padding: 20px 22px; display: grid; gap: 14px; }
+.co-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.co-head h2 { margin: 0; font-size: 20px; font-weight: 400; color: var(--ink); }
+.co-head p { margin: 2px 0 0; color: var(--mut); font-size: 13px; }
+.co-est { text-align: right; display: grid; }
+.co-est span { color: var(--mut); font-size: 12px; }
+.co-est b { font-size: 28px; font-weight: 200; font-variant-numeric: tabular-nums; }
+.co-bar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.co-bar i { display: block; height: 100%; border-radius: 999px; background: var(--a); }
+.co-bar.near i { background: var(--warn, #f5b13d); }
+.co-bar.over i { background: var(--bad, #ff5b5b); }
+.co-usage p { margin: 8px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.co-over { color: var(--bad, #ff5b5b); }
+.co-mut { color: var(--mut); }
+.co-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.co-actions form { margin: 0; }
+.co-plan { display: flex; gap: 8px; align-items: center; }
+.co-plan label { color: var(--mut); font-size: 13px; }
+.co-plan select { width: auto; min-width: 200px; }
+.co-toggle { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.co-toggle small { color: var(--mut); }
+.co-toggle i { position: relative; width: 34px; height: 20px; border-radius: 999px; background: rgba(255, 255, 255, .15); transition: background .2s; }
+.co-toggle i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); transition: transform .2s; }
+.co-toggle[aria-checked=true] i { background: var(--a); }
+.co-toggle[aria-checked=true] i::after { transform: translateX(14px); background: #111; }
+.co-toggle:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+.co-compare h2 { margin-bottom: 12px; }
+.co-compare th[scope=row] { color: var(--mut); font-weight: 400; }
+@media (max-width: 700px) {
+    .co-head { flex-direction: column; }
+    .co-est { text-align: left; }
+    .co-plan { flex-wrap: wrap; width: 100%; }
+    .co-plan select { flex: 1; min-width: 0; }
+}
