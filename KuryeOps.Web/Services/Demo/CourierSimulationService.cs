@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
+using KuryeOps.Web.Services.Couriers;
 using KuryeOps.Web.Services.Orders;
 using Microsoft.EntityFrameworkCore;
 
@@ -82,6 +83,7 @@ public sealed class CourierSimulationService(
         var routes = sp.GetRequiredService<IRouteService>();
         var traffic = sp.GetRequiredService<ITrafficService>();
         var machine = sp.GetRequiredService<IOrderStateMachine>();
+        var presence = sp.GetRequiredService<ICourierPresence>();
         var now = sp.GetRequiredService<TimeProvider>().GetLocalNow().DateTime;
 
         var moving = await db.Deliveries.AsNoTracking()
@@ -113,6 +115,12 @@ public sealed class CourierSimulationService(
 
         foreach (var d in moving)
         {
+            // Telefondan gerçek konum gönderen kurye simülasyona bırakılmaz: yerini ve aşamalarını kendisi bildirir.
+            if (presence.HasRecentRealDevice(d.CourierId, now))
+            {
+                trips.TryRemove(d.DeliveryId, out _);
+                continue;
+            }
             if (!latest.TryGetValue(d.CourierId, out var position)) continue; // konumu bilinmeyen kurye hareket ettirilmez
             var destination = new GeoPoint((double)d.Lat, (double)d.Lng);
 

@@ -1,12 +1,59 @@
+using System.Security.Claims;
 using KuryeOps.Web.Constants;
+using KuryeOps.Web.Models.ViewModels;
+using KuryeOps.Web.Services.Couriers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KuryeOps.Web.Controllers;
 
-/// <summary>Kurye mobil ekranı. Şimdilik yer tutucu; içerik sonraki görevde.</summary>
+/// <summary>
+/// Kurye mobil ekranı: bana atanmış teslimatlar ve tek dokunuşla aşama. Kendi düzenini (_CourierLayout) kullanır.
+/// Başka kuryenin teslimatı her işlemde 404 döner (varlığı sızdırılmaz).
+/// </summary>
 [Authorize(Roles = Roles.Courier + "," + Roles.Admin)]
-public class CourierController : Controller
+[Route("Courier")]
+public sealed class CourierController(ICourierWorkService work) : Controller
 {
-    public IActionResult Index() => View();
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+
+    [HttpGet("")]
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        var list = await work.ListMineAsync(UserId, ct);
+        // Admin'in kurye kaydı olmaz; ekranı görebilir ama listesi boştur.
+        return View(new CourierHomeViewModel(User.IsInRole(Roles.Courier), list));
+    }
+
+    [HttpGet("Delivery/{id:int}")]
+    public async Task<IActionResult> Delivery(int id, CancellationToken ct)
+    {
+        var model = await work.GetMineAsync(UserId, id, ct);
+        return model is null ? NotFound() : View(model);
+    }
+
+    [HttpPost("Delivery/{id:int}/Advance"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Advance(int id, CourierAdvanceInput input, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+            return Flash(id, ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage, "bad");
+
+        var result = await work.AdvanceAsync(UserId, id, input.ToStatus!, input.FailureReasonId, input.Note, ct);
+        if (!result.Ok && result.Error == CourierWorkService.NotFound) return NotFound();
+        if (!result.Ok) return Flash(id, result.Error ?? "İşlem yapılamadı.", "bad");
+
+        var label = DeliveryStatuses.DisplayName(result.NewStatusCode ?? input.ToStatus!);
+        TempData["Flash"] = $"{(Request.Form["OrderNo"].ToString() is { Length: > 0 } no ? no + ": " : "")}{label}.";
+        TempData["FlashKind"] = result.NewStatusCode == DeliveryStatuses.Failed ? "warn" : "ok";
+        return result.NewStatusCode is DeliveryStatuses.Delivered or DeliveryStatuses.Failed
+            ? RedirectToAction(nameof(Index))
+            : RedirectToAction(nameof(Delivery), new { id });
+    }
+
+    private RedirectToActionResult Flash(int id, string message, string kind)
+    {
+        TempData["Flash"] = message;
+        TempData["FlashKind"] = kind;
+        return RedirectToAction(nameof(Delivery), new { id });
+    }
 }

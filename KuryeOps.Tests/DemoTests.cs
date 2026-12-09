@@ -129,6 +129,7 @@ public class DemoTests
         services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
         services.AddScoped<IRouteService, StraightRoutes>();
         services.AddScoped<ITrafficService, NoTraffic>();
+        services.AddSingleton<KuryeOps.Web.Services.Couriers.ICourierPresence, KuryeOps.Web.Services.Couriers.CourierPresence>();
         services.AddScoped<DemoDataService>();
         var sp = services.BuildServiceProvider();
 

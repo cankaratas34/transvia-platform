@@ -1,6 +1,7 @@
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services;
+using KuryeOps.Web.Services.Couriers;
 using KuryeOps.Web.Services.Demo;
 using KuryeOps.Web.Services.Notifications;
 using KuryeOps.Web.Services.Orders;
@@ -41,6 +42,7 @@ public class CourierSimulationTests
         services.AddScoped<IWebhookDispatcher, NullWebhookDispatcher>();
         services.AddScoped<IRouteService, StraightRoutes>();
         services.AddScoped<ITrafficService, NoTraffic>();
+        services.AddSingleton<ICourierPresence, CourierPresence>();
         var sp = services.BuildServiceProvider();
 
         using var db = TestDb.Create(name);
@@ -89,5 +91,22 @@ public class CourierSimulationTests
 
         using var db = TestDb.Create(name);
         Assert.Equal("OnTheWay", db.Orders.Select(o => o.OrderStatus.Code).Single());
+    }
+
+    [Fact]
+    public async Task Tick_Skips_Courier_Sending_Real_Location()
+    {
+        var (sp, name) = Build("PickedUp");
+        // Kurye 20 sn önce telefondan konum gönderdi: simülasyon ne yola çıkarır ne de hareket ettirir.
+        sp.GetRequiredService<ICourierPresence>().MarkRealDevice(1, new DateTime(2026, 12, 9, 9, 59, 40));
+        int locations;
+        using (var db = TestDb.Create(name)) locations = db.CourierLocations.Count();
+
+        await Sim(sp, speedMultiplier: 50).TickAsync(TimeSpan.FromMinutes(5), CancellationToken.None);
+
+        using var check = TestDb.Create(name);
+        Assert.Equal(locations, check.CourierLocations.Count());
+        Assert.Equal("PickedUp", check.Orders.Select(o => o.OrderStatus.Code).Single());
+        Assert.Empty(check.DeliveryEvents);
     }
 }

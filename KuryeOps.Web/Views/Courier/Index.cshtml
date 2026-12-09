@@ -1,10 +1,46 @@
+@model CourierHomeViewModel
 @{
-    ViewData["Title"] = Terms.Unit + " ekranı";
+    Layout = "_CourierLayout";
+    ViewData["Title"] = "Teslimatlarım";
 }
-<div class="page"><div class="page-narrow">
-    <section class="card glass">
-        <h2>@Terms.Unit ekranı</h2>
-        <div class="big">Yakında</div>
-        <p class="muted mt-3 mb-0">Rota ve tek dokunuşla durum değiştirme bu ekrana gelecek. Hesabınız doğru role yönlendirildi.</p>
-    </section>
-</div></div>
+<div class="cr-page" data-autorefresh="20">
+    <partial name="_Flash" />
+    <h1 class="cr-h">Teslimatlarım <span>@Model.Deliveries.Count</span></h1>
+
+    @if (!Model.HasCourierRecord)
+    {
+        <p class="cr-empty glass">Bu ekran @Terms.Unit.ToLower(new System.Globalization.CultureInfo("tr-TR")) hesapları içindir. Hesabınıza bağlı bir @Terms.Unit.ToLower(new System.Globalization.CultureInfo("tr-TR")) kaydı yok.</p>
+    }
+    else if (Model.Deliveries.Count == 0)
+    {
+        <p class="cr-empty glass">Şu an sana atanmış teslimat yok. Yeni iş atanınca burada görünür; sayfa kendini yeniler.</p>
+    }
+    else
+    {
+        <ol class="cr-list">
+            @foreach (var d in Model.Deliveries)
+            {
+                <li>
+                    <a class="cr-item glass" asp-action="Delivery" asp-route-id="@d.DeliveryId">
+                        <span class="cr-row">
+                            <b>@d.OrderNo</b>
+                            <span class="cr-badge st-@d.Status.ToLowerInvariant()">@d.StatusLabel</span>
+                        </span>
+                        <span class="cr-addr">@d.AddressLine</span>
+                        <span class="cr-meta">
+                            <span>@d.CustomerName · @d.ZoneName</span>
+                            @if (d.DistanceKm is { } km)
+                            {
+                                <span>@km.ToString("0.0") km@(d.EtaMinutes is { } e ? $" · ~{e} dk" : "")</span>
+                            }
+                        </span>
+                        @if (d.PromisedAt is { } p)
+                        {
+                            <span class="cr-due @(d.Late ? "late" : "")">@(d.Late ? "Gecikti · söz " : "Söz verilen ")@p.ToString("HH:mm")</span>
+                        }
+                    </a>
+                </li>
+            }
+        </ol>
+    }
+</div>

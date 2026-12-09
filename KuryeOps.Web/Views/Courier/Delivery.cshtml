@@ -1,0 +1,88 @@
+@model KuryeOps.Web.Services.Couriers.CourierDeliveryDetailVm
+@using System.Text.Json
+@{
+    Layout = "_CourierLayout";
+    var d = Model.Summary;
+    ViewData["Title"] = d.OrderNo;
+    var map = new { destination = Model.Destination, pickup = Model.Pickup, position = Model.Position, route = Model.Route, pickupName = Model.PickupName };
+}
+@section Head {
+    <partial name="_LeafletHead" />
+}
+<div class="cr-detail">
+    <div class="cr-map" id="cr-map" role="region" aria-label="Rota haritası"></div>
+
+    <section class="cr-sheet glass" aria-labelledby="cr-title">
+        <a class="cr-back" asp-action="Index">‹ Teslimatlarım</a>
+        <partial name="_Flash" />
+        <div class="cr-row">
+            <h1 id="cr-title">@d.OrderNo</h1>
+            <span class="cr-badge st-@d.Status.ToLowerInvariant()">@d.StatusLabel</span>
+        </div>
+        <p class="cr-addr lg">@d.AddressLine</p>
+        <p class="cr-meta">
+            <span>@d.CustomerName · @d.ZoneName</span>
+            @if (d.DistanceKm is { } km)
+            {
+                <span>@km.ToString("0.0") km@(d.EtaMinutes is { } e ? $" · ~{e} dk" : "")</span>
+            }
+        </p>
+        @if (Model.PickupName is not null)
+        {
+            <p class="cr-pickup">Önce teslim al: <b>@Model.PickupName</b>@(Model.MerchantName is null ? "" : $" ({Model.MerchantName})")</p>
+        }
+        else if (Model.MerchantName is not null)
+        {
+            <p class="cr-pickup">Mağaza: <b>@Model.MerchantName</b></p>
+        }
+        @if (d.PromisedAt is { } p)
+        {
+            <p class="cr-due @(d.Late ? "late" : "")">@(d.Late ? "Gecikti · söz " : "Söz verilen ")@p.ToString("HH:mm")</p>
+        }
+
+        @if (Model.Next is { } next)
+        {
+            <form method="post" asp-action="Advance" asp-route-id="@d.DeliveryId" class="cr-go" data-once>
+                <input type="hidden" name="ToStatus" value="@next.StatusCode" />
+                <input type="hidden" name="OrderNo" value="@d.OrderNo" />
+                <button type="submit" class="cr-big">@next.Label</button>
+            </form>
+        }
+
+        @if (Model.CanFail)
+        {
+            <details class="cr-fail">
+                <summary>Teslim edilemedi</summary>
+                <form method="post" asp-action="Advance" asp-route-id="@d.DeliveryId" data-once>
+                    <input type="hidden" name="ToStatus" value="@DeliveryStatuses.Failed" />
+                    <input type="hidden" name="OrderNo" value="@d.OrderNo" />
+                    <label for="reason">Neden</label>
+                    <select id="reason" name="FailureReasonId" required>
+                        <option value="">Seçin</option>
+                        @foreach (var r in Model.FailureReasons)
+                        {
+                            <option value="@r.Id">@r.Name</option>
+                        }
+                    </select>
+                    <label for="note">Not (isteğe bağlı)</label>
+                    <textarea id="note" name="Note" rows="2" maxlength="300" placeholder="Örn. zile basıldı, telefon açılmadı"></textarea>
+                    <button type="submit" class="cr-bad">Teslim edilemedi olarak işaretle</button>
+                </form>
+            </details>
+        }
+
+        <h2 class="cr-ev-h">Hareketler</h2>
+        <ol class="cr-events">
+            @foreach (var e in Model.Events.Reverse())
+            {
+                <li><time>@e.At.ToString("HH:mm")</time><span>@e.Label@(e.Note is null ? "" : " · " + e.Note)</span></li>
+            }
+        </ol>
+    </section>
+</div>
+<script type="application/json" id="ko-courier">@Html.Raw(JsonSerializer.Serialize(map, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+
+@section Scripts {
+    <partial name="_LeafletScript" />
+    <partial name="_MapTiles" />
+}

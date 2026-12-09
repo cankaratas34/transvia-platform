@@ -1,3 +1,4 @@
+using KuryeOps.Web.Services.Couriers;
 using KuryeOps.Web.Infrastructure;
 using KuryeOps.Web.Api;
 using KuryeOps.Web.Constants;
@@ -135,6 +136,8 @@ builder.Services.AddScoped<IOrderStateMachine, OrderStateMachine>();
 builder.Services.AddScoped<ICourierAssignmentService, CourierAssignmentService>();
 builder.Services.AddScoped<IOrderIntakeService, OrderIntakeService>();
 builder.Services.AddScoped<ITrackingService, TrackingService>();
+builder.Services.AddSingleton<ICourierPresence, CourierPresence>();
+builder.Services.AddScoped<ICourierWorkService, CourierWorkService>();
 builder.Services.AddScoped<OrderPanelService>();
 builder.Services.AddScoped<IntegrationService>();
 builder.Services.AddHostedService<UnassignedRetryService>();

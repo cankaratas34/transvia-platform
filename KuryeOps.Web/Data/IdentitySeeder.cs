@@ -55,19 +55,20 @@ public static class IdentitySeeder
         if (!await userManager.IsInRoleAsync(admin, Roles.Admin))
             EnsureSucceeded(await userManager.AddToRoleAsync(admin, Roles.Admin), "Admin rol ataması");
 
-        await SeedDemoUsersAsync(userManager, config, logger);
+        await SeedDemoUsersAsync(userManager, sp.GetRequiredService<KuryeOpsDbContext>(), config, logger);
     }
 
     /// <summary>
-    /// Sunum kullanıcıları: mağaza personeli (bir mağazaya bağlı, merchant_id claim'i) ve kargo operasyonu (Dispatcher).
+    /// Sunum kullanıcıları: mağaza personeli (bir mağazaya bağlı, merchant_id claim'i), kargo operasyonu (Dispatcher)
+    /// ve iki kurye (Couriers.UserId ile kurye kaydına bağlı).
     /// Ortak parola "SeedDemo:Password" (user-secrets); tanımlı değilse oluşturulmaz.
     /// </summary>
-    private static async Task SeedDemoUsersAsync(UserManager<ApplicationUser> userManager, IConfiguration config, ILogger logger)
+    private static async Task SeedDemoUsersAsync(UserManager<ApplicationUser> userManager, KuryeOpsDbContext db, IConfiguration config, ILogger logger)
     {
         var password = config["SeedDemo:Password"];
         if (string.IsNullOrWhiteSpace(password))
         {
-            logger.LogInformation("SeedDemo:Password tanımlı değil; demo kullanıcıları (magaza@, kargo@) oluşturulmadı.");
+            logger.LogInformation("SeedDemo:Password tanımlı değil; demo kullanıcıları (magaza@, kargo@, kurye1@, kurye2@) oluşturulmadı.");
             return;
         }
         var merchantId = config["SeedDemo:MerchantId"] ?? "1";
@@ -80,6 +81,33 @@ public static class IdentitySeeder
             EnsureSucceeded(await userManager.AddClaimAsync(shop, new Claim(AppClaims.MerchantId, merchantId)), "Mağaza claim'i");
 
         await EnsureUserAsync(userManager, "kargo@kuryeops.local", "Kargo Operasyon", password, Roles.Dispatcher, logger);
+
+        // Kurye telefon ekranı için iki hesap; aynı adlı kurye kaydına bağlanır.
+        foreach (var (email, name) in new[] { ("kurye1@kuryeops.local", "Emre Kaya"), ("kurye2@kuryeops.local", "Seda Tunç") })
+        {
+            var courier = await EnsureUserAsync(userManager, email, name, password, Roles.Courier, logger);
+            await LinkCourierAsync(db, courier.Id, name, logger);
+        }
+    }
+
+    /// <summary>Demo kurye hesabını aynı adlı kurye kaydına (Couriers.UserId) bağlar. Kayıt yoksa false.</summary>
+    public static async Task<bool> LinkCourierAsync(KuryeOpsDbContext db, string userId, string courierName, ILogger logger)
+    {
+        var courier = await db.Couriers.OrderBy(c => c.CourierId).FirstOrDefaultAsync(c => c.FullName == courierName);
+        if (courier is null)
+        {
+            logger.LogWarning("Demo kurye kaydı bulunamadı: {Name}; hesap bağlanmadı.", courierName);
+            return false;
+        }
+        if (courier.UserId == userId) return true;
+
+        // Hesap başka bir kayda bağlıysa çözülür: bir kullanıcı = bir kurye.
+        foreach (var other in await db.Couriers.Where(c => c.UserId == userId).ToListAsync())
+            other.UserId = null;
+        courier.UserId = userId;
+        await db.SaveChangesAsync();
+        logger.LogInformation("Demo kurye hesabı bağlandı: {Name}", courierName);
+        return true;
     }
 
     private static async Task<ApplicationUser> EnsureUserAsync(UserManager<ApplicationUser> userManager, string email, string fullName,

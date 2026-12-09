@@ -1,0 +1,53 @@
+using KuryeOps.Web.Services.Orders;
+
+namespace KuryeOps.Web.Services.Couriers;
+
+/// <summary>Kurye ekranındaki bir teslimat satırı. Müşteri adı kısaltılır, telefon yoktur.</summary>
+public sealed record CourierDeliveryVm(
+    int DeliveryId,
+    string OrderNo,
+    string Status,
+    string StatusLabel,
+    string CustomerName,
+    string ZoneName,
+    string AddressLine,
+    double? DistanceKm,
+    int? EtaMinutes,
+    DateTime? PromisedAt,
+    bool Late);
+
+/// <summary>Tek dokunuşluk sonraki aşama düğmesi ("Teslim aldım", "Yola çıktım", "Teslim ettim").</summary>
+public sealed record CourierAction(string StatusCode, string Label);
+
+public sealed record FailureReasonOption(int Id, string Name);
+
+public sealed record CourierEventVm(DateTime At, string Label, string? Note);
+
+public sealed record CourierDeliveryDetailVm(
+    CourierDeliveryVm Summary,
+    string? MerchantName,
+    string? PickupName,
+    double[]? Pickup,
+    double[] Destination,
+    double[]? Position,
+    IReadOnlyList<double[]> Route,
+    CourierAction? Next,
+    bool CanFail,
+    IReadOnlyList<FailureReasonOption> FailureReasons,
+    IReadOnlyList<CourierEventVm> Events);
+
+/// <summary>Kurye mobil ekranının işleri: yalnızca oturumdaki kullanıcıya (Couriers.UserId) bağlı teslimatlar.</summary>
+public interface ICourierWorkService
+{
+    Task<IReadOnlyList<CourierDeliveryVm>> ListMineAsync(string userId, CancellationToken ct = default);
+    Task<CourierDeliveryDetailVm?> GetMineAsync(string userId, int deliveryId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Durum makinesi üzerinden Courier rolüyle ilerletir. "Failed" için <paramref name="failureReasonCode"/> (FailureReasons.FailureReasonId) zorunludur.
+    /// Başkasının teslimatı bulunamadı olarak döner (varlığı sızdırılmaz).
+    /// </summary>
+    Task<TransitionResult> AdvanceAsync(string userId, int deliveryId, string toStatusCode, string? failureReasonCode, string? note, CancellationToken ct = default);
+
+    /// <summary>Tarayıcıdan gelen konumu kaydeder; geçersiz koordinat ya da kurye kaydı yoksa false.</summary>
+    Task<bool> ReportLocationAsync(string userId, double lat, double lng, CancellationToken ct = default);
+}

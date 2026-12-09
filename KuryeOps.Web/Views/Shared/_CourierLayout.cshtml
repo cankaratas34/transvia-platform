@@ -1,0 +1,55 @@
+@{
+    var profile = Sector.Current;
+    var displayName = User.FindFirst(AppClaimsPrincipalFactory.FullNameClaim)?.Value ?? User.Identity?.Name;
+    var action = ViewContext.RouteData.Values["action"] as string;
+}
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="dark" data-sector="@profile.Code" style="--a:@profile.AccentColor">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0d10" />
+    <title>@ViewData["Title"] · KuryeOps</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap" />
+    @await RenderSectionAsync("Head", required: false)
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/courier.css" asp-append-version="true" />
+</head>
+<body class="cr">
+    <a class="visually-hidden-focusable" href="#main">İçeriğe geç</a>
+
+    <header class="cr-top">
+        <a class="brand" asp-controller="Courier" asp-action="Index" aria-label="Teslimatlarım"><i aria-hidden="true"></i>KuryeOps</a>
+        <span class="cr-who" title="@displayName">@displayName</span>
+    </header>
+
+    <main id="main" class="cr-main" tabindex="-1">
+        @RenderBody()
+    </main>
+
+    <nav class="cr-nav glass" aria-label="@Terms.Unit menüsü">
+        <a asp-controller="Courier" asp-action="Index" aria-current="@(action == "Index" ? "page" : null)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+            <span>Teslimatlarım</span>
+        </a>
+        <button type="button" id="share-loc" role="switch" aria-checked="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="11" r="3" /><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /></svg>
+            <span>Konumumu paylaş</span>
+            <small id="loc-state">Kapalı</small>
+        </button>
+        <form method="post" asp-controller="Account" asp-action="Logout">
+            <button type="submit">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>
+                <span>Çıkış</span>
+            </button>
+        </form>
+    </nav>
+    <p id="loc-live" class="visually-hidden" aria-live="polite"></p>
+
+    @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/js/courier.js" asp-append-version="true"></script>
+</body>
+</html>
