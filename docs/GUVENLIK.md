@@ -65,10 +65,40 @@ Tüm eylemlerin tam listesi ve rol başına beklenen HTTP sonucu `scripts/smoke-
 - `/api/v1` çerez kullanmaz (API anahtarı), CSRF uygulanamaz; `[IgnoreAntiforgeryToken]`.
 - Çerezle çalışan tek API (`POST /api/courier/location`) yalnızca `application/json` kabul eder: tarayıcı formu bu türü gönderemez, başka kökenden JSON isteği CORS ön kontrolüne takılır (CORS açık değil).
 
-## 4. Bulgular (gece 2)
+## 4. HTTP başlıkları ve çerezler
+
+`Infrastructure/SecurityHeaders.cs`, her yanıta (HTML, API, hata sayfaları) ekler. Test: `SecurityHeadersTests`.
+
+| Başlık | Değer | Neden |
+|---|---|---|
+| `X-Content-Type-Options` | `nosniff` | Tarayıcı içerik türünü tahmin etmez (yüklenen belgeler). |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Takip bağlantısındaki token başka sitelere gönderilmez. |
+| `X-Frame-Options` | `DENY` (takip sayfası dahil) | Tıklama kaçırma (clickjacking) engeli. CSP'de de `frame-ancestors 'none'`. |
+| `Permissions-Policy` | `geolocation=()`, kurye sayfalarında `geolocation=(self)`; kamera, mikrofon, ödeme, USB kapalı | Konum izni yalnızca kurye ekranında istenebilir. |
+| `Content-Security-Policy-Report-Only` | `default-src 'self'`; Leaflet için unpkg, yazı tipi için Google Fonts, karo sunucusu yapılandırmadan (`Map:Tiles`) | Rapor kipinde: sayfa kırılmaz, ihlal tarayıcıda raporlanır. |
+| `Strict-Transport-Security` | Development dışında (`UseHsts`) | |
+
+Çerezler (`CookiePolicy`): hepsi `HttpOnly` ve `SameSite=Lax`; Production'da `Secure` (yalnızca HTTPS). Development'ta HTTP üzerinden çalışabilsin diye `Secure` istekle aynı.
+
+**CSP ihlal taraması (10 Aralık).** Tarayıcıda `securitypolicyviolation` olayı dinlenerek 4 rolün 175 sayfası (1440 ve 390 px) ile giriş, takip, erişim reddi ve 404 sayfaları gezildi: **ihlal 0**. Dinleyicinin çalıştığı, izinsiz bir alan adından resim yüklenerek doğrulandı. Sonraki adım: `'unsafe-inline'` betikleri (3 görünümde sayfa verisi) nonce'a taşıyıp CSP'yi zorlayıcı kipe almak.
+
+## 5. Bağımlılıklar ve sırlar
+
+- `dotnet list package --vulnerable --include-transitive` (10 Aralık): üç projede de bilinen açığı olan paket yok.
+- `--deprecated`: yalnızca `xunit` 2.9.3 ("Legacy", alternatif `xunit.v3`). Güvenlik açığı değil, yalnızca test projesinde; geçiş ileriye bırakıldı.
+- Sır taraması: 42 commit'in tamamında (`git log --all -p`) ve çalışma dizininde ham API anahtarı (`ko_live_`, `ko_growth_`, `ko_starter_`, `ko_scale_`), webhook sırrı (`whsec_`), Anthropic anahtarı, özel anahtar, parola içeren bağlantı dizesi aranadı: **bulgu yok**. Sırlar user-secrets'ta.
+- Günlükler: müşteri telefonu, adresi, API anahtarı ya da token yazılmıyor. EF Core SQL günlüğünde parametre değerleri gizli (`EnableSensitiveDataLogging` kapalı). Yalnızca tohum demo hesaplarının e-postası açılışta yazılıyor (sistem hesapları).
+- Bildirimler ekranı (simüle e-posta/SMS gönderim günlüğü) alıcıyı tam gösteriyordu; artık maskeli (`+90 5** *** ** 33`, `a***@ornek.com`). Test: `PersonalDataMaskTests`.
+
+## 6. Bulgular (gece 2)
 
 | # | Bulgu | Önem | Durum |
 |---|---|---|---|
 | 1 | `POST /Sector/Select` hiçbir yetki özniteliği taşımıyordu: girişsiz biri sektör çerezini değiştirebiliyordu (yalnızca görünüm; veri sızıntısı yok). | Düşük | Kapatıldı: Admin, Dispatcher, MerchantStaff, Customer. |
 | 2 | Yönetim ekranları (`/Yonetim/...`) ve kurye belgesi indirme rol belirtmeden `[Authorize]` taşıyordu; rol denetimi yalnızca eylemin içindeydi. Bir eylemde denetim unutulsa kurye de girebilirdi. | Orta (savunma derinliği) | Kapatıldı: yönetim Admin/Dispatcher/MerchantStaff, belge Admin/Dispatcher; eylem içi denetim de duruyor. |
 | 3 | `/api` altında gövde sınırı Kestrel varsayılanı 30 MB'tı; 2 MB gövde okunup doğrulanıyordu. | Düşük | Kapatıldı: 1 MB, Türkçe 413. |
+| 4 | Güvenlik başlıkları yoktu (yalnızca belge indirmede `nosniff`). Takip sayfası başka bir sitede çerçeve içine alınabilirdi. | Orta | Kapatıldı: §4. |
+| 5 | Çerez politikası yalnızca oturum çerezinde HttpOnly'ydi; Production'da `Secure` zorlanmıyordu. | Düşük | Kapatıldı: §4. |
+| 6 | Bildirimler ekranında alıcının telefon ve e-postası açık. | Düşük (yetkili personel görüyordu) | Kapatıldı: maskeli. |
+| 7 | CSP zorlayıcı değil (rapor kipi, `'unsafe-inline'`). | Bilgi | Açık: nonce'a geçiş ileriye. |
+| 8 | Leaflet unpkg CDN'den yükleniyor (internet gerektirir, SRI ile). | Bilgi | Açık: yerel kopya ileriye. |

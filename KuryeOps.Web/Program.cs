@@ -62,6 +62,7 @@ builder.Services.AddAuthentication()
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
         ApiKeyAuthenticationHandler.SchemeName, null);
 
+builder.Services.AddKuryeOpsCookiePolicy(builder.Environment);
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.Name = CookieNames.Auth;
@@ -209,10 +210,15 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Güvenlik başlıkları her yanıta (hata sayfaları dahil); CSP rapor kipinde, karo sunucusu yapılandırmadan.
+var tileOptions = builder.Configuration.GetSection(MapTileOptions.Section).Get<MapTileOptions>() ?? new MapTileOptions();
+app.UseKuryeOpsSecurityHeaders([tileOptions.Url, tileOptions.LabelsUrl]);
+
 // Gövdesiz 404/405 gibi yanıtlar: /api altında Türkçe ProblemDetails, diğer yollarda Türkçe sayfa.
 app.UseKuryeOpsStatusPages();
 app.UseKuryeOpsApiBodyLimit();
 app.UseHttpsRedirection();
+app.UseCookiePolicy();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
