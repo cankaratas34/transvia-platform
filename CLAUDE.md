@@ -33,7 +33,7 @@ Hocanın örneğindeki hata: `Create(Parcel parcel)` entity'yi doğrudan bind ed
 Gizli bilgiler repoda tutulmaz. İsteğe bağlı: Docker (multi-stage + SQL Server 2022 compose), GitHub Actions CI, Azure (sadece ek puan).
 Not: Identity (code-first) ile alan şeması (DB-first) iki ayrı DbContext'te; pipeline ikisini de yönetmeli.
 
-## Veritabanı (47 tablo: 37 + 6 + 4 API)
+## Veritabanı (51 tablo: 37 + 6 + 4 API + 4 paket; Identity ayrı `auth` şemasında 8 tablo)
 - Filo: VehicleTypes, Vehicles, Couriers, CourierZones, Shifts, CourierShifts
 - Müşteri: Customers, CustomerAddresses, Zones
 - Sipariş: SlaPolicies, OrderStatuses, Orders, Deliveries, DeliveryEvents, FailureReasons
@@ -41,6 +41,7 @@ Not: Identity (code-first) ile alan şeması (DB-first) iki ayrı DbContext'te; 
 - Ek: Merchants, Hubs, PackageTypes, OrderItems, PaymentMethods, Payments, Invoices, PricingRules, Coupons, CourierLocations, RoutePlans, RouteStops, VehicleMaintenance, FuelLogs, CourierDocuments, ReturnRequests, AuditLogs
 - Yeni (müşteri portalı, tema, trafik): Products, ProductCategories, Carts, CartItems, SectorProfiles, TrafficSnapshots
 - API ve durum makinesi (`scripts_v2_api.sql`, tekrar çalıştırılabilir): ApiKeys, WebhookEndpoints, WebhookDeliveries, OrderStatusTransitions. Orders'a TrackingToken, ExternalRef, IdempotencyKey, RowVersion; Deliveries.CourierId boş olabilir; Merchants.SectorProfileId; Notifications'a Channel/Recipient/DeliveryStatus.
+- Paket ve abonelik (`scripts_v3_plans.sql`): Plans, Subscriptions (mağaza başına tek "Active", filtreli tekil indeks; scaffold bire-bir sandığı için `Merchant.Custom.cs` + `Custom.cs` ile bire-çok), MerchantAddOns, UsageCounters. Invoices'a MerchantId, PeriodStart, Currency; OrderId boş olabilir.
 Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "lookup" ekranı. Sistemin yazdığı tablolar salt okunur.
 
 ## Tasarım yönü
@@ -68,14 +69,23 @@ Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "
 - Ortak HTTP parçaları `Infrastructure/HttpPipeline`: takip verisine IP+token başına dakikada 60 istek (429), `/api` altında gövdesiz hatalar Türkçe problem+json.
 - Müşteri portalı menüden ve kayıt akışı koddan kaldırıldı; "Gemi ekranı" sekmesi yalnızca gemi profilinde.
 
+## Gece maratonu (9-10 Aralık 2026, plan: docs/2026-12-09-gece-maratonu.md, rapor: docs/GECE_RAPORU.md)
+- Yönetim: `/Yonetim/{key}` ortak CRUD çerçevesi (`AdminResource<TEntity,TForm>`), 28 ekran, silme koruması Türkçe, her işlem AuditLogs'a. Tablo-ekran haritası `docs/TABLO_KULLANIMI.md`; ER `docs/ER_DIYAGRAMI.md` (`dotnet run --project KuryeOps.Web -- generate-er`).
+- SLA: `SlaEvaluator` tek kaynak; `SlaMonitorService` (30 sn) sipariş+seviye başına tek olay açar, kapanınca kapatır; üst menüde rozet.
+- Raporlar `/Raporlar` (Admin/Dispatcher), CSV indirme.
+- Paketler: Starter/Growth/Scale (`FeatureGate`, `QuotaService`, `BillingService`, `PlanLimitFilter` ile dakikalık 429). Kota aşımı siparişi reddetmez. Anahtar önekleri `ko_starter_/ko_growth_/ko_scale_` (eski `ko_live_` geçerli). Admin `/Firmalar` (Yönetim → Platform).
+- Yapay zeka asistanı (`Services/Ai`): `AnthropicLlmClient` (ham HTTP, `Ai:ApiKey` yalnızca user-secrets, model `Ai:Model` = claude-haiku-5-5), salt okunur 5 araç, en fazla 4 tur, kural tabanlı yedek, günlük sınır `Ai:DailyLimitPerMerchant`. Mağaza personeline ek paketle; Admin/Dispatcher'a her zaman.
+- Tasarım değişkenleri `wwwroot/css/tokens.css` (sektör rengi `--accent`); sayfalarda sabit renk/yazı boyutu/yarıçap yok.
+- Belgeler: `docs/RAPOR_TASLAGI.md`, `docs/SUNUM_NOTLARI.md`.
+
 ## Çalıştırma
-- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 112 test).
-- Sırlar user-secrets'ta: KuryeOps.Web'de `SeedAdmin:Password`, `SeedDemo:Password` (magaza@, kargo@, kurye1@, kurye2@kuryeops.local); KuryeOps.DemoStore'da `KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`. Repoda parola/anahtar yok.
+- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 276 test).
+- Sırlar user-secrets'ta: KuryeOps.Web'de `SeedAdmin:Password`, `SeedDemo:Password`, isteğe bağlı `Ai:ApiKey` (magaza@, kargo@, kurye1@, kurye2@kuryeops.local); KuryeOps.DemoStore'da `KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`. Repoda parola/anahtar yok.
 - Veritabanı: LocalDB `KuryeOpsDb`; `scripts.sql` sonra `scripts_v2_api.sql`, `sqlcmd -I -f 65001` ile. Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
 - Demo adımları: `docs/DEMO_AKISI.md` (iki pencereli senaryo); `scripts/run-demo.ps1`; tek sipariş: `scripts/demo-order.ps1 -ApiKey ko_live_...`.
 
 ## Sıradaki işler
-1. Paket/abonelik sistemi ve yapay zeka ek paketi: Plans, Subscriptions, MerchantAddOns, UsageCounters tabloları; Admin'de "Firmalar" ekranı (mağaza başına paket, kullanım sayaçları, ek paket açma/kapama).
-2. 3E Ek testler: TrafficService, SLA izleme `BackgroundService`.
-3. ER diyagramı (47 tablo) ve rapor.
-4. İsteğe bağlı: Docker (multi-stage + SQL Server 2022 compose), GitHub Actions CI, Azure.
+1. Can'ın elle kontrol listesi: `docs/GECE_RAPORU.md`. `Ai:ApiKey` eklenirse asistanı gerçek modelle dene.
+2. Rapor ve sunum: `RAPOR_TASLAGI.md` içindeki [Can doldurur] yerleri, pazar kaynaklarının özeti.
+3. İsteğe bağlı: Docker (multi-stage + SQL Server 2022 compose), GitHub Actions CI, Azure.
+4. İleride: gerçek çok kiracılılık, `priority_assignment` bayrağını atamaya bağlamak, Carts/CartItems için karar, padding/margin değerlerini `--sp-*` ölçeğine taşımak.

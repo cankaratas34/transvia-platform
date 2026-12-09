@@ -1,6 +1,6 @@
 # ER diyagramı
 
-EF Core modelinden otomatik üretildi (09.12.2026 19:11): `dotnet run --project KuryeOps.Web -- generate-er`. 47 alan tablosu, 63 yabancı anahtar. Identity tabloları (`auth` şeması) ayrı DbContext'te olduğundan dahil değildir; görünümler (view) gösterilmez.
+EF Core modelinden otomatik üretildi (09.12.2026 23:24): `dotnet run --project KuryeOps.Web -- generate-er`. 51 alan tablosu, 68 yabancı anahtar. Identity tabloları (`auth` şeması) ayrı DbContext'te olduğundan dahil değildir; görünümler (view) gösterilmez.
 
 Gösterim: `||--o{` bire-çok (zorunlu), `|o--o{` bire-çok (isteğe bağlı yabancı anahtar), `||--o|` bire-bir. Grup diyagramlarında başka gruptan gelen tablolar yalnızca adıyla görünür.
 
@@ -184,10 +184,10 @@ erDiagram
     OrderStatuses ||--o{ OrderStatusTransitions : "FromStatusId"
     OrderStatuses ||--o{ OrderStatusTransitions : "ToStatusId"
     OrderStatuses ||--o{ Orders : "OrderStatusId"
+    Orders |o--o{ Invoices : "OrderId"
     Orders |o--o{ Notifications : "OrderId"
     Orders ||--o{ Deliveries : "OrderId"
     Orders ||--o{ Incidents : "OrderId"
-    Orders ||--o{ Invoices : "OrderId"
     Orders ||--o{ OrderItems : "OrderId"
     Orders ||--o{ Payments : "OrderId"
     Orders ||--o{ WebhookDeliveries : "OrderId"
@@ -335,9 +335,12 @@ erDiagram
     }
     Invoices {
         int InvoiceId PK
+        nvarchar Currency
         nvarchar InvoiceNo
         date IssueDate
+        int MerchantId FK
         int OrderId FK
+        date PeriodStart
         decimal Subtotal
         decimal TaxAmount
         decimal Total
@@ -408,11 +411,15 @@ erDiagram
     Carts ||--o{ CartItems : "CartId"
     Coupons |o--o{ Orders : "CouponId"
     Customers ||--o{ Carts : "CustomerId"
+    Merchants |o--o{ Invoices : "MerchantId"
     Merchants |o--o{ Orders : "MerchantId"
     Merchants ||--o{ ApiKeys : "MerchantId"
+    Merchants ||--o{ MerchantAddOns : "MerchantId"
     Merchants ||--o{ Products : "MerchantId"
+    Merchants ||--o{ Subscriptions : "MerchantId"
+    Merchants ||--o{ UsageCounters : "MerchantId"
     Merchants ||--o{ WebhookEndpoints : "MerchantId"
-    Orders ||--o{ Invoices : "OrderId"
+    Orders |o--o{ Invoices : "OrderId"
     Orders ||--o{ Payments : "OrderId"
     PackageTypes ||--o{ Orders : "PackageTypeId"
     PaymentMethods ||--o{ Payments : "PaymentMethodId"
@@ -423,6 +430,51 @@ erDiagram
     SectorProfiles ||--o{ OrderStatusTransitions : "SectorProfileId"
     Zones |o--o{ PricingRules : "ZoneId"
     Zones ||--o{ Merchants : "ZoneId"
+```
+
+## Paket ve abonelik
+
+```mermaid
+erDiagram
+    MerchantAddOns {
+        int MerchantAddOnId PK
+        nvarchar AddOnCode
+        datetime2 ChangedAt
+        nvarchar ChangedBy
+        bit IsEnabled
+        int MerchantId FK
+    }
+    Plans {
+        int PlanId PK
+        nvarchar Code
+        nvarchar FeaturesJson
+        bit IsActive
+        int MonthlyOrderQuota
+        decimal MonthlyPriceUsd
+        decimal OverageUsdPerOrder
+        nvarchar PlanName
+        int RequestsPerMinute
+    }
+    Subscriptions {
+        int SubscriptionId PK
+        int MerchantId FK
+        int PlanId FK
+        datetime2 StartedAt
+        nvarchar Status
+    }
+    UsageCounters {
+        int UsageCounterId PK
+        int AiCalls
+        int ApiCalls
+        int MerchantId FK
+        int OrderCount
+        int OverageOrders
+        date PeriodStart
+    }
+    Merchants ||--o{ MerchantAddOns : "MerchantId"
+    Merchants ||--o{ Subscriptions : "MerchantId"
+    Merchants ||--o{ UsageCounters : "MerchantId"
+    Plans ||--o{ Subscriptions : "PlanId"
 ```
 
 ## Konum ve trafik
@@ -712,12 +764,23 @@ erDiagram
     }
     Invoices {
         int InvoiceId PK
+        nvarchar Currency
         nvarchar InvoiceNo
         date IssueDate
+        int MerchantId FK
         int OrderId FK
+        date PeriodStart
         decimal Subtotal
         decimal TaxAmount
         decimal Total
+    }
+    MerchantAddOns {
+        int MerchantAddOnId PK
+        nvarchar AddOnCode
+        datetime2 ChangedAt
+        nvarchar ChangedBy
+        bit IsEnabled
+        int MerchantId FK
     }
     Merchants {
         int MerchantId PK
@@ -806,6 +869,17 @@ erDiagram
         int PaymentMethodId FK
         nvarchar Status
     }
+    Plans {
+        int PlanId PK
+        nvarchar Code
+        nvarchar FeaturesJson
+        bit IsActive
+        int MonthlyOrderQuota
+        decimal MonthlyPriceUsd
+        decimal OverageUsdPerOrder
+        nvarchar PlanName
+        int RequestsPerMinute
+    }
     PricingRules {
         int PricingRuleId PK
         decimal BaseFee
@@ -886,11 +960,27 @@ erDiagram
         int TargetMinutes
         int WarnMinutes
     }
+    Subscriptions {
+        int SubscriptionId PK
+        int MerchantId FK
+        int PlanId FK
+        datetime2 StartedAt
+        nvarchar Status
+    }
     TrafficSnapshots {
         int TrafficSnapshotId PK
         tinyint HourOfDay
         decimal TrafficFactor
         int ZoneId FK
+    }
+    UsageCounters {
+        int UsageCounterId PK
+        int AiCalls
+        int ApiCalls
+        int MerchantId FK
+        int OrderCount
+        int OverageOrders
+        date PeriodStart
     }
     VehicleMaintenance {
         int MaintenanceId PK
@@ -972,23 +1062,28 @@ erDiagram
     Hubs |o--o{ Vehicles : "HubId"
     IncidentTypes ||--o{ Incidents : "IncidentTypeId"
     Incidents ||--o{ Compensations : "IncidentId"
+    Merchants |o--o{ Invoices : "MerchantId"
     Merchants |o--o{ Orders : "MerchantId"
     Merchants ||--o{ ApiKeys : "MerchantId"
+    Merchants ||--o{ MerchantAddOns : "MerchantId"
     Merchants ||--o{ Products : "MerchantId"
+    Merchants ||--o{ Subscriptions : "MerchantId"
+    Merchants ||--o{ UsageCounters : "MerchantId"
     Merchants ||--o{ WebhookEndpoints : "MerchantId"
     OrderStatuses ||--o{ OrderStatusTransitions : "FromStatusId"
     OrderStatuses ||--o{ OrderStatusTransitions : "ToStatusId"
     OrderStatuses ||--o{ Orders : "OrderStatusId"
+    Orders |o--o{ Invoices : "OrderId"
     Orders |o--o{ Notifications : "OrderId"
     Orders ||--o{ Deliveries : "OrderId"
     Orders ||--o{ Incidents : "OrderId"
-    Orders ||--o{ Invoices : "OrderId"
     Orders ||--o{ OrderItems : "OrderId"
     Orders ||--o{ Payments : "OrderId"
     Orders ||--o{ WebhookDeliveries : "OrderId"
     Orders ||--o| ReturnRequests : "OrderId"
     PackageTypes ||--o{ Orders : "PackageTypeId"
     PaymentMethods ||--o{ Payments : "PaymentMethodId"
+    Plans ||--o{ Subscriptions : "PlanId"
     ProductCategories ||--o{ Products : "ProductCategoryId"
     Products |o--o{ OrderItems : "ProductId"
     Products ||--o{ CartItems : "ProductId"

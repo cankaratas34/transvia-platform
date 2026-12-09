@@ -2,7 +2,7 @@
 
 Her alan tablosunu hangi ekranın, servisin ya da API uç noktasının yazdığı ve okuduğu. Kaynak koddaki `db.<Tablo>` erişimleri ve yönetim kaynakları taranarak çıkarıldı, sonra elle doğrulandı (9 Aralık 2026). Identity tabloları (`auth` şeması) ayrıca: AspNetUsers, AspNetRoles, AspNetUserRoles, AspNetUserClaims (mağaza personelinin `merchant_id`'si) vb.
 
-**Özet:** 47 alan tablosunun 43'ü tam kullanımda, 2'si kısmen (Payments ve Invoices: yalnızca okunur örnek veri), 2'si kullanılmıyor (Carts, CartItems).
+**Özet:** 51 alan tablosunun 48'i tam kullanımda, 1'i kısmen (Payments: yalnızca okunur örnek veri), 2'si kullanılmıyor (Carts, CartItems). Gece maratonunda (9 Aralık 2026) Plans, Subscriptions, MerchantAddOns, UsageCounters eklendi; Invoices artık abonelik faturalarıyla yazılıyor.
 
 | Grup | Tablo | Yazan | Okuyan / ekran | Durum |
 |---|---|---|---|---|
@@ -37,13 +37,13 @@ Her alan tablosunu hangi ekranın, servisin ya da API uç noktasının yazdığ�
 | Ek | PackageTypes | Yönetim › Paket tipleri | API (`packageType`) | Kullanılıyor |
 | Ek | PaymentMethods | Yönetim › Ödeme yöntemleri | Ödemeler listesi | Kullanılıyor |
 | Ek | Payments | `scripts.sql` örnek verisi | Yönetim › Ödemeler (salt okunur) | Kısmen: gerçek ödeme akışı yok (mağaza tahsil eder) |
-| Ek | Invoices | `scripts.sql` örnek verisi | Yönetim › Faturalar (salt okunur) | Kısmen: fatura üretimi yok, örnek veri |
+| Ek | Invoices | BillingService (Firmalar › "Ay faturasını oluştur", USD abonelik faturası); sipariş faturaları `scripts.sql` örnek verisi | Yönetim › Faturalar (salt okunur), Firmalar | Kullanılıyor (sipariş faturası üretimi yok) |
 | Ek | PricingRules | Yönetim › Tarifeler | API teslimat ücreti hesabı | Kullanılıyor |
 | Ek | Coupons | Yönetim › Kuponlar | API `couponCode` (UsedCount artar) | Kullanılıyor |
 | Ek | CourierLocations | Kurye ekranı konum paylaşımı, simülasyon | Canlı harita, takip, atama (en yakın), rota | Kullanılıyor |
 | Ek | RoutePlans | RoutePlanner (kurye ekranı açılınca) | Kurye ekranı, Yönetim › Kurye ayrıntısı | Kullanılıyor |
 | Ek | RouteStops | RoutePlanner | Kurye ekranı “Önerilen durak sırası” | Kullanılıyor |
-| Ek | AuditLogs | AuditService (yönetim ekranları), demo seed | Yönetim › Denetim kayıtları | Kullanılıyor (salt sistem yazar) |
+| Ek | AuditLogs | AuditService (yönetim ekranları, Firmalar paket/ek paket değişikliği, asistan soruları), demo seed | Yönetim › Denetim kayıtları | Kullanılıyor (salt sistem yazar) |
 | Yeni | Products | Yönetim › Ürünler (mağaza personeli kendi mağazası) | API sipariş kalemleri (SKU eşleme) | Kullanılıyor |
 | Yeni | ProductCategories | Yönetim › Ürün kategorileri | Ürün formu | Kullanılıyor |
 | Yeni | Carts | — | — | **Kullanılmıyor.** Sepet DemoStore (mağaza sitesi) tarafında bellekte tutulur. Müşteri portalı kaldırılınca boşa çıktı; ileride mağaza sepeti senkronizasyonu / terk edilen sepet raporu için ayrıldı. |
@@ -53,6 +53,10 @@ Her alan tablosunu hangi ekranın, servisin ya da API uç noktasının yazdığ�
 | API | ApiKeys | `/ApiKeys` (Admin), `provision-demo-store` komutu | API kimlik doğrulama (SHA-256 özeti) | Kullanılıyor |
 | API | WebhookEndpoints | `/ApiKeys` (Admin) | WebhookDispatcher | Kullanılıyor |
 | API | WebhookDeliveries | WebhookDispatcher / WebhookSenderService | `/ApiKeys` teslim geçmişi | Kullanılıyor (salt sistem yazar) |
+| Paket | Plans | `scripts_v3_plans.sql` seed | PlanService (özellik kapısı, kota, hız sınırı), Firmalar karşılaştırma tablosu | Kullanılıyor |
+| Paket | Subscriptions | Firmalar › paket değiştir (CompanyService) | PlanService, BillingService, Firmalar | Kullanılıyor (mağaza başına tek aktif) |
+| Paket | MerchantAddOns | Firmalar › yapay zeka anahtarı (kim/ne zaman) | FeatureGate (`ai_assistant`), asistan çekmecesi, BillingService | Kullanılıyor |
+| Paket | UsageCounters | QuotaService (sipariş, API çağrısı, asistan sorusu) | Firmalar kota çubuğu, BillingService (fazla kullanım), API `X-KuryeOps-Quota` başlığı | Kullanılıyor (salt sistem yazar) |
 
 ## Görünümler (view)
 
