@@ -9,7 +9,7 @@ public partial class WebhookDelivery
 
     public int WebhookEndpointId { get; set; }
 
-    public int OrderId { get; set; }
+    public int? OrderId { get; set; }
 
     public string EventType { get; set; } = null!;
 
@@ -27,7 +27,7 @@ public partial class WebhookDelivery
 
     public DateTime CreatedAt { get; set; }
 
-    public virtual Order Order { get; set; } = null!;
+    public virtual Order? Order { get; set; }
 
     public virtual WebhookEndpoint WebhookEndpoint { get; set; } = null!;
 }

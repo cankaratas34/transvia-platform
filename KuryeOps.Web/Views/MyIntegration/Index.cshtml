@@ -1,0 +1,188 @@
+@model KuryeOps.Web.Controllers.MyIntegrationViewModel
+@using KuryeOps.Web.Services.Billing
+@{
+    ViewData["Title"] = "Entegrasyonum";
+    var o = Model.Overview;
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    string When(DateTime? t) => t?.ToString("dd.MM HH:mm", tr) ?? "—";
+    var activeUrls = o.Endpoints.Where(e => e.IsActive).Select(e => e.Url).ToHashSet();
+    var barClass = o.OrdersThisMonth > o.Quota && o.Quota > 0 ? "over" : o.UsagePercent >= 80 ? "near" : "";
+    (string Css, string Text) StateOf(KuryeOps.Web.Services.MerchantPortal.PortalDelivery d) => d.State switch
+    {
+        "ok" => ("Delivered", "Ulaştı"),
+        "queued" => ("waiting", "Kuyrukta"),
+        "retrying" => ("waiting", $"Yeniden denenecek {When(d.NextAttemptAt)}"),
+        _ => ("Failed", "Başarısız")
+    };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/companies.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/my-integration.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <h1>Entegrasyonum</h1>
+            <p>@o.MerchantName · API anahtarları, webhook adresleri ve gönderim geçmişi. <a href="/docs/api">API belgesi →</a></p>
+        </div>
+    </div>
+    <partial name="_Flash" />
+
+    @if (Model.RevealValue is not null)
+    {
+        <section class="glass reveal" role="alert" aria-labelledby="rv-h">
+            <h2 id="rv-h">@Model.RevealTitle</h2>
+            <div class="copy">
+                <label for="rv" class="visually-hidden">@Model.RevealTitle</label>
+                <input id="rv" class="form-control mono" readonly value="@Model.RevealValue" autocomplete="off" />
+                <button type="button" class="btn btn-ghost" data-copy="#rv">Kopyala</button>
+            </div>
+            <p>@Model.RevealNote</p>
+        </section>
+    }
+
+    <section class="glass card mi-plan" aria-labelledby="pl-h">
+        <div class="co-head">
+            <div>
+                <h2 id="pl-h">@(o.Plan?.Name ?? "Paket yok")</h2>
+                <p>@(o.Plan is { } p ? $"Aylık ${p.MonthlyPriceUsd:0} · dakikada {p.RequestsPerMinute} istek · aşan sipariş ${p.OverageUsdPerOrder.ToString("0.00", tr)}" : "Paket atanmamış; operasyon ekibiyle görüşün.")</p>
+            </div>
+            <div class="co-est"><span>Bu ay API çağrısı</span><b>@o.ApiCalls.ToString("N0", tr)</b></div>
+        </div>
+        <div class="co-usage">
+            <div class="co-bar @barClass" role="progressbar" aria-label="Bu ayki sipariş kotası" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@o.UsagePercent"><i style="width:@o.UsagePercent%"></i></div>
+            <p>Bu ay <b>@o.OrdersThisMonth.ToString("N0", tr)</b> / @o.Quota.ToString("N0", tr) sipariş
+                @if (o.OverageOrders > 0) { <span class="co-over"> · @o.OverageOrders fazla kullanım (reddedilmedi, faturaya yansır)</span> }
+            </p>
+        </div>
+    </section>
+
+    <div class="grid2">
+        <section class="card glass" aria-labelledby="k-h">
+            <h2 id="k-h">API anahtarları</h2>
+            @if (o.Keys.Count == 0)
+            {
+                <p class="mi-empty">Henüz anahtar yok. Sipariş göndermek için bir tane üretin.</p>
+            }
+            else
+            {
+                <ul class="mi-list">
+                    @foreach (var k in o.Keys)
+                    {
+                        <li class="@(k.IsActive ? "" : "off")">
+                            <div>
+                                <b>@k.Name</b>
+                                <span class="mono">@(k.Prefix)…</span>
+                                <small>Oluşturma @When(k.CreatedAt) · son kullanım @When(k.LastUsedAt)</small>
+                            </div>
+                            @if (k.IsActive)
+                            {
+                                <form method="post" action="/Entegrasyonum/anahtar/@k.Id/iptal" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-danger-soft btn-sm" data-confirm="'@k.Name' anahtarı iptal edilsin mi? Bu anahtarı kullanan sunucu sipariş gönderemez.">İptal et</button>
+                                </form>
+                            }
+                            else { <span class="st Cancelled">İptal</span> }
+                        </li>
+                    }
+                </ul>
+            }
+            <form method="post" action="/Entegrasyonum/anahtar" class="mi-form" novalidate>
+                @Html.AntiForgeryToken()
+                <label asp-for="NewKey.Name" class="form-label"></label>
+                <div class="mi-row">
+                    <input asp-for="NewKey.Name" class="form-control" placeholder="ör. Canlı mağaza sunucusu" />
+                    <button type="submit" class="btn btn-accent" data-veil="Anahtar üretiliyor">Anahtar üret</button>
+                </div>
+                <span asp-validation-for="NewKey.Name"></span>
+            </form>
+        </section>
+
+        <section class="card glass" aria-labelledby="w-h">
+            <h2 id="w-h">Webhook adresleri</h2>
+            @if (o.Endpoints.Count == 0)
+            {
+                <p class="mi-empty">Kayıtlı adres yok. Sipariş durumu değişince haber almak için ekleyin.</p>
+            }
+            else
+            {
+                <ul class="mi-list">
+                    @foreach (var e in o.Endpoints)
+                    {
+                        <li class="@(e.IsActive ? "" : "off")">
+                            <div><b class="mono mi-url">@e.Url</b><small>Eklendi @When(e.CreatedAt)</small></div>
+                            @if (e.IsActive)
+                            {
+                                <form method="post" action="/Entegrasyonum/webhook/@e.Id/kapat" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-danger-soft btn-sm" data-confirm="Bu adrese gönderim durdurulsun mu?">Kapat</button>
+                                </form>
+                            }
+                            else { <span class="st Cancelled">Kapalı</span> }
+                        </li>
+                    }
+                </ul>
+            }
+            @if (o.WebhooksAllowed)
+            {
+                <form method="post" action="/Entegrasyonum/webhook" class="mi-form" novalidate>
+                    @Html.AntiForgeryToken()
+                    <label asp-for="NewWebhook.Url" class="form-label"></label>
+                    <div class="mi-row">
+                        <input asp-for="NewWebhook.Url" class="form-control" placeholder="https://magazam.com/kuryeops-webhook" inputmode="url" />
+                        <button type="submit" class="btn btn-accent" data-veil="Adres ekleniyor">Ekle</button>
+                    </div>
+                    <span asp-validation-for="NewWebhook.Url"></span>
+                </form>
+                <form method="post" action="/Entegrasyonum/test" class="mi-test">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-ghost" @(activeUrls.Count == 0 ? "disabled" : null)>Test olayı gönder</button>
+                    <small>İmzalı <span class="mono">order.test</span> olayı tüm aktif adreslere gider.</small>
+                </form>
+            }
+            else
+            {
+                <p class="mi-upsell">@FeatureGate.UpgradeMessage(Features.Webhooks) Paket değişikliği için operasyon ekibiyle görüşün.</p>
+            }
+        </section>
+    </div>
+
+    <section class="glass" aria-labelledby="d-h">
+        <div class="mi-head"><h2 id="d-h">Webhook gönderim geçmişi</h2><small>Son 50 gönderim</small></div>
+        <div class="tbl-wrap">
+            <table class="tbl">
+                <thead><tr><th>Zaman</th><th>Olay</th><th>Sipariş</th><th>Adres</th><th>Durum</th><th>Kod</th><th>Deneme</th><th>Hata</th><th aria-label="İşlem"></th></tr></thead>
+                <tbody>
+                    @foreach (var d in o.Deliveries)
+                    {
+                        var (css, text) = StateOf(d);
+                        <tr>
+                            <td class="num">@When(d.CreatedAt)</td>
+                            <td><span class="mono">@d.EventType</span>@if (d.EventId is not null) { <small class="mi-id" title="eventId">@d.EventId[..8]</small> }</td>
+                            <td class="num">@(d.OrderNo ?? "—")</td>
+                            <td class="wrap mono">@d.Url</td>
+                            <td><span class="st @css">@text</span></td>
+                            <td class="num">@(d.LastStatusCode?.ToString() ?? "—")</td>
+                            <td class="num">@d.Attempts</td>
+                            <td class="wrap">@(d.LastError ?? "")</td>
+                            <td>
+                                @if (d.NextAttemptAt is null && activeUrls.Contains(d.Url))
+                                {
+                                    <form method="post" action="/Entegrasyonum/gonderim/@d.Id/yeniden" class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-ghost btn-sm">Yeniden gönder</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (o.Deliveries.Count == 0) { <tr class="empty-row"><td colspan="9">Henüz gönderim yok. Adres ekleyip "Test olayı gönder" ile deneyin.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div></div>
+@section Scripts {
+    <script src="~/js/my-integration.js" asp-append-version="true"></script>
+}

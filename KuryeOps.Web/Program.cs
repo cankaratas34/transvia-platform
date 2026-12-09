@@ -145,6 +145,7 @@ builder.Services.AddScoped<IOrderIntakeService, OrderIntakeService>();
 builder.Services.AddScoped<ITrackingService, TrackingService>();
 builder.Services.AddSingleton<ICourierPresence, CourierPresence>();
 builder.Services.AddScoped<ICourierWorkService, CourierWorkService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.MerchantPortal.IMerchantPortalService, KuryeOps.Web.Services.MerchantPortal.MerchantPortalService>();
 builder.Services.AddScoped<IRoutePlanner, RoutePlanner>();
 builder.Services.AddScoped<IRatingService, RatingService>();
 // Paketler ve abonelik: özellik kapısı, aylık kota (sipariş reddetmez), aylık fatura, paket bazlı API hız sınırı.

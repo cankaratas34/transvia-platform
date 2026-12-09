@@ -1118,6 +1118,8 @@ public partial class KuryeOpsDbContext : DbContext
 
         modelBuilder.Entity<WebhookDelivery>(entity =>
         {
+            entity.HasIndex(e => new { e.WebhookEndpointId, e.CreatedAt }, "IX_WebhookDeliveries_Endpoint_Created").IsDescending(false, true);
+
             entity.HasIndex(e => e.OrderId, "IX_WebhookDeliveries_OrderId");
 
             entity.HasIndex(e => new { e.Success, e.NextAttemptAt }, "IX_WebhookDeliveries_Pending");
@@ -1131,7 +1133,6 @@ public partial class KuryeOpsDbContext : DbContext
 
             entity.HasOne(d => d.Order).WithMany(p => p.WebhookDeliveries)
                 .HasForeignKey(d => d.OrderId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_WebhookDeliveries_Orders");
 
             entity.HasOne(d => d.WebhookEndpoint).WithMany(p => p.WebhookDeliveries)

@@ -1,0 +1,22 @@
+/* Entegrasyonum (mağaza self-servis). */
+.mi-plan { margin-bottom: var(--sp-4); display: grid; gap: var(--sp-3); }
+.mi-plan .co-head h2 { color: var(--ink); }
+.mi-list { list-style: none; margin: 0 0 var(--sp-4); padding: 0; display: grid; gap: var(--sp-2); }
+.mi-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--w-03); }
+.mi-list li.off { opacity: .6; }
+.mi-list li > div { display: grid; gap: 2px; min-width: 0; }
+.mi-list b { font-weight: 500; color: var(--ink); }
+.mi-list small { color: var(--mut); font-size: var(--fs-xs); }
+.mi-url { overflow-wrap: anywhere; font-weight: 400; }
+.mi-form { display: grid; gap: var(--sp-1); }
+.mi-row { display: flex; gap: var(--sp-2); }
+.mi-row .form-control { min-width: 0; }
+.mi-test { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+.mi-test small, .mi-empty, .mi-upsell { color: var(--mut); font-size: var(--fs-sm); }
+.mi-upsell { padding: var(--sp-3); border: 1px dashed var(--line); border-radius: var(--r-sm); }
+.mi-head { display: flex; justify-content: space-between; align-items: baseline; padding: var(--sp-4) var(--sp-5) 0; }
+.mi-head h2 { margin: 0; font-size: var(--fs-xl); font-weight: 400; color: var(--ink); }
+.mi-head small { color: var(--mut); font-size: var(--fs-xs); }
+.mi-id { display: block; color: var(--mut); font-size: var(--fs-2xs); font-family: var(--font-mono); }
+@media (max-width: 560px) { .mi-row { flex-direction: column; } }
+.mi-row .btn, .mi-list .btn, .mi-list .st { white-space: nowrap; flex: none; }

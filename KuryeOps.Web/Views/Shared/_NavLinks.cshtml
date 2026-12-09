@@ -21,6 +21,10 @@
     <a asp-controller="Orders" asp-action="Index" aria-current="@Current("Orders")">Siparişler</a>
     <a asp-controller="Notifications" asp-action="Index" aria-current="@Current("Notifications")">Bildirimler</a>
 }
+@if (User.IsInRole(Roles.MerchantStaff))
+{
+    <a href="/Entegrasyonum" aria-current="@Current("MyIntegration")">Entegrasyonum</a>
+}
 @if (isOps)
 {
     <a href="/Raporlar" aria-current="@Current("Reports")">Raporlar</a>
