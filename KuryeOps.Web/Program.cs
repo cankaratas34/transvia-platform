@@ -96,6 +96,8 @@ builder.Services.AddScoped<ITrafficService, TrafficService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 // Sipariş durum makinesi ve yan etkileri (bildirim ve webhook kuyruğu)
 builder.Services.AddScoped<IOrderStateMachine, OrderStateMachine>();
+builder.Services.AddScoped<ICourierAssignmentService, CourierAssignmentService>();
+builder.Services.AddHostedService<UnassignedRetryService>();
 builder.Services.AddScoped<INotificationService, NullNotificationService>();
 builder.Services.AddScoped<IWebhookDispatcher, NullWebhookDispatcher>();
 
