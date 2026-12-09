@@ -1,9 +1,13 @@
 @model OrderDetailsViewModel
+@inject KuryeOps.Web.Services.Ai.IOperationsAssistant Assistant
 @{
     var d = Model.Detail;
     var o = d.Order;
     ViewData["Title"] = o.OrderNo;
     var problem = new[] { DeliveryStatuses.Cancelled, DeliveryStatuses.Failed };
+    var assistantCtx = KuryeOps.Web.Controllers.AssistantController.ContextFor(User);
+    var assistantOn = assistantCtx is not null && await Assistant.IsAvailableAsync(assistantCtx);
+    var open = !new[] { DeliveryStatuses.Delivered, DeliveryStatuses.Cancelled, DeliveryStatuses.Failed, DeliveryStatuses.Returned }.Contains(o.Status);
 }
 @section Head {
     <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
@@ -19,6 +23,14 @@
             <span class="st @o.Status">@o.StatusLabel</span>
             @if (o.WaitingAssignment) { <span class="st waiting">Atama bekliyor</span> }
             @if (o.Late) { <span class="st late">Gecikti</span> }
+            @if (open && assistantOn)
+            {
+                <button type="button" class="btn btn-ghost btn-sm ms-2" data-assistant-risk="@o.OrderNo">Neden riskli?</button>
+            }
+            else if (open)
+            {
+                <span class="as-risk-note ms-2" title="Yapay zeka asistanı ek pakettir (+$79/ay)">Risk açıklaması: ek paket</span>
+            }
             @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Dispatcher))
             {
                 <a class="btn btn-ghost btn-sm ms-2" asp-controller="Admin" asp-action="Create" asp-route-key="olaylar" asp-route-orderId="@o.OrderId">Olay bildir</a>

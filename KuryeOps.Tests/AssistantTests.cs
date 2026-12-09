@@ -249,3 +249,17 @@ public class AssistantTests
         Assert.Equal("platform", db.AuditLogs.Single(a => a.EntityName == OperationsAssistant.AuditEntity).EntityId);
     }
 }
+
+public class AssistantControllerTests
+{
+    [Fact]
+    public void Assistant_Endpoints_Exclude_Courier_And_Customer()
+    {
+        var attr = (Microsoft.AspNetCore.Authorization.AuthorizeAttribute)Attribute.GetCustomAttribute(
+            typeof(KuryeOps.Web.Controllers.AssistantController), typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute))!;
+        var roles = attr.Roles!.Split(',');
+        Assert.DoesNotContain(Roles.Courier, roles);
+        Assert.DoesNotContain(Roles.Customer, roles);
+        Assert.Contains(Roles.MerchantStaff, roles);
+    }
+}

@@ -1,0 +1,37 @@
+@using KuryeOps.Web.Services.Ai
+@using KuryeOps.Web.Services.Billing
+@inject IOperationsAssistant Assistant
+@{
+    var ctx = KuryeOps.Web.Controllers.AssistantController.ContextFor(User);
+    if (ctx is null) { return; }
+    var on = await Assistant.IsAvailableAsync(ctx);
+}
+<button type="button" class="as-fab glass" aria-expanded="false" aria-controls="as-drawer">
+    <i aria-hidden="true"></i> Asistan
+</button>
+<aside id="as-drawer" class="as-drawer glass" aria-labelledby="as-h" hidden data-on="@(on ? "1" : "0")">
+    <header>
+        <h2 id="as-h">Operasyon asistanı</h2>
+        <button type="button" class="as-close" aria-label="Asistanı kapat">×</button>
+    </header>
+    @if (on)
+    {
+        <div class="as-log" aria-live="polite">
+            <p class="as-hint">Sipariş, kurye yükü ve trafik verisini okur; hiçbir şeyi değiştirmez. Örnek: "Şu an hangi siparişler riskli?", "Kuryelerin yükü nasıl?"</p>
+        </div>
+        <form class="as-form" method="post" action="/asistan/sor">
+            @Html.AntiForgeryToken()
+            <label class="visually-hidden" for="as-q">Sorunuz</label>
+            <textarea id="as-q" name="Question" rows="2" maxlength="@OperationsAssistant.MaxQuestionLength" placeholder="Sorunuzu yazın" required></textarea>
+            <button type="submit" class="btn btn-accent">Sor</button>
+        </form>
+    }
+    else
+    {
+        <div class="as-upsell">
+            <b>Yapay zeka asistanı ek pakettir (+$@AddOnCatalog.AiAssistantMonthlyUsd.ToString("0")/ay).</b>
+            <p>Geciken siparişleri açıklar, daha az yüklü kurye önerir. Mağazanız için açtırmak üzere KuryeOps hesap yöneticinize yazın.</p>
+        </div>
+    }
+</aside>
+<script src="~/js/assistant.js" asp-append-version="true"></script>
