@@ -1,0 +1,19 @@
+@using System.Text.Json
+@using Microsoft.Extensions.Options
+@inject IOptions<MapTileOptions> TileOptions
+@{
+    var t = TileOptions.Value;
+    var json = JsonSerializer.Serialize(new
+    {
+        url = t.Url,
+        attribution = t.Attribution,
+        subdomains = t.Subdomains,
+        maxZoom = t.MaxZoom,
+        maxNativeZoom = t.MaxNativeZoom,
+        filter = t.Filter,
+        labelsUrl = t.LabelsUrl
+    });
+}
+@* Karo kaynağı yapılandırmadan gelir (appsettings "Map:Tiles"); map-tiles.js okur. *@
+<script type="application/json" id="ko-tiles">@Html.Raw(json)</script>
+<script src="~/js/map-tiles.js" asp-append-version="true"></script>

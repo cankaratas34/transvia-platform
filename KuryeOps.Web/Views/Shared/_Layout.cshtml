@@ -1,0 +1,80 @@
+@{
+    var profile = Sector.Current;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var displayName = User.FindFirst(AppClaimsPrincipalFactory.FullNameClaim)?.Value ?? User.Identity?.Name;
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var isOps = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Dispatcher);
+    var isCourier = User.IsInRole(Roles.Courier) || User.IsInRole(Roles.Admin);
+    var isCustomer = User.IsInRole(Roles.Customer) || User.IsInRole(Roles.Admin);
+    string? Current(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+}
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="dark" data-sector="@profile.Code" data-map-layer="@profile.MapLayer" style="--a:@profile.AccentColor">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>@ViewData["Title"] · KuryeOps</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    @await RenderSectionAsync("Head", required: false)
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <noscript><style>#veil{display:none}</style></noscript>
+</head>
+<body>
+    <a class="visually-hidden-focusable" href="#main">İçeriğe geç</a>
+
+    <header class="topbar">
+        <a class="brand" href="~/" aria-label="KuryeOps ana sayfa"><i aria-hidden="true"></i>KuryeOps</a>
+
+        @if (signedIn)
+        {
+            <nav class="tabs glass" aria-label="Bölümler">
+                @if (isOps)
+                {
+                    <a asp-controller="Dashboard" asp-action="Index" aria-current="@Current("Dashboard")">Canlı harita</a>
+                }
+                @if (isCourier)
+                {
+                    <a asp-controller="Courier" asp-action="Index" aria-current="@Current("Courier")">@Terms.Unit ekranı</a>
+                }
+                @if (isCustomer)
+                {
+                    <a asp-controller="Portal" asp-action="Index" aria-current="@Current("Portal")">Müşteri portalı</a>
+                }
+            </nav>
+
+            <form class="seg glass" method="post" asp-controller="Sector" asp-action="Select" role="group" aria-label="Sektör profili">
+                <input type="hidden" name="ReturnUrl" value="@returnUrl" />
+                @foreach (var p in Sector.Available)
+                {
+                    var on = p.Code == profile.Code;
+                    <button type="submit" name="Code" value="@p.Code" aria-pressed="@(on ? "true" : "false")"
+                            data-veil="@(p.Name) profili yükleniyor">@p.Name</button>
+                }
+            </form>
+
+            <form class="who glass" method="post" asp-controller="Account" asp-action="Logout">
+                <span title="@displayName">@displayName</span>
+                <button type="submit" data-veil="Çıkış yapılıyor">Çıkış</button>
+            </form>
+        }
+    </header>
+
+    <main id="main" tabindex="-1">
+        @RenderBody()
+    </main>
+
+    <div id="veil" class="on" role="status" aria-live="polite" aria-hidden="false">
+        <div class="box"><div class="rd"><i></i></div><p id="veil-text">Yükleniyor</p></div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,73 @@
+/* Operasyon paneli: harita üstünde yüzen cam paneller. */
+.stage .panel-left { position: absolute; z-index: 500; left: 24px; top: var(--top); width: 316px; padding: 20px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100% - var(--top) - 196px); overflow: auto; scrollbar-width: thin; }
+.stage .panel-right { position: absolute; z-index: 500; right: 24px; top: var(--top); width: 340px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100% - var(--top) - 196px); overflow: auto; scrollbar-width: thin; }
+.stage .panel-bottom { position: absolute; z-index: 500; left: 24px; right: 24px; bottom: 26px; padding: 16px 22px 12px; }
+
+.kpis { display: flex; gap: 8px; flex-wrap: wrap; }
+.kpis .chip { margin-top: 0; }
+
+.units { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.unit { display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; border: 1px solid transparent; background: rgba(255, 255, 255, .04); border-radius: 18px; padding: 12px 14px; cursor: pointer; transition: background .25s, border-color .25s; }
+.unit:hover { background: rgba(255, 255, 255, .08); }
+.unit[aria-pressed=true] { border-color: var(--a); background: var(--soft); }
+.unit .av { width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, .1); display: grid; place-items: center; font-size: 13px; font-weight: 500; flex: none; }
+.unit .who-l { min-width: 0; }
+.unit b { display: block; font-weight: 400; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unit small { color: var(--mut); font-size: 12.5px; }
+.unit .eta { margin-left: auto; text-align: right; font-size: 17px; font-weight: 300; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.unit .eta small { display: block; }
+.unit .eta.Risk, .unit .eta.Risk small { color: var(--warn); }
+.unit .eta.Late, .unit .eta.Late small { color: var(--bad); }
+.empty { color: var(--mut); font-size: 14px; padding: 8px 2px; }
+
+.loads h3 { margin: 4px 0 10px; font-size: 13px; font-weight: 400; color: var(--mut); text-transform: none; }
+.load { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 13px; padding: 7px 0; border-top: 1px solid var(--line); }
+.load .st { color: var(--mut); font-size: 12px; }
+.load .bar { grid-column: 1 / -1; margin-top: 2px; height: 4px; }
+
+.events { margin: 10px 0 0; padding: 0; list-style: none; }
+.events li { display: grid; grid-template-columns: 48px 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.events time { color: var(--mut); font-variant-numeric: tabular-nums; }
+.events small { display: block; color: var(--mut); }
+
+/* alt zaman çizelgesi */
+.bt { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.bt h2 { margin: 0; font-size: 15px; font-weight: 400; color: var(--mut); }
+.clock { font-size: 28px; font-weight: 200; min-width: 76px; font-variant-numeric: tabular-nums; }
+.bt input[type=range] { flex: 1 1 220px; accent-color: var(--a); min-width: 160px; }
+.bt .live { border: 1px solid var(--line); background: transparent; color: var(--mut); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; }
+.bt .live[aria-pressed=true] { border-color: var(--a); color: var(--ink); }
+.lg { display: flex; gap: 14px; font-size: 12.5px; color: var(--mut); }
+.lg i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.tl { position: relative; height: 40px; margin-top: 10px; border-top: 1px solid var(--line); }
+.tl .tk { position: absolute; top: 0; width: 1px; height: 8px; background: var(--line); }
+.tl .tk b { position: absolute; top: 10px; left: -8px; font-weight: 300; font-size: 11px; color: var(--mut); }
+.tl .ev { position: absolute; top: 18px; transform: translateX(-50%); white-space: nowrap; padding: 3px 10px; border-radius: 999px; font-size: 12px; background: rgba(255, 255, 255, .1); border: 0; color: var(--ink); cursor: pointer; }
+.tl .ev.bad { background: var(--bad); color: #fff; }
+.tl .now { position: absolute; top: -6px; bottom: 0; width: 0; border-left: 1px dashed #fff; transition: left .15s; pointer-events: none; }
+.src { position: absolute; z-index: 499; left: 24px; bottom: 6px; font-size: 11px; color: var(--mut); opacity: .8; }
+.map-error { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; color: var(--mut); font-size: 15px; }
+
+/* harita işaretleri */
+.mk-courier { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 500 12px Outfit, system-ui, sans-serif; color: var(--ink); background: rgba(20, 22, 26, .85); border: 2px solid rgba(255, 255, 255, .35); box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+.mk-courier.busy { border-color: var(--a); }
+.mk-courier.idle { opacity: .6; }
+.mk-courier.sel { background: var(--a); color: var(--on-a); border-color: #fff; position: relative; }
+.mk-courier.sel::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--a); animation: mk-pulse 2s ease-out infinite; }
+.mk-dest { width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--ink); background: var(--bg); box-shadow: 0 0 0 4px rgba(0, 0, 0, .35); }
+.mk-dest.sel { border-color: var(--a); }
+.mk-hub { width: 18px; height: 18px; border-radius: 5px; background: rgba(255, 255, 255, .85); border: 3px solid var(--bg); }
+@keyframes mk-pulse { 0% { transform: scale(.7); opacity: .8; } 100% { transform: scale(1.5); opacity: 0; } }
+
+.leaflet-top.leaflet-left { top: var(--top); left: 352px; }
+.leaflet-bottom.leaflet-right { bottom: 0; }
+
+@media (max-width: 1100px) {
+  .stage { height: auto; min-height: 100vh; overflow: visible; }
+  .stage > .map { position: fixed; }
+  .stage .panel-left, .stage .panel-right, .stage .panel-bottom { position: relative; inset: auto; width: auto; max-height: none; margin: 12px 16px 0; }
+  .stage .panel-left { margin-top: 150px; }
+  .stage .panel-bottom { margin-bottom: 40px; }
+  .leaflet-top.leaflet-left { left: 0; top: 130px; }
+  .src { position: fixed; }
+}

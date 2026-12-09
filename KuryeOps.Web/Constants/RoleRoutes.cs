@@ -1,0 +1,19 @@
+namespace KuryeOps.Web.Constants;
+
+/// <summary>Girişten sonra her rolün açılış sayfası.</summary>
+public static class RoleRoutes
+{
+    public const string Dashboard = "/Dashboard";
+    public const string Courier = "/Courier";
+    public const string Portal = "/Portal";
+
+    /// <summary>Birden fazla rolü olan kullanıcıda en yetkili rolün sayfası seçilir.</summary>
+    public static string HomeFor(IEnumerable<string> roles)
+    {
+        var set = roles.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (set.Contains(Roles.Admin) || set.Contains(Roles.Dispatcher)) return Dashboard;
+        if (set.Contains(Roles.Courier)) return Courier;
+        if (set.Contains(Roles.Customer)) return Portal;
+        return "/Account/AccessDenied";
+    }
+}

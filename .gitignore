@@ -1,0 +1,19 @@
+# Derleme çıktıları
+bin/
+obj/
+TestResults/
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Yerel ayarlar ve sırlar
+appsettings.*.local.json
+*.local.json
+.env
+.claude/settings.local.json
+
+# Plan yürütme çalışma alanı
+.superpowers/

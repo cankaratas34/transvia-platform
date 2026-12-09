@@ -1,0 +1,88 @@
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Canlı harita";
+    var profile = Sector.Current;
+    // İstemci betiğinin ihtiyaç duyduğu terimler ve uç adresleri; metin view'da sabit yazılmaz.
+    var config = new
+    {
+        unit = Terms.Unit,
+        units = Terms.Units,
+        item = Terms.Item,
+        items = Terms.Items,
+        unitLower = Terms.Lower(Terms.Unit),
+        itemLower = Terms.Lower(Terms.Item),
+        mapLayer = profile.MapLayer,
+        endpoints = new
+        {
+            overview = Url.Content("~/api/dashboard/overview"),
+            delivery = Url.Content("~/api/dashboard/deliveries/"),
+            timeline = Url.Content("~/api/dashboard/timeline")
+        }
+    };
+}
+@section Head {
+    <partial name="_LeafletHead" />
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+}
+
+<div class="stage" id="stage">
+    <div class="map" id="map" role="region" aria-label="Operasyon haritası"></div>
+
+    <aside class="panel-left glass" aria-label="Aktif @Terms.Lower(Terms.Items)">
+        <div>
+            <h2>Aktif @Terms.Lower(Terms.Item)</h2>
+            <div class="count" id="cnt" aria-live="polite">–</div>
+        </div>
+        <div class="kpis" id="kpis"></div>
+        <ul class="units" id="units" aria-label="@Terms.Items"></ul>
+        <section class="loads" aria-labelledby="loads-h">
+            <h3 id="loads-h">@Terms.Unit yükü</h3>
+            <div id="loads"></div>
+        </section>
+    </aside>
+
+    <aside class="panel-right" aria-label="Seçili @Terms.Lower(Terms.Item)">
+        <section class="card glass">
+            <h2>Zamanında teslim · son 7 gün</h2>
+            <div class="big" id="metric">–</div>
+            <div class="bar"><i id="mbar" style="background:var(--a);width:0"></i></div>
+            <div class="leg"><span id="msample"></span></div>
+        </section>
+        <section class="card glass">
+            <h2>Tahmini varış <span id="eta-for"></span></h2>
+            <div class="big" id="eta">–</div>
+            <div class="bar"><i id="bbase" style="background:var(--a);width:0"></i><i id="bdelay" style="background:var(--bad);width:0"></i></div>
+            <div class="leg"><span id="lbase"></span><span id="ldelay"></span></div>
+            <div id="sla" aria-live="polite"></div>
+        </section>
+        <section class="card glass">
+            <h2>@Terms.Item ayrıntısı</h2>
+            <div id="detail" style="margin-top:6px"><p class="empty">Listeden bir @Terms.Lower(Terms.Item) seçin.</p></div>
+            <ul class="events" id="events" aria-label="Durum geçmişi"></ul>
+        </section>
+    </aside>
+
+    <section class="panel-bottom glass" aria-label="Saat ve trafik">
+        <div class="bt">
+            <h2><label for="hour">Saat · trafik</label></h2>
+            <div class="clock" id="clock" aria-hidden="true">--:--</div>
+            <input type="range" id="hour" min="0" max="23.5" step="0.5" value="12" aria-describedby="hour-help" />
+            <button type="button" class="live" id="live" aria-pressed="true">Şimdi</button>
+            <div class="lg" aria-hidden="true">
+                <span><i style="background:var(--ok)"></i>Akıcı</span>
+                <span><i style="background:var(--warn)"></i>Yoğun</span>
+                <span><i style="background:var(--bad)"></i>Tıkalı</span>
+            </div>
+        </div>
+        <p id="hour-help" class="visually-hidden">Kaydırıcı, tahmini varış ve yol renklerini seçilen saatin trafiğine göre yeniden hesaplar.</p>
+        <div class="tl" id="tl" aria-label="Bugünün olayları"></div>
+    </section>
+    <div class="src" id="src">Trafik: saatlik simülasyon · Rota: OSRM</div>
+</div>
+
+@section Scripts {
+    <script type="application/json" id="ko-config">@Html.Raw(JsonSerializer.Serialize(config))</script>
+    <partial name="_LeafletScript" />
+    <partial name="_MapTiles" />
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

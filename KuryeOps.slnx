@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="KuryeOps.Tests/KuryeOps.Tests.csproj" />
+  <Project Path="KuryeOps.Web/KuryeOps.Web.csproj" />
+</Solution>

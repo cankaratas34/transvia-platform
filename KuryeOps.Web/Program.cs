@@ -1,0 +1,126 @@
+using KuryeOps.Web.Constants;
+using KuryeOps.Web.Data;
+using KuryeOps.Web.Models;
+using KuryeOps.Web.Models.Identity;
+using KuryeOps.Web.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.WebEncoders;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("KuryeOpsDb")
+    ?? throw new InvalidOperationException("'KuryeOpsDb' bağlantı dizesi bulunamadı.");
+
+// Alan şeması (Database-First, scaffold edilmiş)
+builder.Services.AddDbContext<KuryeOpsDbContext>(options =>
+    options.UseSqlServer(connectionString));
+
+// Identity (Code-First, migration ile; aynı veritabanı, "auth" şeması)
+builder.Services.AddDbContext<ApplicationIdentityDbContext>(options =>
+    options.UseSqlServer(connectionString, sql =>
+    {
+        sql.MigrationsHistoryTable("__EFMigrationsHistory", ApplicationIdentityDbContext.Schema);
+        sql.MigrationsAssembly(typeof(ApplicationIdentityDbContext).Assembly.FullName);
+    }));
+
+builder.Services
+    .AddIdentity<ApplicationUser, IdentityRole>(options =>
+    {
+        options.Password.RequireDigit = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Password.RequiredLength = 8;
+
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+        options.Lockout.AllowedForNewUsers = true;
+
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<ApplicationIdentityDbContext>()
+    .AddErrorDescriber<TurkishIdentityErrorDescriber>()
+    .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>()
+    .AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = CookieNames.Auth;
+    options.Cookie.HttpOnly = true;
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    options.SlidingExpiration = true;
+    options.LoginPath = "/Account/Login";
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+});
+
+builder.Services.AddControllersWithViews(options =>
+{
+    // Model bağlama sırasında oluşan (DataAnnotations dışı) hataların Türkçe karşılıkları.
+    var m = options.ModelBindingMessageProvider;
+    m.SetValueIsInvalidAccessor(v => $"'{v}' değeri geçersiz.");
+    m.SetValueMustBeANumberAccessor(f => $"{f} alanı sayı olmalı.");
+    m.SetValueMustNotBeNullAccessor(f => $"{f} alanı boş bırakılamaz.");
+    m.SetMissingBindRequiredValueAccessor(f => $"{f} alanı için değer girilmedi.");
+    m.SetMissingKeyOrValueAccessor(() => "Değer girilmedi.");
+    m.SetMissingRequestBodyRequiredValueAccessor(() => "İstek gövdesi boş olamaz.");
+    m.SetNonPropertyAttemptedValueIsInvalidAccessor(v => $"'{v}' değeri geçersiz.");
+    m.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Girilen değer geçersiz.");
+    m.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alan sayı olmalı.");
+    m.SetUnknownValueIsInvalidAccessor(f => $"{f} alanına girilen değer geçersiz.");
+    m.SetAttemptedValueIsInvalidAccessor((v, f) => $"'{v}' değeri {f} alanı için geçersiz.");
+});
+
+// Razor çıktısında Türkçe karakterler "&#x15F;" yerine olduğu gibi yazılsın (HTML kodlaması yine yapılır).
+builder.Services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
+
+builder.Services.Configure<MapTileOptions>(builder.Configuration.GetSection(MapTileOptions.Section));
+
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
+
+// Sektör profili ve terimler (istek başına)
+builder.Services.AddScoped<ISectorProfileService, SectorProfileService>();
+builder.Services.AddScoped<SectorContext>();
+builder.Services.AddScoped<ISectorContext>(sp => sp.GetRequiredService<SectorContext>());
+builder.Services.AddScoped<ITermService, TermService>();
+
+// Operasyon paneli: trafik simülasyonu, OSRM rotası, panel verisi
+builder.Services.AddScoped<ITrafficService, TrafficService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddHttpClient<IRouteService, OsrmRouteService>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Routing:OsrmBaseUrl"] ?? "https://router.project-osrm.org/");
+    client.Timeout = TimeSpan.FromSeconds(4);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("KuryeOps/1.0");
+});
+
+var app = builder.Build();
+
+await IdentitySeeder.SeedAsync(app.Services);
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseRouting();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.UseMiddleware<SectorProfileMiddleware>();
+
+app.MapStaticAssets();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
+app.Run();

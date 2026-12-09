@@ -1,0 +1,23 @@
+@{
+    ViewData["Title"] = "Erişim yok";
+}
+<div class="auth">
+    <section class="auth-card glass" aria-labelledby="denied-title">
+        <p class="eyebrow">403</p>
+        <h1 id="denied-title">Bu sayfaya erişiminiz yok</h1>
+        <p class="lead">Hesabınızın rolü bu ekranı açmaya yetmiyor. Kendi ekranınıza dönebilir ya da başka bir hesapla giriş yapabilirsiniz.</p>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="btn btn-accent" href="~/">Ekranıma dön</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <form method="post" asp-action="Logout" class="m-0">
+                    <button type="submit" class="btn btn-ghost">Başka hesapla gir</button>
+                </form>
+            }
+            else
+            {
+                <a class="btn btn-ghost" asp-action="Login">Giriş yap</a>
+            }
+        </div>
+    </section>
+</div>

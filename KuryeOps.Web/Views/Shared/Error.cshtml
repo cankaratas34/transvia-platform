@@ -1,0 +1,16 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Hata";
+}
+<div class="auth">
+    <section class="auth-card glass" aria-labelledby="error-title">
+        <p class="eyebrow">Hata</p>
+        <h1 id="error-title">Bir şeyler ters gitti</h1>
+        <p class="lead">İsteğiniz işlenirken beklenmeyen bir hata oluştu. Sayfayı yenileyip tekrar deneyin.</p>
+        @if (Model.ShowRequestId)
+        {
+            <p class="muted small">İstek kimliği: <code>@Model.RequestId</code></p>
+        }
+        <a class="btn btn-accent" href="~/">Ana sayfaya dön</a>
+    </section>
+</div>
