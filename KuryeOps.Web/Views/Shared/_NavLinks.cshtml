@@ -22,6 +22,10 @@
     <a asp-controller="Orders" asp-action="Index" aria-current="@Current("Orders")">Siparişler</a>
     <a asp-controller="Notifications" asp-action="Index" aria-current="@Current("Notifications")">Bildirimler</a>
 }
+@if (isOps)
+{
+    <a href="/Raporlar" aria-current="@Current("Reports")">Raporlar</a>
+}
 @if (isAdmin)
 {
     <a asp-controller="ApiKeys" asp-action="Index" aria-current="@Current("ApiKeys")">Entegrasyon</a>

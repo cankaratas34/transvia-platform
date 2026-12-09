@@ -143,6 +143,7 @@ builder.Services.AddSingleton<ICourierPresence, CourierPresence>();
 builder.Services.AddScoped<ICourierWorkService, CourierWorkService>();
 builder.Services.AddScoped<IRoutePlanner, RoutePlanner>();
 builder.Services.AddScoped<IRatingService, RatingService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IReportService, KuryeOps.Web.Services.Reports.ReportService>();
 builder.Services.AddScoped<OrderPanelService>();
 builder.Services.AddScoped<IntegrationService>();
 builder.Services.AddScoped<DemoStoreProvisioner>();

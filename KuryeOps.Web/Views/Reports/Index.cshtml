@@ -1,0 +1,107 @@
+@model KuryeOps.Web.Services.Reports.ReportBundle
+@using System.Text.Json
+@using KuryeOps.Web.Services.Reports
+@{
+    ViewData["Title"] = "Raporlar";
+    var r = Model;
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var tables = ReportCsv.Tables(r).ToDictionary(t => t.Key);
+    var q = $"from={r.Range.From:yyyy-MM-dd}&to={r.Range.To:yyyy-MM-dd}";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    string Pct(double? v) => v is { } x ? x.ToString("0.#", tr) + " %" : "—";
+    string Cell(object? v) => v switch
+    {
+        null => "—",
+        DateOnly d => d.ToString("dd.MM ddd", tr),
+        decimal m => m.ToString("N2", tr),
+        double d => d.ToString("0.#", tr),
+        _ => v.ToString() ?? ""
+    };
+    var charts = new
+    {
+        daily = r.Daily.Select(d => new { label = d.Date.ToString("dd.MM", tr), value = d.Delivered, tip = $"{d.Date.ToString("dd MMMM ddd", tr)}: {d.Created} oluşturuldu, {d.Delivered} teslim, {d.Failed} sorunlu" }),
+        sla = r.Daily.Select(d => new { label = d.Date.ToString("dd.MM", tr), value = d.OnTimePercent, tip = $"{d.Date.ToString("dd MMMM", tr)}: {(d.OnTimePercent is { } p ? p.ToString("0.#", tr) + " % zamanında" : "teslim yok")}" }),
+        couriers = r.Couriers.Select(c => new { label = c.Name, value = c.Delivered, display = c.Delivered.ToString(), tip = $"{c.Name}: {c.Delivered} teslim, ort. {Cell(c.AvgMinutes)} dk, zamanında {Pct(c.OnTimePercent)}" }),
+        zones = r.Zones.Select(z => new { label = z.Label, value = z.Count, display = z.Count.ToString(), tip = $"{z.Label}: {z.Count} sipariş" }),
+        reasons = r.Reasons.Select(z => new { label = z.Label, value = z.Count, display = z.Count.ToString(), tip = $"{z.Label}: {z.Count}" }),
+        merchants = r.Merchants.Select(m => new { label = m.Name, value = m.Orders, display = m.Orders.ToString(), tip = $"{m.Name}: {m.Orders} sipariş, {m.Revenue.ToString("N2", tr)} ₺" }),
+        heat = new { rows = new[] { "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz" }, values = r.Heatmap },
+        levels = r.ServiceLevels.Select(z => new { label = z.Label, value = z.Count, display = z.Count.ToString(), tip = $"{z.Label}: {z.Count} sipariş" })
+    };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <h1>Raporlar</h1>
+            <p>@r.Range.From.ToString("d MMMM", tr) – @r.Range.To.ToString("d MMMM yyyy", tr) · @r.Range.Days gün · aralıkta oluşturulan siparişler</p>
+        </div>
+    </div>
+
+    <form method="get" class="rp-filter glass" aria-label="Tarih aralığı">
+        <label for="rp-from">Başlangıç</label>
+        <input id="rp-from" type="date" name="from" value="@r.Range.From.ToString("yyyy-MM-dd")" class="form-control" />
+        <label for="rp-to">Bitiş</label>
+        <input id="rp-to" type="date" name="to" value="@r.Range.To.ToString("yyyy-MM-dd")" class="form-control" />
+        <button type="submit" class="btn btn-ghost">Uygula</button>
+        <span class="rp-quick">
+            <a href="?from=@today.AddDays(-6).ToString("yyyy-MM-dd")&to=@today.ToString("yyyy-MM-dd")">Son 7 gün</a>
+            <a href="?from=@today.AddDays(-29).ToString("yyyy-MM-dd")&to=@today.ToString("yyyy-MM-dd")">Son 30 gün</a>
+        </span>
+        <small>En fazla @ReportRange.MaxDays gün.</small>
+    </form>
+
+    <div class="rp-stats">
+        <div class="glass rp-stat"><span>Sipariş</span><b>@r.Summary.Orders</b></div>
+        <div class="glass rp-stat"><span>Teslim edilen</span><b>@r.Summary.Delivered</b></div>
+        <div class="glass rp-stat"><span>SLA uyumu</span><b>@Pct(r.Summary.OnTimePercent)</b><small>söz verilen zamanda teslim</small></div>
+        <div class="glass rp-stat"><span>Ort. teslim süresi</span><b>@(r.Summary.AvgDeliveryMinutes is { } a ? a.ToString("0", tr) + " dk" : "—")</b><small>siparişten teslime</small></div>
+        <div class="glass rp-stat"><span>Sorunlu</span><b>@r.Summary.Problem</b><small>edilemedi, iptal, iade</small></div>
+    </div>
+
+    <div class="rp-grid">
+        @{
+            var cards = new (string Key, string Chart, string Kind, string Note)[]
+            {
+                ("gunluk", "daily", "vbar", "Gün bazında teslim edilen sipariş (o gün oluşturulanlardan)."),
+                ("gunluk", "sla", "line", "Gün bazında SLA uyum yüzdesi."),
+                ("kuryeler", "couriers", "hbar", "Teslim sayısına göre; ortalama süre ve zamanında oranı tabloda."),
+                ("bolgeler", "zones", "hbar", "Teslimat adresinin bölgesine göre sipariş."),
+                ("nedenler", "reasons", "hbar", "Teslim edilememe nedenleri ve açılan olaylar."),
+                ("magazalar", "merchants", "hbar", "Mağaza başına sipariş; ciro tabloda."),
+                ("saatlik", "heat", "heat", "Haftanın günü × saat, oluşturulan sipariş (koyu = yoğun)."),
+                ("hizmet", "levels", "hbar", "SLA politikasına göre sipariş dağılımı.")
+            };
+        }
+        @foreach (var c in cards)
+        {
+            var t = tables[c.Key];
+            var title = c.Chart == "sla" ? "SLA uyum yüzdesi" : t.Title;
+            <section class="glass card rp-card @(c.Kind == "heat" ? "wide" : "")" aria-labelledby="h-@c.Chart">
+                <div class="rp-head">
+                    <h2 id="h-@c.Chart">@title</h2>
+                    <a class="rp-csv" href="/Raporlar/csv/@c.Key?@q" download>CSV indir</a>
+                </div>
+                <p class="rp-note">@c.Note</p>
+                <div class="rp-chart" data-chart="@c.Kind" data-source="@c.Chart" role="img" aria-label="@title grafiği; ayrıntı aşağıdaki tabloda"></div>
+                <details class="rp-table">
+                    <summary>Tablo görünümü</summary>
+                    <div class="tbl-wrap"><table class="tbl">
+                        <thead><tr>@foreach (var col in t.Columns) { <th scope="col">@col</th> }</tr></thead>
+                        <tbody>
+                            @if (t.Rows.Count == 0) { <tr class="empty-row"><td colspan="@t.Columns.Count">Bu aralıkta veri yok.</td></tr> }
+                            @foreach (var row in t.Rows) { <tr>@foreach (var v in row) { <td>@Cell(v)</td> }</tr> }
+                        </tbody>
+                    </table></div>
+                </details>
+            </section>
+        }
+    </div>
+</div></div>
+<script type="application/json" id="rp-data">@Html.Raw(JsonSerializer.Serialize(charts, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+@section Scripts {
+    <script src="~/js/charts.js" asp-append-version="true"></script>
+}

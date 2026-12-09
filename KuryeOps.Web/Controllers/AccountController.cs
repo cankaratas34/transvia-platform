@@ -76,8 +76,13 @@ public class AccountController(
         return RedirectToAction(nameof(Login));
     }
 
+    /// <summary>Yetkisiz rolün yönlendirildiği sayfa; durum kodu 403 (tarayıcı Türkçe sayfayı görür, istemciler reddi anlar).</summary>
     [HttpGet, AllowAnonymous]
-    public IActionResult AccessDenied() => View();
+    public IActionResult AccessDenied()
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        return View();
+    }
 
     private IEnumerable<string> CurrentRoles() =>
         User.FindAll(ClaimTypes.Role).Select(c => c.Value);

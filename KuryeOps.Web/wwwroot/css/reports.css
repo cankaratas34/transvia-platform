@@ -1,0 +1,40 @@
+/* Raporlar: filtre satırı, özet kutuları, grafik kartları. */
+.rp-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 14px; }
+.rp-filter label { color: var(--mut); font-size: 13px; }
+.rp-filter input { width: auto; }
+.rp-filter small { color: var(--mut); font-size: 12px; }
+.rp-quick { display: inline-flex; gap: 12px; margin-left: 4px; }
+.rp-quick a { color: var(--ink); font-size: 13px; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+
+.rp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.rp-stat { padding: 16px 18px; display: grid; gap: 2px; }
+.rp-stat span { color: var(--mut); font-size: 13px; }
+.rp-stat b { font-size: 34px; font-weight: 200; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.rp-stat small { color: var(--mut); font-size: 12px; }
+
+.rp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rp-card.wide { grid-column: 1 / -1; }
+.rp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.rp-head h2 { color: var(--ink); font-size: 16px; font-weight: 500; }
+.rp-csv { color: var(--mut); font-size: 13px; white-space: nowrap; }
+.rp-csv:hover { color: var(--ink); }
+.rp-note { margin: 4px 0 10px; color: var(--mut); font-size: 13px; }
+.rp-empty { margin: 30px 0; color: var(--mut); text-align: center; font-size: 14px; }
+.rp-chart { color: var(--a); }
+.rp-chart svg { display: block; overflow: visible; }
+.rp-chart .grid { stroke: var(--line); stroke-width: 1; }
+.rp-chart .ax { fill: var(--mut); font-size: 11px; font-variant-numeric: tabular-nums; }
+.rp-chart .lbl { fill: var(--ink); font-size: 13px; }
+.rp-chart .val { fill: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; }
+.rp-chart .rp-bar, .rp-chart .cell, .rp-chart .dot { fill: currentColor; }
+.rp-chart .cell.zero { fill: rgba(255, 255, 255, .04); }
+.rp-chart .dot { stroke: #121317; stroke-width: 2; }
+.rp-chart .stroke { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rp-chart .hit { fill: transparent; }
+.rp-chart .hit:hover { fill: rgba(255, 255, 255, .04); }
+.rp-chart .rp-bar:hover, .rp-chart .cell:hover { filter: brightness(1.2); }
+.rp-table { margin-top: 10px; }
+.rp-table summary { cursor: pointer; color: var(--mut); font-size: 13px; }
+.rp-table .tbl-wrap { margin-top: 8px; max-height: 320px; overflow: auto; }
+@media (max-width: 900px) { .rp-grid { grid-template-columns: 1fr; } }
+@media (forced-colors: active) { .rp-chart .rp-bar, .rp-chart .cell, .rp-chart .dot { fill: CanvasText; } .rp-chart .stroke { stroke: CanvasText; } }
