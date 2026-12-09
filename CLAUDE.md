@@ -78,14 +78,24 @@ Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "
 - Tasarım değişkenleri `wwwroot/css/tokens.css` (sektör rengi `--accent`); sayfalarda sabit renk/yazı boyutu/yarıçap yok.
 - Belgeler: `docs/RAPOR_TASLAGI.md`, `docs/SUNUM_NOTLARI.md`.
 
+## Gece 2: kalite ve özellikler (10 Aralık 2026, plan: docs/2026-12-09-gece-2-kalite-ve-ozellikler.md, rapor: docs/GECE_RAPORU_2.md, dal `gece-2`)
+- QA: `scripts/smoke-crawl.ps1` her rolle tüm adresleri gezer → `docs/QA_RAPORU.md`. `/api` gövdesi 1 MB.
+- Güvenlik: `docs/GUVENLIK.md` rol × uç nokta matrisi (`<!-- yetki-matrisi -->`). `AuthorizationMatrixTests` matrisi koda karşı sınar; yeni eylem açık yetki ister. Güvenlik başlıkları + CSP, `PersonalDataMask`.
+- API belgesi `/docs/api` (OpenAPI + yerel Swagger UI, yalnızca `/api/v1`).
+- `/Entegrasyonum` (MerchantStaff): kendi anahtarı, webhook'u, gönderim geçmişi, yeniden gönder, test olayı (`MerchantPortalService`, `scripts_v4_webhooks.sql`).
+- SignalR (`Services/Realtime`): `/hubs/ops` (ops grubu, `merchant:{id}`), `/hubs/track?token=` (grup = token özeti). Mesaj yalnızca dürtü; sayfa veriyi yetkili uç noktadan çeker. Bağlantı yoksa 5 sn yoklama.
+- `/DemoKontrol` (Admin, yalnızca Development; Production'da `DevelopmentOnlyConvention` ile 404): trafik sıkışıklığı (`TrafficCongestions`, 1,8×, 10 dk), kurye arızası (`IncidentSimulator`: tek işlemde yeniden atama; aday yoksa Packed'e döner + BREAKDOWN olayı), hız 1/4/8, sıfırla.
+- Performans (`docs/PERFORMANS.md`): yavaş sorgu günlüğü (`Performance:SlowQueryMs`), Development'ta `X-Db-Queries`/`X-Db-Ms`, `scripts_v4_indexes.sql`, `scripts/load-test.ps1` + `load-test-cleanup.sql`, `/health`.
+- Docker/CI (`docs/DOCKER.md`): Dockerfile ×2, `docker-compose.yml` + `docker/db-init.sh`, `.env.example`, `.github/workflows/ci.yml`. Docker bu makinede yok; imajlar doğrulanmadı.
+
 ## Çalıştırma
-- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 276 test).
+- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 345 test).
 - Sırlar user-secrets'ta: KuryeOps.Web'de `SeedAdmin:Password`, `SeedDemo:Password`, isteğe bağlı `Ai:ApiKey` (magaza@, kargo@, kurye1@, kurye2@kuryeops.local); KuryeOps.DemoStore'da `KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`. Repoda parola/anahtar yok.
-- Veritabanı: LocalDB `KuryeOpsDb`; `scripts.sql` sonra `scripts_v2_api.sql`, `sqlcmd -I -f 65001` ile. Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
+- Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`; `sqlcmd -I -f 65001` ile. Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
 - Demo adımları: `docs/DEMO_AKISI.md` (iki pencereli senaryo); `scripts/run-demo.ps1`; tek sipariş: `scripts/demo-order.ps1 -ApiKey ko_live_...`.
 
 ## Sıradaki işler
-1. Can'ın elle kontrol listesi: `docs/GECE_RAPORU.md`. `Ai:ApiKey` eklenirse asistanı gerçek modelle dene.
+1. Can'ın elle kontrol listesi: `docs/GECE_RAPORU_2.md` sonu; `gece-2` dalını kontrol edip `main`'e `--ff-only` birleştirmek. `Ai:ApiKey` eklenirse asistanı gerçek modelle dene.
 2. Rapor ve sunum: `RAPOR_TASLAGI.md` içindeki [Can doldurur] yerleri, pazar kaynaklarının özeti.
-3. İsteğe bağlı: Docker (multi-stage + SQL Server 2022 compose), GitHub Actions CI, Azure.
+3. İsteğe bağlı: Docker'ı kurulu bir makinede `docker compose up --build` ile doğrulamak; CI'ı GitHub'da koşturmak; Azure.
 4. İleride: gerçek çok kiracılılık, `priority_assignment` bayrağını atamaya bağlamak, Carts/CartItems için karar, padding/margin değerlerini `--sp-*` ölçeğine taşımak.

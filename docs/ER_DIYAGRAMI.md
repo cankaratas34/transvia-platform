@@ -1,6 +1,6 @@
 # ER diyagramı
 
-EF Core modelinden otomatik üretildi (09.12.2026 23:24): `dotnet run --project KuryeOps.Web -- generate-er`. 51 alan tablosu, 68 yabancı anahtar. Identity tabloları (`auth` şeması) ayrı DbContext'te olduğundan dahil değildir; görünümler (view) gösterilmez.
+EF Core modelinden otomatik üretildi (10.12.2026 01:12): `dotnet run --project KuryeOps.Web -- generate-er`. 51 alan tablosu, 68 yabancı anahtar. Identity tabloları (`auth` şeması) ayrı DbContext'te olduğundan dahil değildir; görünümler (view) gösterilmez.
 
 Gösterim: `||--o{` bire-çok (zorunlu), `|o--o{` bire-çok (isteğe bağlı yabancı anahtar), `||--o|` bire-bir. Grup diyagramlarında başka gruptan gelen tablolar yalnızca adıyla görünür.
 
@@ -186,11 +186,11 @@ erDiagram
     OrderStatuses ||--o{ Orders : "OrderStatusId"
     Orders |o--o{ Invoices : "OrderId"
     Orders |o--o{ Notifications : "OrderId"
+    Orders |o--o{ WebhookDeliveries : "OrderId"
     Orders ||--o{ Deliveries : "OrderId"
     Orders ||--o{ Incidents : "OrderId"
     Orders ||--o{ OrderItems : "OrderId"
     Orders ||--o{ Payments : "OrderId"
-    Orders ||--o{ WebhookDeliveries : "OrderId"
     Orders ||--o| ReturnRequests : "OrderId"
     PackageTypes ||--o{ Orders : "PackageTypeId"
     Products |o--o{ OrderItems : "ProductId"
@@ -578,7 +578,7 @@ erDiagram
     }
     Merchants ||--o{ ApiKeys : "MerchantId"
     Merchants ||--o{ WebhookEndpoints : "MerchantId"
-    Orders ||--o{ WebhookDeliveries : "OrderId"
+    Orders |o--o{ WebhookDeliveries : "OrderId"
     WebhookEndpoints ||--o{ WebhookDeliveries : "WebhookEndpointId"
 ```
 
@@ -1075,11 +1075,11 @@ erDiagram
     OrderStatuses ||--o{ Orders : "OrderStatusId"
     Orders |o--o{ Invoices : "OrderId"
     Orders |o--o{ Notifications : "OrderId"
+    Orders |o--o{ WebhookDeliveries : "OrderId"
     Orders ||--o{ Deliveries : "OrderId"
     Orders ||--o{ Incidents : "OrderId"
     Orders ||--o{ OrderItems : "OrderId"
     Orders ||--o{ Payments : "OrderId"
-    Orders ||--o{ WebhookDeliveries : "OrderId"
     Orders ||--o| ReturnRequests : "OrderId"
     PackageTypes ||--o{ Orders : "PackageTypeId"
     PaymentMethods ||--o{ Payments : "PaymentMethodId"
