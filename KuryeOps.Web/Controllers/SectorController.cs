@@ -1,11 +1,14 @@
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Models.ViewModels;
 using KuryeOps.Web.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KuryeOps.Web.Controllers;
 
 /// <summary>Sektör profilini seçer ve çereze yazar. Sadece görünümü (renk, terimler, harita katmanı) değiştirir.</summary>
+/// Seçici yalnızca girişli düzende görünür; girişsiz istek giriş sayfasına yönlenir.
+[Authorize(Roles = Roles.Admin + "," + Roles.Dispatcher + "," + Roles.MerchantStaff + "," + Roles.Customer)]
 public class SectorController(ISectorProfileService profiles) : Controller
 {
     [HttpPost, ValidateAntiForgeryToken]

@@ -1,3 +1,4 @@
+using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Services.Admin;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace KuryeOps.Web.Controllers;
 
 /// <summary>Kurye belgesi indirme: yalnızca Admin/Dispatcher; dosya wwwroot dışında, ad rastgele, indirme her zaman ek (attachment).</summary>
-[Authorize]
+[Authorize(Roles = Roles.Operations)]
 public sealed class DocumentsController(KuryeOpsDbContext db, IDocumentStore store) : Controller
 {
     [HttpGet("Yonetim/kurye-belgeleri/{id:int}/dosya")]

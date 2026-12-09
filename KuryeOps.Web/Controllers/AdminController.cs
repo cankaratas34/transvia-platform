@@ -10,7 +10,8 @@ namespace KuryeOps.Web.Controllers;
 /// Tüm yönetim (CRUD) ekranları: /Yonetim/{kaynak}. Yetki kaynağın kendisinde (AdminOnly / AllowMerchantStaff);
 /// izinsiz rol 403, olmayan kaynak ya da kapsam dışı kayıt 404 alır. Formlar kaynağın ViewModel'ine bağlanır.
 /// </summary>
-[Authorize]
+// Kurye yönetim ekranı görmez; hangi ekranın açık olduğu ayrıca AdminRegistry.MenuFor ile eylem içinde denetlenir.
+[Authorize(Roles = Roles.Admin + "," + Roles.Dispatcher + "," + Roles.MerchantStaff)]
 [Route("Yonetim")]
 public sealed class AdminController(AdminRegistry registry) : Controller
 {
