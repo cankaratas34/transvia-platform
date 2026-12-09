@@ -41,7 +41,7 @@ public interface ITrafficService
     TrafficEstimate Estimate(double distanceKm, double speedKmh, decimal factor);
 }
 
-public sealed class TrafficService(KuryeOpsDbContext db, IMemoryCache cache) : ITrafficService
+public sealed class TrafficService(KuryeOpsDbContext db, IMemoryCache cache, Demo.TrafficCongestions? congestions = null) : ITrafficService
 {
     /// <summary>Katsayı tablosu 10 dk önbellekte; bölge katsayısı değişince yönetim ekranı bu anahtarı siler.</summary>
     public const string CacheKey = "traffic-snapshots";
@@ -52,14 +52,22 @@ public sealed class TrafficService(KuryeOpsDbContext db, IMemoryCache cache) : I
     public async Task<decimal> GetFactorAsync(int zoneId, double hour, CancellationToken ct = default)
     {
         var table = await LoadAsync(ct);
-        return table.TryGetValue(zoneId, out var zone) ? Interpolate(zone, hour) : 1m;
+        var factor = table.TryGetValue(zoneId, out var zone) ? Interpolate(zone, hour) : 1m;
+        return Congested(zoneId, hour, factor);
     }
 
     public async Task<IReadOnlyDictionary<int, decimal>> GetFactorsAsync(double hour, CancellationToken ct = default)
     {
         var table = await LoadAsync(ct);
-        return table.ToDictionary(kv => kv.Key, kv => Interpolate(kv.Value, hour));
+        var factors = table.ToDictionary(kv => kv.Key, kv => Interpolate(kv.Value, hour));
+        // Tabloda kaydı olmayan bölgede de demo sıkışıklığı görünsün.
+        foreach (var zoneId in congestions?.ActiveZoneIds() ?? []) factors.TryAdd(zoneId, 1m);
+        return factors.ToDictionary(kv => kv.Key, kv => Congested(kv.Key, hour, kv.Value));
     }
+
+    /// <summary>Demo olay simülatörünün geçici sıkışıklığı (yalnızca "şimdi" için; saat kaydırıcısıyla bakılan başka saatlere yansımaz).</summary>
+    private decimal Congested(int zoneId, double hour, decimal factor) =>
+        congestions?.MultiplierFor(zoneId, hour) is { } m ? Math.Round(factor * m, 2) : factor;
 
     public TrafficEstimate Estimate(double distanceKm, double speedKmh, decimal factor)
     {

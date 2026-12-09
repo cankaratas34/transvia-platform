@@ -1,4 +1,5 @@
 @using KuryeOps.Web.Services.Admin
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
 @model IReadOnlyList<IGrouping<string, IAdminResource>>
 @{
     var controller = ViewContext.RouteData.Values["controller"] as string;
@@ -12,6 +13,10 @@
         <a href="/Firmalar" aria-current="@(controller == "Companies" ? "page" : null)">Firmalar ve paketler</a>
         <a asp-controller="ApiKeys" asp-action="Index" aria-current="@(controller == "ApiKeys" ? "page" : null)">Entegrasyon (API, webhook)</a>
         <a href="/docs/api">API belgesi</a>
+        @if (Env.IsDevelopment())
+        {
+            <a href="/DemoKontrol" aria-current="@(controller == "DemoControl" ? "page" : null)">Demo kontrol</a>
+        }
     </div>
 }
 @foreach (var group in Model)

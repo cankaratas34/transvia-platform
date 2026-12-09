@@ -83,6 +83,24 @@ public class TrackingServiceTests
     }
 
     [Fact]
+    public async Task Courier_Change_Shows_As_Kurye_Degisti_Without_Note()
+    {
+        using var db = OnTheWay();
+        db.DeliveryEvents.Add(new DeliveryEvent
+        {
+            DeliveryId = 1, OldStatus = "OnTheWay", NewStatus = "OnTheWay", CreatedAt = Clock.GetLocalNow().DateTime.AddMinutes(-1),
+            CreatedBy = "Demo", Note = "Kurye değişti (araç arızası): Seda Tunç → Emre Kaya"
+        });
+        db.SaveChanges();
+
+        var model = await Service(db).GetAsync(Token, CancellationToken.None);
+
+        var last = model!.Events[^1];
+        Assert.Equal("Kurye değişti", last.Label);
+        Assert.DoesNotContain(model.Events, e => e.Label.Contains("Seda"));   // iç not (tam adlar) müşteriye gösterilmez
+    }
+
+    [Fact]
     public async Task Timeline_Lists_Events_In_Order()
     {
         using var db = OnTheWay();

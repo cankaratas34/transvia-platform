@@ -20,6 +20,7 @@ public sealed class TrackingService(
     private const string DefaultAccent = "#ff7a1a";
 
     /// <summary>İlerleme çubuğu: Alındı → Hazırlanıyor → Paketlendi → Yolda → Teslim.</summary>
+    public const string CourierChangedLabel = "Kurye değişti";
     private static readonly string[] StepLabels = ["Alındı", "Hazırlanıyor", "Paketlendi", "Yolda", "Teslim edildi"];
 
     private static int? StepOf(string status) => status switch
@@ -75,7 +76,7 @@ public sealed class TrackingService(
         var events = delivery is null ? [] : await db.DeliveryEvents.AsNoTracking()
             .Where(e => e.DeliveryId == delivery.DeliveryId)
             .OrderBy(e => e.CreatedAt).ThenBy(e => e.DeliveryEventId)
-            .Select(e => new { e.CreatedAt, e.NewStatus })
+            .Select(e => new { e.CreatedAt, e.NewStatus, e.OldStatus })
             .ToListAsync(ct);
 
         var now = clock.GetLocalNow().DateTime;
@@ -145,7 +146,9 @@ public sealed class TrackingService(
             Problems.Contains(o.Status),
             steps,
             stepIndex,
-            events.Select(e => new TrackingEvent(e.CreatedAt, e.NewStatus, DeliveryStatuses.DisplayName(e.NewStatus))).ToList(),
+            // Aşama değişmeden yazılan olay kurye değişikliğidir (elle ya da arıza); iç not müşteriye gösterilmez.
+            events.Select(e => new TrackingEvent(e.CreatedAt, e.NewStatus,
+                e.OldStatus == e.NewStatus ? CourierChangedLabel : DeliveryStatuses.DisplayName(e.NewStatus))).ToList(),
             etaMinutes,
             expected,
             deliveredAt,

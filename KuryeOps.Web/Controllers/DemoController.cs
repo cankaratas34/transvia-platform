@@ -1,4 +1,5 @@
 using KuryeOps.Web.Constants;
+using KuryeOps.Web.Infrastructure;
 using KuryeOps.Web.Services.Demo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace KuryeOps.Web.Controllers;
 
 /// <summary>Sunum yardımcıları. Yalnızca Development ortamında ve Admin için vardır.</summary>
+[DevelopmentOnly]
 [Authorize(Roles = Roles.Admin)]
 public class DemoController(DemoDataService demo, IWebHostEnvironment env) : Controller
 {

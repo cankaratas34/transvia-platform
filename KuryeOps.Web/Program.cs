@@ -77,6 +77,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
+builder.Services.AddKuryeOpsDevelopmentOnly(builder.Environment);
 builder.Services.AddControllersWithViews(options =>
 {
     // Nullable bağlamın örtük [Required]'ı İngilizce mesaj üretiyordu; zorunluluk açıkça (Türkçe) belirtilir.
@@ -188,6 +189,9 @@ var demoOptions = builder.Configuration.GetSection(CourierSimulationOptions.Sect
 if (!builder.Environment.IsDevelopment()) demoOptions.LiveSimulation = false; // simülasyon yoksa ETA da ölçeklenmez
 builder.Services.AddSingleton(demoOptions);
 builder.Services.AddScoped<DemoDataService>();
+builder.Services.AddSingleton<TrafficCongestions>();
+builder.Services.AddSingleton<SimulatedBreakdowns>();
+builder.Services.AddScoped<IIncidentSimulator, IncidentSimulator>();
 if (builder.Environment.IsDevelopment() && demoOptions.LiveSimulation)
     builder.Services.AddHostedService<CourierSimulationService>();
 

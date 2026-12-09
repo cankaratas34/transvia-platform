@@ -1,0 +1,89 @@
+@model KuryeOps.Web.Services.Demo.DemoControlOverview
+@using KuryeOps.Web.Services.Demo
+@{
+    ViewData["Title"] = "Demo kontrol";
+    // Çevrimdışı ama üzerinde hâlâ teslimat olan kurye de seçilebilir (ör. yarıda kalmış bir deneme).
+    var busy = Model.Couriers.Where(c => c.Status != "Offline" || c.ActiveDeliveries > 0).ToList();
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/demo-control.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <h1>Demo kontrol</h1>
+            <p>Sunum sırasında olay üretir. Yalnızca geliştirme ortamında görünür. Sonuçları <a href="/Dashboard">canlı haritada</a> ve <a href="/Orders">siparişlerde</a> izleyin.</p>
+        </div>
+    </div>
+    <partial name="_Flash" />
+
+    <div class="dc-grid">
+        <section class="glass dc-card" aria-labelledby="t-h">
+            <h2 id="t-h">Trafik sıkışıklığı</h2>
+            <p>Seçilen bölgenin trafik katsayısı @TrafficCongestions.DefaultMultiplier.ToString("0.0")× olur, @((int)TrafficCongestions.DefaultDuration.TotalMinutes) dakika sürer, sonra kendiliğinden eski haline döner. Tahmini teslim süreleri uzar, SLA riskine giren siparişler kırmızıya döner.</p>
+            <form method="post" action="/DemoKontrol/trafik" class="dc-form">
+                @Html.AntiForgeryToken()
+                <label for="zoneId" class="form-label">Bölge</label>
+                <select id="zoneId" name="zoneId" class="form-select">
+                    @foreach (var z in Model.Zones) { <option value="@z.ZoneId">@z.Name</option> }
+                </select>
+                <button type="submit" class="btn btn-accent dc-big">Sıkışıklık başlat</button>
+            </form>
+            @if (Model.Congestions.Count > 0)
+            {
+                <ul class="dc-active" aria-label="Süren sıkışıklıklar">
+                    @foreach (var c in Model.Congestions)
+                    {
+                        <li><b>@c.ZoneName</b> <span>@c.Multiplier.ToString("0.0")× · @c.ExpiresAt.ToString("HH:mm")'e kadar</span></li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="glass dc-card" aria-labelledby="a-h">
+            <h2 id="a-h">Kurye arızası</h2>
+            <p>Kurye çevrimdışı olur. Aktif teslimatları otomatik atamayla başka kuryeye geçer, müşteriye "Kuryeniz değişti" bildirimi gider, takip sayfasında yeni kuryenin adı görünür. Uygun kurye yoksa sipariş "Paketlendi"ye döner ve olay açılır.</p>
+            <form method="post" action="/DemoKontrol/ariza" class="dc-form">
+                @Html.AntiForgeryToken()
+                <label for="courierId" class="form-label">Kurye</label>
+                <select id="courierId" name="courierId" class="form-select">
+                    @foreach (var c in busy.OrderByDescending(c => c.ActiveDeliveries))
+                    {
+                        <option value="@c.CourierId">@c.Name · @c.ActiveDeliveries aktif teslimat</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-danger-soft dc-big" @(busy.Count == 0 ? "disabled" : null)>Arıza oluştur</button>
+            </form>
+            @{ var broken = Model.Couriers.Where(c => c.Broken).Select(c => c.Name).ToList(); }
+            @if (broken.Count > 0)
+            {
+                <p class="dc-note">Arızalı (çevrimdışı): @string.Join(", ", broken). "Demoyu sıfırla" bu kuryeleri geri getirir.</p>
+            }
+        </section>
+
+        <section class="glass dc-card" aria-labelledby="h-h">
+            <h2 id="h-h">Simülasyon hızı</h2>
+            <p>Kuryelerin rota üzerindeki hareketi ve ekrandaki tahmini süreler bu çarpanla hızlanır.@(Model.LiveSimulation ? "" : " Canlı simülasyon kapalı (appsettings: Demo:LiveSimulation); hız yalnızca açıkken etkilidir.")</p>
+            <div class="dc-speed" role="group" aria-label="Simülasyon hızı">
+                @foreach (var s in IncidentSimulator.Speeds)
+                {
+                    <form method="post" action="/DemoKontrol/hiz" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="factor" value="@s" />
+                        <button type="submit" class="dc-seg" aria-pressed="@(Model.Speed == s ? "true" : "false")">@(s)×</button>
+                    </form>
+                }
+            </div>
+        </section>
+
+        <section class="glass dc-card" aria-labelledby="s-h">
+            <h2 id="s-h">Demoyu sıfırla</h2>
+            <p>Örnek siparişler, kurye konumları ve vardiyalar şimdiki saate göre yeniden kurulur, sıkışıklıklar kalkar, arızalı kuryeler geri döner. Müşteriye bildirim ya da mağazaya webhook gitmez.</p>
+            <form method="post" action="/DemoKontrol/sifirla" class="dc-form" data-veil="Demo sıfırlanıyor">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-ghost dc-big">Demoyu sıfırla</button>
+            </form>
+        </section>
+    </div>
+</div></div>

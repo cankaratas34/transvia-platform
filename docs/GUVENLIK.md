@@ -45,6 +45,7 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `GET /Yonetim/kurye-belgeleri/{id:int}/dosya` | ✗ | ✓ | ✓ | ✗ | ✗ |
 | `GET /ApiKeys/Index` | ✗ | ✓ | ✗ | ✗ | ✗ |
 | `GET /Entegrasyonum` | ✗ | ✗ | ✗ | ✓ | ✗ |
+| `GET /DemoKontrol` | ✓ | ✗ | ✗ | ✗ | ✗ |
 | `POST /Entegrasyonum/gonderim/{id:long}/yeniden` | ✗ | ✗ | ✗ | ✓ | ✗ |
 | `GET /docs/api` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `GET /Firmalar` | ✗ | ✓ | ✗ | ✗ | ✗ |
@@ -67,6 +68,10 @@ Tüm eylemlerin tam listesi ve rol başına beklenen HTTP sonucu `scripts/smoke-
 - Panel formlarındaki her POST `[ValidateAntiForgeryToken]` taşır (`All_Post_Actions_Have_Antiforgery_Except_Api`).
 - `/api/v1` çerez kullanmaz (API anahtarı), CSRF uygulanamaz; `[IgnoreAntiforgeryToken]`.
 - Çerezle çalışan tek API (`POST /api/courier/location`) yalnızca `application/json` kabul eder: tarayıcı formu bu türü gönderemez, başka kökenden JSON isteği CORS ön kontrolüne takılır (CORS açık değil).
+
+## 2a. Yalnızca geliştirme ortamındaki uç noktalar
+
+`/DemoKontrol/*` (olay simülatörü) ve `POST /Demo/Refresh` `[DevelopmentOnly]` ile işaretli. Development dışında `DevelopmentOnlyConvention` bu denetleyicilerin eylemlerini uç nokta tablosundan çıkarır: istek yetkilendirmeye bile ulaşmaz, anonim de Admin de **404** alır (401/302 dönseydi uç noktanın varlığı sızardı). Filtre ikinci kattır. Development'ta yalnızca Admin (anonim 401, diğer roller 403); testler `IncidentSimulatorTests.Endpoints_*`.
 
 ## 3a. Canlı güncelleme (SignalR)
 
