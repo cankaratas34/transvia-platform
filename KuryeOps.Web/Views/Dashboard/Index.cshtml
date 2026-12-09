@@ -1,5 +1,7 @@
 @using System.Text.Json
+@inject IWebHostEnvironment Env
 @{
+    var canRefreshDemo = Env.IsDevelopment() && User.IsInRole(Roles.Admin);
     ViewData["Title"] = "Canlı harita";
     var profile = Sector.Current;
     // İstemci betiğinin ihtiyaç duyduğu terimler ve uç adresleri; metin view'da sabit yazılmaz.
@@ -68,6 +70,13 @@
             <div class="clock" id="clock" aria-hidden="true">--:--</div>
             <input type="range" id="hour" min="0" max="23.5" step="0.5" value="12" aria-describedby="hour-help" />
             <button type="button" class="live" id="live" aria-pressed="true">Şimdi</button>
+            @if (canRefreshDemo)
+            {
+                <form method="post" asp-controller="Demo" asp-action="Refresh" class="m-0" data-veil="Örnek veri yenileniyor">
+                    <input type="hidden" name="returnUrl" value="/Dashboard" />
+                    <button type="submit" class="live" title="Sipariş zamanlarını ve kurye konumlarını şimdiki saate göre yeniden kurar">Örnek veriyi yenile</button>
+                </form>
+            }
             <div class="lg" aria-hidden="true">
                 <span><i style="background:var(--ok)"></i>Akıcı</span>
                 <span><i style="background:var(--warn)"></i>Yoğun</span>
@@ -77,6 +86,10 @@
         <p id="hour-help" class="visually-hidden">Kaydırıcı, tahmini varış ve yol renklerini seçilen saatin trafiğine göre yeniden hesaplar.</p>
         <div class="tl" id="tl" aria-label="Bugünün olayları"></div>
     </section>
+    @if (TempData["Flash"] is string flash)
+    {
+        <div class="flash glass" role="status">@flash</div>
+    }
     <div class="src" id="src">Trafik: saatlik simülasyon · Rota: OSRM</div>
 </div>
 

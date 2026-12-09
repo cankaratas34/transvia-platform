@@ -3,6 +3,7 @@ using KuryeOps.Web.Data;
 using KuryeOps.Web.Models;
 using KuryeOps.Web.Models.Identity;
 using KuryeOps.Web.Services;
+using KuryeOps.Web.Services.Demo;
 using KuryeOps.Web.Services.Notifications;
 using KuryeOps.Web.Services.Orders;
 using KuryeOps.Web.Services.Webhooks;
@@ -101,6 +102,13 @@ builder.Services.AddHostedService<UnassignedRetryService>();
 builder.Services.AddScoped<INotificationService, NullNotificationService>();
 builder.Services.AddScoped<IWebhookDispatcher, NullWebhookDispatcher>();
 
+// Demo: örnek veriyi yenileme ve canlı kurye hareketi (yalnızca Development)
+var demoOptions = builder.Configuration.GetSection(CourierSimulationOptions.Section).Get<CourierSimulationOptions>() ?? new();
+builder.Services.AddSingleton(demoOptions);
+builder.Services.AddScoped<DemoDataService>();
+if (builder.Environment.IsDevelopment() && demoOptions.LiveSimulation)
+    builder.Services.AddHostedService<CourierSimulationService>();
+
 builder.Services.AddHttpClient<IRouteService, OsrmRouteService>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Routing:OsrmBaseUrl"] ?? "https://router.project-osrm.org/");
@@ -111,6 +119,12 @@ builder.Services.AddHttpClient<IRouteService, OsrmRouteService>(client =>
 var app = builder.Build();
 
 await IdentitySeeder.SeedAsync(app.Services);
+
+if (app.Environment.IsDevelopment() && demoOptions.RefreshOnStartup)
+{
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<DemoDataService>().RefreshAsync(CancellationToken.None);
+}
 
 if (!app.Environment.IsDevelopment())
 {

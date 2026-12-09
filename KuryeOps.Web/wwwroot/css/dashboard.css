@@ -46,6 +46,8 @@
 .tl .ev.bad { background: var(--bad); color: #fff; }
 .tl .now { position: absolute; top: -6px; bottom: 0; width: 0; border-left: 1px dashed #fff; transition: left .15s; pointer-events: none; }
 .src { position: absolute; z-index: 499; left: 24px; bottom: 6px; font-size: 11px; color: var(--mut); opacity: .8; }
+.flash { position: absolute; z-index: 600; left: 50%; top: var(--top); transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; font-size: 14px; animation: flash-out 5s forwards; }
+@keyframes flash-out { 0%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 .map-error { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; color: var(--mut); font-size: 15px; }
 
 /* harita işaretleri */

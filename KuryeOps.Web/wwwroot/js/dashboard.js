@@ -24,7 +24,7 @@
     selected: null,
     overview: null,
     routes: new Map(),      // deliveryId -> RouteDto
-    routeKeys: new Map(),   // deliveryId -> rotanın istendiği konumlar (değişince yeniden istenir)
+    routeKeys: new Map(),   // deliveryId -> alım/varış noktaları (değişince rota yeniden istenir)
     routeLayers: new Map(), // deliveryId -> { glow, line }
     fitted: false
   };
@@ -126,14 +126,16 @@
     const ordered = [...deliveries].sort((a, b) => (b.deliveryId === state.selected) - (a.deliveryId === state.selected));
     for (const d of ordered.slice(0, 15)) {
       const key = routeKey(d);
-      if (state.routeKeys.get(d.deliveryId) !== key) {
+      // Kurye ilerledikçe rota yeniden istenmez, çizgi kuryenin önündeki kısma kısaltılır.
+      // Kurye rotadan çok uzaklaştıysa (ör. örnek veri yenilendi) rota yeniden alınır.
+      const known = state.routes.get(d.deliveryId);
+      const drifted = known && d.courier && offRouteKm(known.points, d.courier) > 0.5;
+      if (state.routeKeys.get(d.deliveryId) !== key || drifted) {
         let route;
         try { route = await getJson(cfg.endpoints.delivery + d.deliveryId + '/route'); }
         catch { route = fallbackRoute(d); }
         state.routes.set(d.deliveryId, route);
         state.routeKeys.set(d.deliveryId, key);
-        const l = state.routeLayers.get(d.deliveryId);
-        if (l) { l.glow.setLatLngs(route.points); l.line.setLatLngs(route.points); }
       }
       paintRoute(d);
     }
@@ -141,7 +143,33 @@
   }
 
   function routeKey(d) {
-    return JSON.stringify([d.courier, d.pickup, d.destination]);
+    return JSON.stringify([d.pickup, d.destination]);
+  }
+
+  // Kısa mesafelerde yeterli düzlem yaklaşımı (km).
+  function approxKm(a, b) {
+    const dLat = (a[0] - b[0]) * 111.32;
+    const dLng = (a[1] - b[1]) * 111.32 * Math.cos(a[0] * Math.PI / 180);
+    return Math.hypot(dLat, dLng);
+  }
+
+  function nearestIndex(points, p) {
+    let best = 0, bestKm = Infinity;
+    points.forEach((q, i) => { const km = approxKm(q, p); if (km < bestKm) { bestKm = km; best = i; } });
+    return { index: best, km: bestKm };
+  }
+
+  function offRouteKm(points, courier) {
+    return nearestIndex(points, [courier.lat, courier.lng]).km;
+  }
+
+  /// Kuryenin şu anki konumundan sonraki rota parçası.
+  function remainingPoints(route, d) {
+    if (!d.courier || route.points.length < 2) return route.points;
+    const here = [d.courier.lat, d.courier.lng];
+    const { index } = nearestIndex(route.points, here);
+    const rest = route.points.slice(Math.min(index + 1, route.points.length - 1));
+    return [here, ...rest];
   }
 
   function fallbackRoute(d) {
@@ -158,14 +186,18 @@
     const sel = d.deliveryId === state.selected;
     const color = sel ? getComputedStyle(document.documentElement).getPropertyValue('--a').trim() || '#ff7a1a' : HEX[d.eta.trafficLevel];
     const dash = route.source === 'osrm' ? null : '6 8';
+    const points = remainingPoints(route, d);
     let l = state.routeLayers.get(d.deliveryId);
     if (!l) {
       l = {
-        glow: L.polyline(route.points, { weight: 10, opacity: 0, interactive: false, lineCap: 'round' }).addTo(layers.routes),
-        line: L.polyline(route.points, { weight: 4, lineCap: 'round', lineJoin: 'round' })
+        glow: L.polyline(points, { weight: 10, opacity: 0, interactive: false, lineCap: 'round' }).addTo(layers.routes),
+        line: L.polyline(points, { weight: 4, lineCap: 'round', lineJoin: 'round' })
           .on('click', () => select(d.deliveryId, true)).addTo(layers.routes)
       };
       state.routeLayers.set(d.deliveryId, l);
+    } else {
+      l.glow.setLatLngs(points);
+      l.line.setLatLngs(points);
     }
     l.line.setStyle({ color, weight: sel ? 5 : 3, opacity: sel ? .95 : .55, dashArray: dash });
     l.glow.setStyle({ color, opacity: sel ? .22 : 0 });
@@ -364,13 +396,13 @@
   });
   $('live').addEventListener('click', () => { setHour(nowHour(), true); loadOverview(); });
 
-  // Canlı güncelleme: sekme görünürken 30 sn'de bir veri, 60 sn'de bir çizelge.
+  // Canlı güncelleme: sekme görünürken 5 sn'de bir konumlar ve paneller, 30 sn'de bir çizelge.
   setInterval(() => {
     if (document.hidden) return;
     if (state.live) setHour(nowHour(), true);
     loadOverview();
-  }, 30000);
-  setInterval(() => { if (!document.hidden) loadTimeline(); }, 60000);
+  }, 5000);
+  setInterval(() => { if (!document.hidden) loadTimeline(); }, 30000);
 
   setHour(state.hour, true);
   loadOverview();
