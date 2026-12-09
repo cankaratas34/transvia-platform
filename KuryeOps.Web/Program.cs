@@ -186,10 +186,10 @@ if (!app.Environment.IsDevelopment())
 app.UseKuryeOpsStatusPages();
 app.UseHttpsRedirection();
 app.UseRouting();
-app.UseRateLimiter();
-
 app.UseAuthentication();
 app.UseAuthorization();
+// Hız sınırı kimlikten sonra: kurye konumu kullanıcı başına sayılır, girişsiz istek önce 401 alır.
+app.UseRateLimiter();
 
 app.UseMiddleware<SectorProfileMiddleware>();
 

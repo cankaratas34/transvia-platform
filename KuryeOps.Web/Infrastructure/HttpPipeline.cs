@@ -8,6 +8,7 @@ namespace KuryeOps.Web.Infrastructure;
 public static class HttpPipeline
 {
     public const string TrackingPolicy = "tracking";
+    public const string CourierLocationPolicy = "courier-location";
     public const string ProblemJson = "application/problem+json";
 
     /// <summary>Durum kodunun Türkçe ProblemDetails başlığı.</summary>
@@ -30,7 +31,7 @@ public static class HttpPipeline
     /// Herkese açık takip verisi (/t/{token}/data): IP + token başına dakikada <paramref name="trackingPermitsPerMinute"/> istek.
     /// Her istek konum sorgusu, rota istendiğinde OSRM çağrısı doğurduğu için sınırsız bırakılmaz.
     /// </summary>
-    public static IServiceCollection AddKuryeOpsRateLimits(this IServiceCollection services, int trackingPermitsPerMinute = 60) =>
+    public static IServiceCollection AddKuryeOpsRateLimits(this IServiceCollection services, int trackingPermitsPerMinute = 60, int courierLocationPermitsPerMinute = 30) =>
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -38,8 +39,10 @@ public static class HttpPipeline
             {
                 var http = context.HttpContext;
                 http.Response.Headers.RetryAfter = "60";
-                await WriteProblemAsync(http, StatusCodes.Status429TooManyRequests,
-                    "Takip bilgisi çok sık istendi. Lütfen bir dakika sonra tekrar deneyin.", ct);
+                var detail = http.Request.Path.StartsWithSegments("/api/courier")
+                    ? "Konum çok sık gönderildi. Bir dakika içinde en fazla " + courierLocationPermitsPerMinute + " konum kabul edilir."
+                    : "Takip bilgisi çok sık istendi. Lütfen bir dakika sonra tekrar deneyin.";
+                await WriteProblemAsync(http, StatusCodes.Status429TooManyRequests, detail, ct);
             };
             options.AddPolicy(TrackingPolicy, http =>
             {
@@ -48,6 +51,18 @@ public static class HttpPipeline
                 return RateLimitPartition.GetFixedWindowLimiter($"{ip}|{token}", _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = trackingPermitsPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                });
+            });
+            // Kurye konumu: oturumdaki kullanıcı başına (IP değil). Kimlik doğrulamadan sonra çalışır; girişsiz istek 401 alır.
+            options.AddPolicy(CourierLocationPolicy, http =>
+            {
+                var user = http.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    ?? "anon|" + http.Connection.RemoteIpAddress;
+                return RateLimitPartition.GetFixedWindowLimiter(user, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = courierLocationPermitsPerMinute,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0
                 });

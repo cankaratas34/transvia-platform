@@ -15,7 +15,7 @@ public sealed class WebhooksController(StoreOrderBook book, IOptions<KuryeOpsOpt
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public sealed record Payload(string? Event, string? OrderNo, string? ExternalRef, string? Status, string? StatusLabel,
+    public sealed record Payload(string? EventId, string? Event, string? OrderNo, string? ExternalRef, string? Status, string? StatusLabel,
         DateTimeOffset? OccurredAt, string? TrackingUrl);
 
     [HttpPost("/webhooks/kuryeops")]
@@ -38,7 +38,7 @@ public sealed class WebhooksController(StoreOrderBook book, IOptions<KuryeOpsOpt
         if (payload is not { OrderNo: { } no, Status: { } status, OccurredAt: { } at })
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Bildirim okunamadı", detail: "orderNo, status ve occurredAt zorunludur.");
 
-        var applied = book.ApplyEvent(no, status, payload.StatusLabel ?? status, at);
+        var applied = book.ApplyEvent(no, status, payload.StatusLabel ?? status, at, payload.EventId);
         logger.LogInformation("Webhook {OrderNo} → {Status} ({Applied})", no, status, applied ? "işlendi" : "yok sayıldı");
         return Ok(new { applied });
     }

@@ -80,6 +80,10 @@ public class WebhookTests
         Assert.Equal("http://test/t/" + new string('a', 64), root.GetProperty("trackingUrl").GetString());
         Assert.True(root.TryGetProperty("externalRef", out _));
         Assert.True(root.TryGetProperty("occurredAt", out _));
+        // Her olayın kimliği: aynı olay iki uç noktaya aynı eventId ile gider, mağaza tekrarı ayırt eder.
+        var eventId = Guid.Parse(root.GetProperty("eventId").GetString()!);
+        using var second = JsonDocument.Parse(rows[1].Payload);
+        Assert.Equal(eventId, Guid.Parse(second.RootElement.GetProperty("eventId").GetString()!));
     }
 
     [Fact]

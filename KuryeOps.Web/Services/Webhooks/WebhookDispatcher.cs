@@ -46,6 +46,7 @@ public sealed class WebhookDispatcher(KuryeOpsDbContext db, ITrackingLinks links
         now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
         var payload = JsonSerializer.Serialize(new
         {
+            eventId = Guid.NewGuid(),
             @event = eventType,
             orderNo = order.OrderNo,
             externalRef = order.ExternalRef,

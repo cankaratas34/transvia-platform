@@ -16,6 +16,7 @@ public sealed class StoreOrderRecord
     public string Status { get; set; } = "Created";
     public string StatusLabel { get; set; } = "Alındı";
     public DateTimeOffset? LastEventAt { get; set; }
+    public HashSet<string> SeenEventIds { get; } = [];
 }
 
 /// <summary>
@@ -34,11 +35,13 @@ public sealed class StoreOrderBook
     public StoreOrderRecord? Find(string orderNo) => orders.GetValueOrDefault(orderNo);
 
     /// <summary>Durumu yazar; sipariş bu mağazada yoksa ya da olay son işlenenden eskiyse false.</summary>
-    public bool ApplyEvent(string orderNo, string status, string statusLabel, DateTimeOffset occurredAt)
+    public bool ApplyEvent(string orderNo, string status, string statusLabel, DateTimeOffset occurredAt, string? eventId = null)
     {
         if (!orders.TryGetValue(orderNo, out var record)) return false;
         lock (record)
         {
+            // Aynı olay (eventId) ikinci kez gelirse yok sayılır: imzalı gövdenin tekrar gönderilmesi durumu değiştirmez.
+            if (eventId is not null && !record.SeenEventIds.Add(eventId)) return false;
             if (record.LastEventAt is { } last && occurredAt < last) return false;
             record.Status = status;
             record.StatusLabel = statusLabel;

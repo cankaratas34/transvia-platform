@@ -157,4 +157,18 @@ public class DemoStoreTests
         Assert.Equal(["KO-1"], book.ForSession("s1").Select(o => o.OrderNo));
         Assert.Equal(["KO-2"], book.ForSession("s2").Select(o => o.OrderNo));
     }
+
+    [Fact]
+    public void Replayed_Webhook_Is_Ignored()
+    {
+        var book = new StoreOrderBook();
+        var t0 = new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.FromHours(3));
+        book.Add(new StoreOrderRecord { OrderNo = "KO-1", ExternalRef = "MK-1", SessionId = "s1", CustomerName = "A", Lines = [], CreatedAt = t0 });
+
+        Assert.True(book.ApplyEvent("KO-1", "OnTheWay", "Yolda", t0, "e-1"));
+        book.Find("KO-1")!.Status = "Elle";                                       // tekrarın yazıp yazmadığını görmek için
+        Assert.False(book.ApplyEvent("KO-1", "OnTheWay", "Yolda", t0, "e-1"));    // aynı olay tekrar geldi
+        Assert.Equal("Elle", book.Find("KO-1")!.Status);
+        Assert.True(book.ApplyEvent("KO-1", "Delivered", "Teslim edildi", t0.AddMinutes(1), "e-2"));
+    }
 }

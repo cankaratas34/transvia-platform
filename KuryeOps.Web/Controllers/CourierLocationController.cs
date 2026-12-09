@@ -14,6 +14,7 @@ namespace KuryeOps.Web.Controllers;
 [ApiController]
 [Route("api/courier/location")]
 [Authorize(Roles = Roles.Courier)]
+[Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(KuryeOps.Web.Infrastructure.HttpPipeline.CourierLocationPolicy)]
 public sealed class CourierLocationController(ICourierWorkService work) : ControllerBase
 {
     [HttpPost]

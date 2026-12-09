@@ -59,14 +59,14 @@ public class HttpPipelineTests
 
     private readonly FakeWork Work = new();
 
-    private async Task<HttpClient> Client(int trackingLimit = 60)
+    private async Task<HttpClient> Client(int trackingLimit = 60, int courierLimit = 30)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Services.AddControllers().AddApplicationPart(typeof(TrackingController).Assembly);
         builder.Services.AddSingleton<ITrackingService, FakeTracking>();
         builder.Services.AddSingleton<ICourierWorkService>(Work);
-        builder.Services.AddKuryeOpsRateLimits(trackingLimit);
+        builder.Services.AddKuryeOpsRateLimits(trackingLimit, courierLimit);
         builder.Services.AddAuthentication("smart")
             .AddPolicyScheme("smart", null, o => o.ForwardDefaultSelector = http =>
                 http.Request.Headers.ContainsKey("X-Test-User") ? "hdr" : CookieAuthenticationDefaults.AuthenticationScheme)
@@ -76,9 +76,9 @@ public class HttpPipelineTests
         var app = builder.Build();
         app.UseKuryeOpsStatusPages();
         app.UseRouting();
-        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseRateLimiter();
         app.MapControllers();
         await app.StartAsync();
         return app.GetTestClient();
@@ -192,5 +192,21 @@ public class HttpPipelineTests
         var unlinked = await client.SendAsync(Location(Valid, "u9|" + Roles.Courier));
         Assert.Equal(HttpStatusCode.NotFound, unlinked.StatusCode);
         Assert.Equal("Bu hesaba bağlı kurye kaydı yok.", (await unlinked.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task Courier_Location_Is_Rate_Limited_Per_Courier()
+    {
+        var client = await Client(courierLimit: 2);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.SendAsync(Location(Valid, "u1|" + Roles.Courier))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.SendAsync(Location(Valid, "u1|" + Roles.Courier))).StatusCode);
+        var limited = await client.SendAsync(Location(Valid, "u1|" + Roles.Courier));
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.Equal("application/problem+json", limited.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(2, Work.Reported.Count);
+
+        // Başka kurye kendi kotasını kullanır (aynı IP'den bile).
+        Assert.Equal(HttpStatusCode.NotFound, (await client.SendAsync(Location(Valid, "u9|" + Roles.Courier))).StatusCode);
     }
 }
