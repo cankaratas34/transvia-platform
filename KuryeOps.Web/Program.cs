@@ -143,6 +143,13 @@ builder.Services.AddSingleton<ICourierPresence, CourierPresence>();
 builder.Services.AddScoped<ICourierWorkService, CourierWorkService>();
 builder.Services.AddScoped<IRoutePlanner, RoutePlanner>();
 builder.Services.AddScoped<IRatingService, RatingService>();
+// Paketler ve abonelik: özellik kapısı, aylık kota (sipariş reddetmez), aylık fatura, paket bazlı API hız sınırı.
+builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IPlanService, KuryeOps.Web.Services.Billing.PlanService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IFeatureGate, KuryeOps.Web.Services.Billing.FeatureGate>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IQuotaService, KuryeOps.Web.Services.Billing.QuotaService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IBillingService, KuryeOps.Web.Services.Billing.BillingService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Billing.PlanLimitFilter>();
+builder.Services.AddSingleton<KuryeOps.Web.Services.Billing.MerchantRateLimiter>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IReportService, KuryeOps.Web.Services.Reports.ReportService>();
 builder.Services.AddScoped<OrderPanelService>();
 builder.Services.AddScoped<IntegrationService>();

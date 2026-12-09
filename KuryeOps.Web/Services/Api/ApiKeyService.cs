@@ -7,12 +7,16 @@ using Microsoft.EntityFrameworkCore;
 namespace KuryeOps.Web.Services.Api;
 
 /// <summary>
-/// Anahtar biçimi: "ko_live_" + 32 rastgele karakter. Veritabanında yalnızca SHA-256 özeti ve
+/// Anahtar biçimi: "ko_{paket}_" (ko_starter_, ko_growth_, ko_scale_; aboneliği olmayan mağazada ko_live_) + 32 rastgele karakter.
+/// Eski ko_live_ anahtarlar çalışmaya devam eder. Veritabanında yalnızca SHA-256 özeti ve
 /// arama için ilk 12 karakter (önek) saklanır; ham anahtar bir daha gösterilemez.
 /// </summary>
 public sealed class ApiKeyService(KuryeOpsDbContext db, TimeProvider clock) : IApiKeyService
 {
     public const string Prefix = "ko_live_";
+    public static readonly string[] Prefixes = [Prefix, "ko_starter_", "ko_growth_", "ko_scale_"];
+
+    public static string PrefixFor(string? planCode) => Prefixes.FirstOrDefault(p => p == $"ko_{planCode}_") ?? Prefix;
     public const int RandomLength = 32;
     public const int LookupLength = 12;
     private const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
@@ -22,7 +26,9 @@ public sealed class ApiKeyService(KuryeOpsDbContext db, TimeProvider clock) : IA
 
     public async Task<(int Id, string RawKey)> CreateAsync(int merchantId, string name, CancellationToken ct = default)
     {
-        var raw = Prefix + new string(RandomNumberGenerator.GetItems<char>(Alphabet, RandomLength));
+        var plan = await db.Subscriptions.Where(s => s.MerchantId == merchantId && s.Status == "Active")
+            .OrderByDescending(s => s.SubscriptionId).Select(s => s.Plan.Code).FirstOrDefaultAsync(ct);
+        var raw = PrefixFor(plan) + new string(RandomNumberGenerator.GetItems<char>(Alphabet, RandomLength));
         var key = new ApiKey
         {
             MerchantId = merchantId,
@@ -39,7 +45,7 @@ public sealed class ApiKeyService(KuryeOpsDbContext db, TimeProvider clock) : IA
 
     public async Task<int?> ValidateAsync(string rawKey, CancellationToken ct = default)
     {
-        if (string.IsNullOrEmpty(rawKey) || rawKey.Length != Prefix.Length + RandomLength || !rawKey.StartsWith(Prefix, StringComparison.Ordinal))
+        if (string.IsNullOrEmpty(rawKey) || !Prefixes.Any(p => rawKey.Length == p.Length + RandomLength && rawKey.StartsWith(p, StringComparison.Ordinal)))
             return null;
 
         var lookup = rawKey[..LookupLength];

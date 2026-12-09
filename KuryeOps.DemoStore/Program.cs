@@ -27,7 +27,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 var app = builder.Build();
 
 if (string.IsNullOrWhiteSpace(kuryeOps.ApiKey))
-    app.Logger.LogWarning("KuryeOps:ApiKey tanımlı değil: dotnet user-secrets set \"KuryeOps:ApiKey\" \"ko_live_...\"");
+    app.Logger.LogWarning("KuryeOps:ApiKey tanımlı değil: dotnet user-secrets set \"KuryeOps:ApiKey\" \"ko_growth_...\"");
 if (string.IsNullOrWhiteSpace(kuryeOps.WebhookSecret))
     app.Logger.LogWarning("KuryeOps:WebhookSecret tanımlı değil: gelen webhook'lar reddedilir.");
 

@@ -7,10 +7,10 @@
     API anahtarı panelden (Admin > Entegrasyon) üretilir; repoya yazılmaz. Parametre ya da KURYEOPS_API_KEY ortam değişkeniyle verilir.
 
 .EXAMPLE
-    .\scripts\demo-order.ps1 -ApiKey ko_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    .\scripts\demo-order.ps1 -ApiKey ko_growth_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 .EXAMPLE
-    $env:KURYEOPS_API_KEY = "ko_live_..."; .\scripts\demo-order.ps1 -ServiceLevel standard -Open
+    $env:KURYEOPS_API_KEY = "ko_growth_..."; .\scripts\demo-order.ps1 -ServiceLevel standard -Open
 #>
 [CmdletBinding()]
 param(
@@ -26,7 +26,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 if ([string]::IsNullOrWhiteSpace($ApiKey)) {
-    throw "API anahtarı gerekli: -ApiKey ko_live_... ya da KURYEOPS_API_KEY ortam değişkeni. Anahtar panelde Admin > Entegrasyon sayfasında üretilir."
+    throw "API anahtarı gerekli: -ApiKey ko_growth_... ya da KURYEOPS_API_KEY ortam değişkeni. Anahtar panelde Admin > Entegrasyon sayfasında üretilir."
 }
 
 # Kadıköy ve Beşiktaş çevresinden rastgele bir müşteri ve adres

@@ -1,4 +1,5 @@
 using KuryeOps.Web.Constants;
+using KuryeOps.Web.Services.Billing;
 using KuryeOps.Web.Services.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,8 @@ namespace KuryeOps.Web.Api.V1;
 [Route("api/v1/orders")]
 [Authorize(AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
 [IgnoreAntiforgeryToken]
-public sealed class OrdersController(IOrderIntakeService intake) : ControllerBase
+[ServiceFilter(typeof(PlanLimitFilter))]
+public sealed class OrdersController(IOrderIntakeService intake, IQuotaService quota) : ControllerBase
 {
     public const string IdempotencyHeader = "Idempotency-Key";
 
@@ -27,6 +29,13 @@ public sealed class OrdersController(IOrderIntakeService intake) : ControllerBas
         try
         {
             var result = await intake.CreateAsync(MerchantId, request, key.ToString(), ct);
+            if (!result.Duplicate)
+            {
+                // Kota siparişi asla reddetmez; aşım faturada "fazla kullanım" olur. Mağaza başlıktan görebilir.
+                var usage = await quota.CountOrderAsync(MerchantId, ct);
+                Response.Headers["X-KuryeOps-Quota"] = $"{usage.Used}/{usage.Limit}";
+                if (usage.IsOverage) Response.Headers["X-KuryeOps-Overage"] = "true";
+            }
             return result.Duplicate
                 ? Ok(result)
                 : CreatedAtAction(nameof(Get), new { orderNo = result.OrderNo }, result);

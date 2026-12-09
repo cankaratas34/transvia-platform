@@ -14,7 +14,7 @@ namespace KuryeOps.Web.Controllers;
 /// Ham anahtar ve üretilen sır yalnızca oluşturulduğu yanıtta gösterilir; yönlendirme ya da TempData ile taşınmaz.
 /// </summary>
 [Authorize(Roles = Roles.Admin)]
-public sealed class ApiKeysController(IntegrationService integrations, IApiKeyService keys, KuryeOpsDbContext db) : Controller
+public sealed class ApiKeysController(IntegrationService integrations, IApiKeyService keys, KuryeOpsDbContext db, KuryeOps.Web.Services.Billing.IFeatureGate features) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct) => View(await BuildAsync(ct));
@@ -46,6 +46,9 @@ public sealed class ApiKeysController(IntegrationService integrations, IApiKeySe
     {
         if (ModelState.IsValid && !await MerchantExistsAsync(input.MerchantId, ct))
             ModelState.AddModelError("NewWebhook.MerchantId", "Mağaza bulunamadı.");
+        // Webhook mağazanın paketine bağlı bir özellik (Starter'da yok); Admin ayarlıyor olsa da mağazanın paketi belirler.
+        else if (ModelState.IsValid && !await features.IsEnabledAsync(input.MerchantId!.Value, KuryeOps.Web.Services.Billing.Features.Webhooks, ct))
+            ModelState.AddModelError("NewWebhook.MerchantId", KuryeOps.Web.Services.Billing.FeatureGate.UpgradeMessage(KuryeOps.Web.Services.Billing.Features.Webhooks));
         if (!ModelState.IsValid) return View(nameof(Index), await BuildAsync(ct, newWebhook: input));
 
         var (_, secret) = await integrations.CreateWebhookAsync(input.MerchantId!.Value, input.Url, input.Secret, ct);

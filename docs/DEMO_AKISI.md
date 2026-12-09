@@ -73,7 +73,7 @@ sipariş detayındaki süreç çizelgesinde "Emre Kaya (kurye)" görünür, Bild
 
 | Gösterim | Nasıl | Sonuç |
 |---|---|---|
-| Aynı sipariş iki kez | `.\scripts\demo-order.ps1 -ApiKey ko_live_... -IdempotencyKey x` iki kez | İkincisi "mevcut sipariş döndü" |
+| Aynı sipariş iki kez | `.\scripts\demo-order.ps1 -ApiKey ko_growth_... -IdempotencyKey x` iki kez | İkincisi "mevcut sipariş döndü" |
 | Başka mağazanın siparişi | magaza@ ile başka mağazanın sipariş adresi | 404 |
 | Başka kuryenin teslimatı | kurye2@ ile kurye1'in teslimat adresi | 404 |
 | KuryeOps kapalı | KuryeOps penceresini kapatıp mağazadan sipariş | "Kargo sistemine şu an ulaşılamıyor…", sepet korunur |
