@@ -1,0 +1,85 @@
+@model KuryeOps.Web.Services.Tracking.TrackingViewModel?
+@using System.Text.Json
+@{
+    ViewData["Title"] = Model is null ? "Takip bulunamadı" : $"{Model.OrderNo} takibi";
+    var token = ViewData["Token"] as string;
+    string Hm(DateTime? t) => t?.ToString("HH:mm") ?? "";
+    string Headline(KuryeOps.Web.Services.Tracking.TrackingViewModel m) =>
+        m.Status == DeliveryStatuses.Delivered ? "Teslim edildi"
+        : m.IsProblem ? m.StatusLabel
+        : m.EtaMinutes is { } e ? $"{e} dk içinde kapında"
+        : m.ExpectedAt is { } x ? $"Tahmini teslim {x:HH:mm}"
+        : m.StatusLabel;
+}
+@section Head {
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    @if (Model is not null)
+    {
+        <partial name="_LeafletHead" />
+    }
+    <link rel="stylesheet" href="~/css/tracking.css" asp-append-version="true" />
+}
+
+@if (Model is null)
+{
+    <div class="track-missing">
+        <section class="glass card-missing" aria-labelledby="nf-h">
+            <h1 id="nf-h">Takip bağlantısı bulunamadı</h1>
+            <p>Bağlantı hatalı yazılmış ya da artık geçerli değil. Siparişi verdiğiniz mağazadan gelen mesajdaki bağlantıyı yeniden açmayı deneyin.</p>
+        </section>
+    </div>
+}
+else
+{
+    var m = Model;
+    var config = new
+    {
+        data = Url.Content($"~/t/{token}/data"),
+        model = m
+    };
+    <div class="track" style="--a:@m.AccentColor">
+        <div class="track-map" id="map" role="region" aria-label="Teslimat haritası"></div>
+
+        <section class="track-card glass" aria-labelledby="headline">
+            <p class="eyebrow">@(m.MerchantName is null ? "" : m.MerchantName + " · ")<span>@m.OrderNo</span></p>
+            <h1 id="headline" class="@(m.IsProblem ? "problem" : "")" aria-live="polite">@Headline(m)</h1>
+            <p class="sub" id="sub">@(m.IsProblem ? "Mağaza sizinle iletişime geçecek." : m.StatusLabel + (m.Status == DeliveryStatuses.Delivered && m.DeliveredAt is { } d ? $" · {d:HH:mm}" : m.EtaMinutes is not null && m.ExpectedAt is { } ea ? $" · varış {ea:HH:mm}" : ""))</p>
+
+            <ol class="steps @(m.IsProblem ? "problem" : "")" id="steps" aria-label="Teslimat aşamaları">
+                @for (var i = 0; i < m.Steps.Count; i++)
+                {
+                    var s = m.Steps[i];
+                    var state = i < m.StepIndex || (i == m.StepIndex && m.Status == DeliveryStatuses.Delivered) ? "done" : i == m.StepIndex ? "now" : "todo";
+                    <li class="@state" aria-current="@(state == "now" ? "step" : null)">
+                        <i aria-hidden="true"></i><span>@s.Label</span><time>@Hm(s.At)</time>
+                    </li>
+                }
+            </ol>
+
+            <div class="courier" id="courier" @(m.Courier is null ? "hidden" : "")>
+                <div class="av" aria-hidden="true">@(m.Courier?.Name[..1])</div>
+                <div><b>@m.Courier?.Name</b><small>@(m.Courier?.VehicleType ?? "Kurye")</small></div>
+            </div>
+
+            <h2 class="ev-h">Hareketler</h2>
+            <ol class="events" id="events">
+                @foreach (var e in m.Events.Reverse())
+                {
+                    <li><time>@e.At.ToString("HH:mm")</time><span>@e.Label</span></li>
+                }
+            </ol>
+            <p class="upd" id="upd">Son güncelleme @m.UpdatedAt.ToString("HH:mm:ss")@(m.IsFinal ? "" : " · otomatik yenilenir")</p>
+        </section>
+    </div>
+    <script type="application/json" id="ko-track">@Html.Raw(JsonSerializer.Serialize(config, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+}
+
+@section Scripts {
+    @if (Model is not null)
+    {
+        <partial name="_LeafletScript" />
+        <partial name="_MapTiles" />
+        <script src="~/js/tracking.js" asp-append-version="true"></script>
+    }
+}

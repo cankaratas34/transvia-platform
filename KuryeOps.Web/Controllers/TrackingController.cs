@@ -1,0 +1,43 @@
+using KuryeOps.Web.Services.Tracking;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace KuryeOps.Web.Controllers;
+
+/// <summary>
+/// Müşterinin giriş yapmadan kullandığı takip sayfası. Bozuk, bilinmeyen ya da başka biçimde geçersiz
+/// her token aynı 404 sayfasını alır. Sayfa arama motorlarına kapalıdır ve önbelleğe alınmaz.
+/// </summary>
+[AllowAnonymous]
+[Route("t")]
+public sealed class TrackingController(ITrackingService tracking) : Controller
+{
+    [HttpGet("{token}")]
+    public async Task<IActionResult> Index(string token, CancellationToken ct)
+    {
+        Protect();
+        var model = await tracking.GetAsync(token, ct);
+        if (model is null) Response.StatusCode = StatusCodes.Status404NotFound;
+        ViewData["Token"] = model is null ? null : token;
+        return View(model);
+    }
+
+    /// <summary>Sayfanın 5 sn'de bir çektiği veri. route=true ise kuryeden adrese rota da döner.</summary>
+    [HttpGet("{token}/data")]
+    public async Task<IActionResult> Data(string token, bool route, CancellationToken ct)
+    {
+        Protect();
+        var model = await tracking.GetAsync(token, ct, includeRoute: route);
+        return model is null
+            ? Problem(title: "Takip bağlantısı bulunamadı", detail: "Bağlantı hatalı ya da artık geçerli değil.", statusCode: StatusCodes.Status404NotFound)
+            : Json(model);
+    }
+
+    private void Protect()
+    {
+        Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+        Response.Headers.CacheControl = "no-store";
+        // Token adreste olduğu için başka sitelere Referer ile gitmesin.
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+    }
+}
