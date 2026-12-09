@@ -16,22 +16,22 @@
             <div class="row g-3">
                 <div class="col-md-6">
                     <label asp-for="Input.Name" class="form-label"></label>
-                    <input asp-for="Input.Name" name="Name" class="form-control" autocomplete="name" />
+                    <input asp-for="Input.Name" class="form-control" autocomplete="name" />
                     <span asp-validation-for="Input.Name" class="text-danger small"></span>
                 </div>
                 <div class="col-md-6">
                     <label asp-for="Input.Phone" class="form-label"></label>
-                    <input asp-for="Input.Phone" name="Phone" class="form-control" type="tel" autocomplete="tel" placeholder="05xx xxx xx xx" />
+                    <input asp-for="Input.Phone" class="form-control" type="tel" autocomplete="tel" placeholder="05xx xxx xx xx" />
                     <span asp-validation-for="Input.Phone" class="text-danger small"></span>
                 </div>
                 <div class="col-12">
                     <label asp-for="Input.Email" class="form-label"></label>
-                    <input asp-for="Input.Email" name="Email" class="form-control" type="email" autocomplete="email" />
+                    <input asp-for="Input.Email" class="form-control" type="email" autocomplete="email" />
                     <span asp-validation-for="Input.Email" class="text-danger small"></span>
                 </div>
                 <div class="col-md-5">
                     <label asp-for="Input.District" class="form-label"></label>
-                    <select asp-for="Input.District" name="District" class="form-select">
+                    <select asp-for="Input.District" class="form-select">
                         <option value="">Seçin</option>
                         @foreach (var d in Catalog.Districts)
                         {
@@ -42,17 +42,17 @@
                 </div>
                 <div class="col-md-7">
                     <label asp-for="Input.Address" class="form-label"></label>
-                    <input asp-for="Input.Address" name="Address" class="form-control" autocomplete="street-address" placeholder="Mahalle, cadde, no, daire" />
+                    <input asp-for="Input.Address" class="form-control" autocomplete="street-address" placeholder="Mahalle, cadde, no, daire" />
                     <span asp-validation-for="Input.Address" class="text-danger small"></span>
                 </div>
                 <fieldset class="col-12">
                     <legend class="form-label fs-6">Teslimat</legend>
                     <div class="form-check">
-                        <input class="form-check-input" type="radio" name="ServiceLevel" id="sl-express" value="express" checked="@(i.ServiceLevel == "express")" />
+                        <input class="form-check-input" type="radio" name="Input.ServiceLevel" id="sl-express" value="express" checked="@(i.ServiceLevel == "express")" />
                         <label class="form-check-label" for="sl-express">Ekspres (aynı gün, ~1 saat)</label>
                     </div>
                     <div class="form-check">
-                        <input class="form-check-input" type="radio" name="ServiceLevel" id="sl-standard" value="standard" checked="@(i.ServiceLevel == "standard")" />
+                        <input class="form-check-input" type="radio" name="Input.ServiceLevel" id="sl-standard" value="standard" checked="@(i.ServiceLevel == "standard")" />
                         <label class="form-check-label" for="sl-standard">Standart (gün içinde)</label>
                     </div>
                 </fieldset>

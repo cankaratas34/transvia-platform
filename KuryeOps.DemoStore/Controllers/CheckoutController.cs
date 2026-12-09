@@ -16,13 +16,13 @@ public sealed class CheckoutController(IKuryeOpsClient kuryeOps, StoreOrderBook 
     }
 
     [HttpPost("/odeme"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Index(CheckoutInput input, CancellationToken ct)
+    public async Task<IActionResult> Index([Bind(Prefix = nameof(CheckoutViewModel.Input))] CheckoutInput input, CancellationToken ct)
     {
         var session = HttpContext.Session;
         var cart = CartSession.View(session);
         if (cart.Count == 0) return RedirectToAction("Index", "Cart");
         var district = Catalog.District(input.District);
-        if (input.District is not null && district is null) ModelState.AddModelError(nameof(input.District), "Semt listeden seçilmeli.");
+        if (input.District is not null && district is null) ModelState.AddModelError($"{nameof(CheckoutViewModel.Input)}.{nameof(input.District)}", "Semt listeden seçilmeli.");
         if (!ModelState.IsValid) return View(new CheckoutViewModel(cart, input, null));
 
         var now = clock.GetLocalNow();
