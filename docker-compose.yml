@@ -1,0 +1,75 @@
+# KuryeOps: SQL Server 2022 + web uygulaması + taslak mağaza sitesi.
+# Kullanım:  cp .env.example .env   (değerleri doldurun)  ->  docker compose up --build
+# Adresler:  http://localhost:5005 (KuryeOps), http://localhost:5100 (Moda Kitabevi taslak mağaza)
+# Not: Docker kurulu olmayan bir makinede yazıldı; çalıştırılması doğrulanmadı. Ayrıntı ve bilinen sınırlar: docs/DOCKER.md
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?SA_PASSWORD .env içinde tanımlanmalı}
+      MSSQL_PID: Developer
+    ports:
+      - "14333:1433"          # isteğe bağlı: makineden SSMS ile bağlanmak için
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      SA_PASSWORD: ${SA_PASSWORD}
+    volumes:
+      - ./:/scripts:ro
+    entrypoint: ["/bin/bash", "/scripts/docker/db-init.sh"]
+    restart: "no"
+
+  web:
+    build:
+      context: .
+      dockerfile: KuryeOps.Web/Dockerfile
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      # Development: örnek veri yenileme, canlı kurye simülasyonu ve demo kontrol açık; http üzerinde giriş çerezi çalışır.
+      # Production'da çerezler Secure olur, bu yüzden önüne HTTPS sonlandıran bir ters vekil gerekir.
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ConnectionStrings__KuryeOpsDb: "Server=sqlserver;Database=KuryeOpsDb;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;Encrypt=True"
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:?SEED_ADMIN_PASSWORD .env içinde tanımlanmalı}
+      SeedDemo__Password: ${SEED_DEMO_PASSWORD:?SEED_DEMO_PASSWORD .env içinde tanımlanmalı}
+      App__PublicBaseUrl: ${PUBLIC_BASE_URL:-http://localhost:5005}
+      Ai__ApiKey: ${AI_API_KEY:-}
+    ports:
+      - "5005:8080"
+    volumes:
+      - web-keys:/home/app/.aspnet/DataProtection-Keys   # yeniden başlatınca oturumlar düşmesin
+      - web-docs:/app/App_Data/kurye-belgeleri           # yüklenen kurye belgeleri
+
+  demostore:
+    build:
+      context: .
+      dockerfile: KuryeOps.DemoStore/Dockerfile
+    depends_on:
+      - web
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      KuryeOps__BaseUrl: http://web:8080/
+      KuryeOps__ApiKey: ${DEMOSTORE_API_KEY:-}
+      KuryeOps__WebhookSecret: ${DEMOSTORE_WEBHOOK_SECRET:-}
+    ports:
+      - "5100:8080"
+
+volumes:
+  sqldata:
+  web-keys:
+  web-docs:

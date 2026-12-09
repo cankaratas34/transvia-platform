@@ -1,0 +1,2 @@
+# Konteynerde çalışan kabuk betikleri Windows'ta CRLF'e dönüşmesin.
+*.sh text eol=lf

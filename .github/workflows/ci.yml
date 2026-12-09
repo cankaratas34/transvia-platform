@@ -1,0 +1,39 @@
+# Derle ve test et. Testler veritabanı istemez (EF InMemory + TestServer). Geliştirme Windows'ta yapıldığı ve bir test
+# Windows yol ayırıcısını sınadığı için windows-latest kullanılır.
+name: CI
+
+on:
+  push:
+    branches: ["main", "gece-*"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Geri yükle
+        run: dotnet restore KuryeOps.slnx
+
+      - name: Derle (uyarı = hata)
+        run: dotnet build KuryeOps.slnx -c Release --no-restore -warnaserror
+
+      - name: Test
+        run: dotnet test KuryeOps.slnx -c Release --no-build --logger "trx;LogFileName=test-results.trx" --results-directory TestResults
+
+      - name: Test sonuçlarını yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/*.trx
