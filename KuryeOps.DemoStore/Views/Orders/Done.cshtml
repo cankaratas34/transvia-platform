@@ -1,0 +1,12 @@
+@model StoreOrderRecord
+@{ ViewData["Title"] = "Siparişiniz alındı"; }
+<div class="done">
+    <div class="tick" aria-hidden="true">✓</div>
+    <h1 class="h3">Siparişiniz alındı</h1>
+    <p>Sipariş numaranız <b>@Model.OrderNo</b> (@Model.ExternalRef). Kitaplarınız depoda hazırlanıyor; kurye yola çıkınca SMS ile haber vereceğiz.</p>
+    @if (Model.TrackingUrl is not null)
+    {
+        <a class="btn btn-dark" href="@Model.TrackingUrl" target="_blank" rel="noopener">Siparişimi haritada takip et</a>
+    }
+    <a class="btn btn-outline-secondary" href="/siparislerim">Siparişlerim</a>
+</div>

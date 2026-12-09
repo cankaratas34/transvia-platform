@@ -1,0 +1,76 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Ödeme";
+    var i = Model.Input;
+}
+<h1 class="h3 mb-4">Teslimat bilgileri</h1>
+@if (Model.Error is not null)
+{
+    <div class="alert alert-danger" role="alert"><b>Sipariş verilemedi.</b> @Model.Error</div>
+}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form method="post" action="/odeme" novalidate class="checkout">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Input.Name" class="form-label"></label>
+                    <input asp-for="Input.Name" name="Name" class="form-control" autocomplete="name" />
+                    <span asp-validation-for="Input.Name" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Input.Phone" class="form-label"></label>
+                    <input asp-for="Input.Phone" name="Phone" class="form-control" type="tel" autocomplete="tel" placeholder="05xx xxx xx xx" />
+                    <span asp-validation-for="Input.Phone" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Input.Email" class="form-label"></label>
+                    <input asp-for="Input.Email" name="Email" class="form-control" type="email" autocomplete="email" />
+                    <span asp-validation-for="Input.Email" class="text-danger small"></span>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="Input.District" class="form-label"></label>
+                    <select asp-for="Input.District" name="District" class="form-select">
+                        <option value="">Seçin</option>
+                        @foreach (var d in Catalog.Districts)
+                        {
+                            <option value="@d.Code" selected="@(d.Code == i.District)">@d.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Input.District" class="text-danger small"></span>
+                </div>
+                <div class="col-md-7">
+                    <label asp-for="Input.Address" class="form-label"></label>
+                    <input asp-for="Input.Address" name="Address" class="form-control" autocomplete="street-address" placeholder="Mahalle, cadde, no, daire" />
+                    <span asp-validation-for="Input.Address" class="text-danger small"></span>
+                </div>
+                <fieldset class="col-12">
+                    <legend class="form-label fs-6">Teslimat</legend>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="ServiceLevel" id="sl-express" value="express" checked="@(i.ServiceLevel == "express")" />
+                        <label class="form-check-label" for="sl-express">Ekspres (aynı gün, ~1 saat)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="ServiceLevel" id="sl-standard" value="standard" checked="@(i.ServiceLevel == "standard")" />
+                        <label class="form-check-label" for="sl-standard">Standart (gün içinde)</label>
+                    </div>
+                </fieldset>
+            </div>
+            <p class="small text-secondary mt-3 mb-2">Ödeme teslimatta, kapıda nakit ya da kartla yapılır.</p>
+            <button type="submit" class="btn btn-dark btn-lg">Siparişi ver</button>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <div class="summary">
+            <h2 class="h6 mb-3">Sepetiniz</h2>
+            @foreach (var l in Model.Cart.Lines)
+            {
+                <div class="d-flex justify-content-between small mb-1"><span>@l.Quantity × @l.Product.Title</span><span>@l.Total.ToString("N0") ₺</span></div>
+            }
+            <hr />
+            <div class="d-flex justify-content-between"><span>Toplam</span><b>@Model.Cart.Total.ToString("N0") ₺</b></div>
+            <a href="/sepet" class="small d-inline-block mt-2">Sepeti düzenle</a>
+        </div>
+    </div>
+</div>

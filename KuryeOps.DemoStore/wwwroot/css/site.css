@@ -1,0 +1,33 @@
+/* Moda Kitabevi: bilerek sıradan, açık renkli bir e-ticaret görünümü (KuryeOps'un koyu cam dilinden ayrı). */
+:root { --paper: #fbfaf7; --ink: #1d1b19; --muted: #6b665f; --line: #e7e3dc; --brand: #8a3b12; }
+body { background: var(--paper); color: var(--ink); font-family: Georgia, "Times New Roman", serif; }
+.btn, .form-control, .form-select, .small, nav, table, .alert, label, legend { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.store-top { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 0; }
+.logo { font-size: 24px; text-decoration: none; color: var(--ink); letter-spacing: .3px; }
+.logo span { color: var(--brand); font-style: italic; }
+.store-top nav a { padding: 8px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.store-top nav a[aria-current=page] { background: #f1ede6; }
+.cart-link .count { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--brand); color: #fff; font-size: 12px; text-align: center; }
+.hero { padding: 26px 0 30px; }
+.hero h1 { font-size: clamp(26px, 4vw, 40px); }
+.hero p { color: var(--muted); }
+.product { display: flex; flex-direction: column; height: 100%; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.product h2 { font-size: 17px; margin: 12px 0 2px; }
+.product .author { color: var(--muted); margin: 0; font-size: 14px; }
+.product .blurb { font-size: 13.5px; color: var(--muted); margin: 8px 0 12px; }
+.price { font-family: system-ui, sans-serif; }
+.cover { aspect-ratio: 3 / 4; border-radius: 6px; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; color: #fff;
+  background: linear-gradient(160deg, hsl(var(--h) 45% 42%), hsl(var(--h) 50% 24%)); box-shadow: inset 6px 0 0 rgba(0, 0, 0, .18); }
+.cover span { font-size: 18px; line-height: 1.15; }
+.cover small { opacity: .8; margin-top: 4px; font-size: 12px; }
+.mini-cover { width: 38px; height: 50px; border-radius: 4px; background: linear-gradient(160deg, hsl(var(--h) 45% 42%), hsl(var(--h) 50% 24%)); flex: none; }
+.summary { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.checkout { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+.done { max-width: 560px; margin: 40px auto; text-align: center; }
+.done .tick { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center; background: #e6f4ea; color: #1e7b3c; font-size: 30px; }
+.done .btn { margin: 6px; }
+.status { display: inline-block; padding: 3px 10px; border-radius: 12px; background: #eee; font-size: 13px; font-family: system-ui, sans-serif; }
+.status.st-ontheway, .status.st-pickedup { background: #fff1e0; color: #8a4b00; }
+.status.st-delivered { background: #e6f4ea; color: #1e7b3c; }
+.status.st-failed, .status.st-cancelled, .status.st-returned { background: #fdecec; color: #a12222; }
+.store-foot { border-top: 1px solid var(--line); padding: 24px 0 40px; margin-top: 40px; color: var(--muted); font-size: 14px; }

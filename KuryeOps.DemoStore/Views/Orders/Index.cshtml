@@ -1,0 +1,36 @@
+@model IReadOnlyList<StoreOrderRecord>
+@{ ViewData["Title"] = "Siparişlerim"; }
+<div data-autorefresh="5">
+    <h1 class="h3 mb-1">Siparişlerim</h1>
+    <p class="small text-secondary mb-4">Durumlar kargo sisteminden anlık gelir; sayfa 5 saniyede bir yenilenir.</p>
+    @if (Model.Count == 0)
+    {
+        <p class="text-secondary">Bu tarayıcıdan henüz sipariş verilmedi.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Sipariş</th><th>Kitaplar</th><th class="text-end">Tutar</th><th>Durum</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var o in Model)
+                    {
+                        <tr>
+                            <td><b>@o.OrderNo</b><div class="small text-secondary">@o.CreatedAt.ToString("dd.MM HH:mm")</div></td>
+                            <td class="small">@string.Join(", ", o.Lines.Select(l => $"{l.Quantity} × {l.Name}"))</td>
+                            <td class="text-end text-nowrap">@o.Total.ToString("N0") ₺</td>
+                            <td><span class="status st-@o.Status.ToLowerInvariant()">@o.StatusLabel</span>
+                                @if (o.LastEventAt is { } at) { <div class="small text-secondary">@at.ToLocalTime().ToString("HH:mm:ss")</div> }</td>
+                            <td>@if (o.TrackingUrl is not null) { <a href="@o.TrackingUrl" target="_blank" rel="noopener">Takip</a> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+@section Scripts {
+    <script>
+        setInterval(() => { if (document.visibilityState === 'visible') location.reload(); }, 5000);
+    </script>
+}

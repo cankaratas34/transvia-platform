@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\KuryeOps.Web\KuryeOps.Web.csproj" />
+    <ProjectReference Include="..\KuryeOps.DemoStore\KuryeOps.DemoStore.csproj" />
   </ItemGroup>
 
 </Project>

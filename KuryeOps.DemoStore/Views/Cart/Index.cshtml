@@ -1,0 +1,40 @@
+@model CartViewModel
+@{ ViewData["Title"] = "Sepet"; }
+<h1 class="h3 mb-4">Sepetim</h1>
+@if (Model.Count == 0)
+{
+    <p class="text-secondary">Sepetiniz boş. <a href="/">Kitaplara göz atın</a>.</p>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <ul class="list-group">
+                @foreach (var l in Model.Lines)
+                {
+                    <li class="list-group-item d-flex align-items-center gap-3 py-3">
+                        <div class="mini-cover" style="--h:@l.Product.Hue" aria-hidden="true"></div>
+                        <div class="flex-grow-1">
+                            <b>@l.Product.Title</b><div class="small text-secondary">@l.Product.Author · @l.Product.Price.ToString("N0") ₺</div>
+                        </div>
+                        <form method="post" action="/sepet/guncelle" class="d-flex gap-2 align-items-center">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="sku" value="@l.Product.Sku" />
+                            <label class="visually-hidden" for="q-@l.Product.Sku">Adet</label>
+                            <input id="q-@l.Product.Sku" name="quantity" type="number" min="0" max="20" value="@l.Quantity" class="form-control form-control-sm" style="width:72px" />
+                            <button class="btn btn-sm btn-outline-secondary" type="submit">Güncelle</button>
+                        </form>
+                        <b class="text-nowrap" style="min-width:80px;text-align:right">@l.Total.ToString("N0") ₺</b>
+                    </li>
+                }
+            </ul>
+        </div>
+        <div class="col-lg-4">
+            <div class="summary">
+                <div class="d-flex justify-content-between"><span>Ara toplam</span><b>@Model.Total.ToString("N0") ₺</b></div>
+                <div class="d-flex justify-content-between small text-secondary mt-1"><span>Teslimat</span><span>Ödeme adımında</span></div>
+                <a href="/odeme" class="btn btn-dark w-100 mt-3">Ödemeye geç</a>
+            </div>
+        </div>
+    </div>
+}
