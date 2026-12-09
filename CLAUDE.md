@@ -16,7 +16,7 @@ Kapsam kararı: gerçek SaaS (çok kiracılı izolasyon) yapılmayacak. Raporda 
 2. Sipariş detayı: süreç çizelgesi, trafiğe göre tahmini teslim, kurye değiştirme.
 3. Müşteri portalı: ürün kataloğu, sepet, sipariş verme, siparişlerim, haritalı takip.
 4. Kurye mobil ekranı: rota, tek dokunuşla durum değiştirme.
-Roller: Admin, Dispatcher, Courier, Customer.
+Roller: Admin, Dispatcher, Courier, Customer, MerchantStaff (mağaza personeli, `merchant_id` claim'iyle tek mağazaya bağlı). `System` Identity rolü değil; otomatik geçişlerin aktörü.
 
 ## Motor ("otomasyon değil" kısmı)
 - Teslimat durum makinesi: Created → Assigned → PickedUp → OnTheWay → Delivered / Failed / Cancelled. Her geçiş `DeliveryEvents` tablosuna yazılır.
@@ -33,13 +33,14 @@ Hocanın örneğindeki hata: `Create(Parcel parcel)` entity'yi doğrudan bind ed
 Gizli bilgiler repoda tutulmaz. İsteğe bağlı: Docker (multi-stage + SQL Server 2022 compose), GitHub Actions CI, Azure (sadece ek puan).
 Not: Identity (code-first) ile alan şeması (DB-first) iki ayrı DbContext'te; pipeline ikisini de yönetmeli.
 
-## Veritabanı (37 tablo + 6 yeni)
+## Veritabanı (47 tablo: 37 + 6 + 4 API)
 - Filo: VehicleTypes, Vehicles, Couriers, CourierZones, Shifts, CourierShifts
 - Müşteri: Customers, CustomerAddresses, Zones
 - Sipariş: SlaPolicies, OrderStatuses, Orders, Deliveries, DeliveryEvents, FailureReasons
 - Olay: IncidentTypes, Incidents, Compensations, Ratings, Notifications
 - Ek: Merchants, Hubs, PackageTypes, OrderItems, PaymentMethods, Payments, Invoices, PricingRules, Coupons, CourierLocations, RoutePlans, RouteStops, VehicleMaintenance, FuelLogs, CourierDocuments, ReturnRequests, AuditLogs
 - Yeni (müşteri portalı, tema, trafik): Products, ProductCategories, Carts, CartItems, SectorProfiles, TrafficSnapshots
+- API ve durum makinesi (`scripts_v2_api.sql`, tekrar çalıştırılabilir): ApiKeys, WebhookEndpoints, WebhookDeliveries, OrderStatusTransitions. Orders'a TrackingToken, ExternalRef, IdempotencyKey, RowVersion; Deliveries.CourierId boş olabilir; Merchants.SectorProfileId; Notifications'a Channel/Recipient/DeliveryStatus.
 Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "lookup" ekranı. Sistemin yazdığı tablolar salt okunur.
 
 ## Tasarım yönü
@@ -51,9 +52,24 @@ Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "
   - İlk taslak (beğenilmedi, yapay zeka kokuyor): https://claude.ai/artifact/HzPGne299geosWN6RoFv5M
 - Referanslar: cam panelli filo/olay haritası ve gemi komuta ekranı. Birebir kopyalanmaz, sadece yön alınır.
 
+## Uygulanan mimari (9 Aralık 2026, plan: docs/2026-12-09-api-ve-durum-makinesi.md)
+- Dış mağaza API'si: `POST /api/v1/orders` (201, aynı `Idempotency-Key` → 200 + duplicate), `GET /api/v1/orders/{no}`, `POST /api/v1/orders/{no}/cancel`. Kimlik `X-Api-Key` (ApiKey şeması, yalnızca SHA-256 özeti saklanır). Hatalar Türkçe ProblemDetails; başka mağazanın siparişi = 404.
+- Durum makinesi `IOrderStateMachine`: Created → Preparing → Packed → Assigned → PickedUp → OnTheWay → Delivered / Failed → Returned; Cancelled (Created/Preparing/Packed'ten). Kurallar `OrderStatusTransitions`'ta (sektör profili + rol). Her geçiş DeliveryEvents'e; OrderStatusId eşzamanlılık belirteci (aynı anda aynı geçiş: biri kazanır, diğeri 409).
+- Packed → otomatik kurye atama (`CourierAssignmentService`); kurye yoksa `UnassignedRetryService` 30 sn'de bir dener.
+- Yan etkiler durum değişikliğini bekletmez: `NotificationService` (simüle e-posta/SMS satırları), `WebhookDispatcher` kuyruğu + `WebhookSenderService` (HMAC-SHA256 imza, 5 sn zaman aşımı, 5 sn/30 sn/2 dk yeniden deneme).
+- Takip: `/t/{token}` giriş gerektirmez, noindex, telefon/adres yok, 5 sn yoklama; bozuk ve bilinmeyen token aynı 404.
+- Panel: `/Orders` (aşama düğmeleri, elle atama/kurye değiştirme), `/ApiKeys` (Admin: anahtar ve webhook; ham değer bir kez gösterilir), `/Notifications`.
+- Demo (yalnız Development): açılışta ve Admin düğmesiyle `DemoDataService` örnek veriyi "şimdi"ye göre yeniler; `CourierSimulationService` kuryeyi OSRM rotasında ilerletir, varınca durum makinesiyle teslim eder.
+
+## Çalıştırma
+- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory, 71 test).
+- Sırlar user-secrets'ta: `SeedAdmin:Password`, `SeedDemo:Password` (magaza@ ve kargo@kuryeops.local). Repoda parola/anahtar yok.
+- Veritabanı: LocalDB `KuryeOpsDb`; `scripts.sql` sonra `scripts_v2_api.sql`, `sqlcmd -I -f 65001` ile. Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
+- Demo adımları: `docs/DEMO_AKISI.md`; örnek sipariş: `scripts/demo-order.ps1 -ApiKey ko_live_...`.
+
 ## Sıradaki işler
-1. Müşteri portalı ekran tasarımı (ürün, sepet, sipariş, takip).
-2. Kurye mobil ve sipariş detayı ekranlarını yeni yöne taşıma.
-3. ER diyagramı ve `scripts.sql` (DB-first: adlandırılmış kısıtlar, CHECK, indeks, seed).
-4. Proje iskeleti, Identity + roller, CRUD, motor, panolar.
+1. 3C Kurye mobil ekranı (rota, tek dokunuşla durum; şimdilik kurye geçişlerini Dispatcher yapıyor).
+2. 3D `KuryeOps.DemoStore`: taslak mağaza sitesi (API'yi `demo-order.ps1` yerine gerçek bir siteden çağırır, webhook alır).
+3. 3E Ek testler: TrafficService, SLA izleme `BackgroundService`.
+4. Müşteri portalı (ürün, sepet) ve sipariş detayı ekranlarını yeni yöne taşıma; ER diyagramı.
 5. İsteğe bağlı: Docker, CI, Azure.
