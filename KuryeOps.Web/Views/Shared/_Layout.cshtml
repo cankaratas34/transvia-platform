@@ -5,11 +5,11 @@
     var controller = ViewContext.RouteData.Values["controller"] as string;
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
     var isOps = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Dispatcher);
-    var isCourier = User.IsInRole(Roles.Courier) || User.IsInRole(Roles.Admin);
-    var isPanel = isOps || User.IsInRole(Roles.MerchantStaff);
     var isAdmin = User.IsInRole(Roles.Admin);
-    string? Current(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+    var adminMenu = signedIn ? AdminMenu.MenuFor(KuryeOps.Web.Controllers.AdminController.ScopeOf(User)) : [];
 }
+@inject KuryeOps.Web.Services.Admin.AdminRegistry AdminMenu
+
 <!DOCTYPE html>
 <html lang="tr" data-bs-theme="dark" data-sector="@profile.Code" data-map-layer="@profile.MapLayer" style="--a:@profile.AccentColor">
 <head>
@@ -34,25 +34,21 @@
         @if (signedIn)
         {
             <nav class="tabs glass" aria-label="Bölümler">
-                @if (isOps)
+                <partial name="_NavLinks" />
+                @if (adminMenu.Count > 0)
                 {
-                    <a asp-controller="Dashboard" asp-action="Index" aria-current="@Current("Dashboard")">Canlı harita</a>
-                }
-                @if (isPanel)
-                {
-                    <a asp-controller="Orders" asp-action="Index" aria-current="@Current("Orders")">Siparişler</a>
-                    <a asp-controller="Notifications" asp-action="Index" aria-current="@Current("Notifications")">Bildirimler</a>
-                }
-                @if (isAdmin)
-                {
-                    <a asp-controller="ApiKeys" asp-action="Index" aria-current="@Current("ApiKeys")">Entegrasyon</a>
-                }
-                @* Kurye kendi mobil düzenini kullanır; üst menüde bu sekme yalnızca gemi profilinde (gemi komuta ekranı) görünür. *@
-                @if (isCourier && profile.Code == "ship")
-                {
-                    <a asp-controller="Courier" asp-action="Index" aria-current="@Current("Courier")">@Terms.Unit ekranı</a>
+                    <div class="menu">
+                        <button type="button" class="menu-btn" aria-expanded="false" aria-controls="adm-menu" aria-current="@(controller == "Admin" ? "page" : null)">Yönetim <span aria-hidden="true">▾</span></button>
+                        <div id="adm-menu" class="menu-panel glass" hidden>
+                            <partial name="_AdminNav" model="adminMenu" />
+                            <a class="all" asp-controller="Admin" asp-action="Index">Tüm yönetim ekranları →</a>
+                        </div>
+                    </div>
                 }
             </nav>
+            <button type="button" class="navbtn glass" aria-expanded="false" aria-controls="drawer">
+                <span aria-hidden="true">☰</span> Menü
+            </button>
 
             <form class="seg glass" method="post" asp-controller="Sector" asp-action="Select" role="group" aria-label="Sektör profili">
                 <input type="hidden" name="ReturnUrl" value="@returnUrl" />
@@ -70,6 +66,17 @@
             </form>
         }
     </header>
+    @if (signedIn)
+    {
+        <nav id="drawer" class="drawer glass" aria-label="Menü" hidden>
+            <div class="drawer-main"><partial name="_NavLinks" /></div>
+            @if (adminMenu.Count > 0)
+            {
+                <h2><a asp-controller="Admin" asp-action="Index">Yönetim</a></h2>
+                <partial name="_AdminNav" model="adminMenu" />
+            }
+        </nav>
+    }
 
     <main id="main" tabindex="-1">
         @RenderBody()

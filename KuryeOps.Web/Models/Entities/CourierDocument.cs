@@ -17,5 +17,15 @@ public partial class CourierDocument
 
     public string Status { get; set; } = null!;
 
+    public string? StoredFileName { get; set; }
+
+    public string? OriginalFileName { get; set; }
+
+    public string? ContentType { get; set; }
+
+    public int? FileSizeBytes { get; set; }
+
+    public DateTime? UploadedAt { get; set; }
+
     public virtual Courier Courier { get; set; } = null!;
 }

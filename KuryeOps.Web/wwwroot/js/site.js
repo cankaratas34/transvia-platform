@@ -49,3 +49,41 @@
     show((e.submitter && e.submitter.dataset.veil) || form.dataset.veil);
   });
 })();
+
+// Açılır menü / çekmece düğmeleri (aria-controls) ve silme onayı (form[data-confirm]).
+(function () {
+  'use strict';
+  const toggles = Array.from(document.querySelectorAll('.menu-btn[aria-controls], .navbtn[aria-controls]'));
+  function close(btn) {
+    const panel = document.getElementById(btn.getAttribute('aria-controls'));
+    btn.setAttribute('aria-expanded', 'false');
+    if (panel) panel.hidden = true;
+  }
+  toggles.forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const panel = document.getElementById(btn.getAttribute('aria-controls'));
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    toggles.filter(b => b !== btn).forEach(close);
+    btn.setAttribute('aria-expanded', String(open));
+    if (panel) {
+      panel.hidden = !open;
+      if (open) { const first = panel.querySelector('a, button'); if (first) first.focus(); }
+    }
+  }));
+  document.addEventListener('click', e => {
+    toggles.forEach(btn => {
+      const panel = document.getElementById(btn.getAttribute('aria-controls'));
+      if (panel && !panel.hidden && !panel.contains(e.target)) close(btn);
+    });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    toggles.forEach(btn => { if (btn.getAttribute('aria-expanded') === 'true') { close(btn); btn.focus(); } });
+  });
+
+  // Onay iptal edilirse sayfa geçiş katmanı açılmasın: yakalama aşamasında durdurulur.
+  document.addEventListener('submit', e => {
+    const msg = e.target.dataset && e.target.dataset.confirm;
+    if (msg && !window.confirm(msg)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+})();

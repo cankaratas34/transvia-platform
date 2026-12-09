@@ -1,0 +1,11 @@
+@model AdminListViewModel
+@{
+    ViewData["Title"] = Model.Resource.Title;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <partial name="_AdminList" model="Model" />
+</div></div>

@@ -17,6 +17,8 @@ public partial class Zone
 
     public bool IsActive { get; set; }
 
+    public decimal TrafficFactor { get; set; }
+
     public virtual ICollection<CustomerAddress> CustomerAddresses { get; set; } = new List<CustomerAddress>();
 
     public virtual ICollection<Hub> Hubs { get; set; } = new List<Hub>();

@@ -1,0 +1,160 @@
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using System.Reflection
+@using KuryeOps.Web.Services.Admin
+@using Microsoft.AspNetCore.Mvc
+@model AdminFormViewModel
+@{
+    var r = Model.Resource;
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var props = Model.Form.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(pr => pr.CanWrite).ToList();
+    var state = ViewData.ModelState;
+
+    string? Attempted(string name) => state.TryGetValue(name, out var e) && e.RawValue is not null ? e.AttemptedValue : null;
+    string Text(object? v) => v switch
+    {
+        null => "",
+        decimal d => d.ToString("0.######", tr),
+        DateOnly d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        TimeOnly t => t.ToString("HH:mm", CultureInfo.InvariantCulture),
+        DateTime dt => dt.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture),
+        _ => Convert.ToString(v, CultureInfo.InvariantCulture) ?? ""
+    };
+    ISet<string> Selected(PropertyInfo pr)
+    {
+        if (state.TryGetValue(pr.Name, out var e) && e.RawValue is not null)
+            return (e.RawValue as string[] ?? [e.RawValue.ToString()!]).ToHashSet();
+        return (pr.GetValue(Model.Form) as System.Collections.IEnumerable)?.Cast<object>()
+            .Select(o => Convert.ToString(o, CultureInfo.InvariantCulture)!).ToHashSet() ?? new HashSet<string>();
+    }
+}
+<form method="post" class="glass adm-form" novalidate enctype="@(r.HasFileUpload ? "multipart/form-data" : "application/x-www-form-urlencoded")"
+      data-veil="Kaydediliyor">
+    @Html.AntiForgeryToken()
+    @if (state.TryGetValue("", out var general) && general.Errors.Count > 0)
+    {
+        <div class="validation-summary-errors" role="alert"><ul>@foreach (var e in general.Errors) { <li>@e.ErrorMessage</li> }</ul></div>
+    }
+    else if (!state.IsValid)
+    {
+        <div class="validation-summary-errors" role="alert"><ul><li>Formda düzeltilmesi gereken alanlar var.</li></ul></div>
+    }
+
+    <div class="fields">
+    @foreach (var pr in props)
+    {
+        var name = pr.Name;
+        var id = "f-" + name;
+        var display = pr.GetCustomAttribute<DisplayAttribute>();
+        var label = display?.GetName() ?? name;
+        var help = display?.GetDescription();
+        var type = Nullable.GetUnderlyingType(pr.PropertyType) ?? pr.PropertyType;
+        var value = Attempted(name) ?? Text(pr.GetValue(Model.Form));
+        var required = pr.GetCustomAttribute<RequiredAttribute>() is not null;
+        var max = pr.GetCustomAttribute<StringLengthAttribute>()?.MaximumLength;
+        var lookup = pr.GetCustomAttribute<LookupAttribute>();
+        var dataType = pr.GetCustomAttribute<DataTypeAttribute>()?.DataType;
+        var errors = state.TryGetValue(name, out var entry) ? entry.Errors : null;
+        var invalid = errors is { Count: > 0 };
+        var describedBy = string.Join(" ", new[] { help is null ? null : id + "-h", invalid ? id + "-e" : null }.Where(x => x is not null));
+        var readOnly = pr.GetCustomAttribute<CreateOnlyAttribute>() is not null && !Model.IsNew;
+        var options = lookup is not null && Model.Options.TryGetValue(lookup.Key, out var o) ? o : [];
+
+        if (pr.GetCustomAttribute<HiddenInputAttribute>() is not null)
+        {
+            <input type="hidden" name="@name" value="@value" />
+            continue;
+        }
+
+        var wide = dataType == DataType.MultilineText || (lookup is not null && typeof(System.Collections.IEnumerable).IsAssignableFrom(type) && type != typeof(string));
+        <div class="field @(wide ? "wide" : null)">
+            @if (lookup is not null && wide)
+            {
+                var selected = Selected(pr);
+                <fieldset aria-describedby="@(describedBy.Length > 0 ? describedBy : null)">
+                    <legend class="form-label">@label</legend>
+                    @if (options.Count == 0) { <p class="muted small">Seçilecek kayıt yok.</p> }
+                    <div class="checks">
+                        @foreach (var opt in options)
+                        {
+                            var cid = id + "-" + opt.Value;
+                            <label class="check" for="@cid">
+                                <input type="checkbox" class="form-check-input" id="@cid" name="@name" value="@opt.Value" checked="@selected.Contains(opt.Value!)" />
+                                <span>@opt.Text</span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+            }
+            else if (type == typeof(bool))
+            {
+                <div class="form-check form-switch">
+                    <input type="hidden" name="@name" value="false" />
+                    <input class="form-check-input" type="checkbox" role="switch" id="@id" name="@name" value="true"
+                           checked="@(value.Equals("true", StringComparison.OrdinalIgnoreCase))" disabled="@readOnly"
+                           aria-describedby="@(describedBy.Length > 0 ? describedBy : null)" />
+                    <label class="form-check-label" for="@id">@label</label>
+                </div>
+            }
+            else
+            {
+                <label class="form-label" for="@id">@label@if (required && !readOnly) {<span class="req" aria-hidden="true"> *</span>}</label>
+                if (readOnly)
+                {
+                    <input type="hidden" name="@name" value="@value" />
+                    <input class="form-control" id="@id" value="@(lookup is null ? value : options.FirstOrDefault(x => x.Value == value)?.Text ?? value)" readonly />
+                }
+                else if (lookup is not null)
+                {
+                    <select class="form-select @(invalid ? "input-validation-error" : null)" id="@id" name="@name" required="@required"
+                            aria-invalid="@(invalid ? "true" : null)" aria-describedby="@(describedBy.Length > 0 ? describedBy : null)">
+                        <option value="">@(required ? "Seçin…" : "— Yok —")</option>
+                        @foreach (var opt in options)
+                        {
+                            <option value="@opt.Value" selected="@(opt.Value == value)" disabled="@opt.Disabled">@opt.Text</option>
+                        }
+                    </select>
+                }
+                else if (type == typeof(IFormFile))
+                {
+                    <input class="form-control @(invalid ? "input-validation-error" : null)" type="file" id="@id" name="@name" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                           aria-invalid="@(invalid ? "true" : null)" aria-describedby="@(describedBy.Length > 0 ? describedBy : null)" />
+                }
+                else if (dataType == DataType.MultilineText)
+                {
+                    <textarea class="form-control @(invalid ? "input-validation-error" : null)" id="@id" name="@name" rows="3" maxlength="@max" required="@required"
+                              aria-invalid="@(invalid ? "true" : null)" aria-describedby="@(describedBy.Length > 0 ? describedBy : null)">@value</textarea>
+                }
+                else
+                {
+                    var (inputType, mode) = type switch
+                    {
+                        _ when type == typeof(DateOnly) => ("date", (string?)null),
+                        _ when type == typeof(TimeOnly) => ("time", null),
+                        _ when type == typeof(DateTime) => ("datetime-local", null),
+                        _ when type == typeof(int) || type == typeof(long) || type == typeof(byte) => ("number", "numeric"),
+                        _ when type == typeof(decimal) => ("text", "decimal"),
+                        _ when pr.GetCustomAttribute<EmailAddressAttribute>() is not null => ("email", "email"),
+                        _ when pr.GetCustomAttribute<PhoneAttribute>() is not null => ("tel", "tel"),
+                        _ when pr.GetCustomAttribute<UIHintAttribute>()?.UIHint == "color" => ("color", null),
+                        _ => ("text", null)
+                    };
+                    <input class="form-control @(inputType == "color" ? "form-control-color" : null) @(invalid ? "input-validation-error" : null)" type="@inputType" inputmode="@mode"
+                           id="@id" name="@name" value="@value" maxlength="@max" required="@required" autocomplete="off"
+                           aria-invalid="@(invalid ? "true" : null)" aria-describedby="@(describedBy.Length > 0 ? describedBy : null)" />
+                }
+            }
+            @if (help is not null) { <div class="form-text" id="@id-h">@help</div> }
+            @if (invalid)
+            {
+                <div class="field-validation-error" id="@id-e">@string.Join(" ", errors!.Select(e => e.ErrorMessage))</div>
+            }
+        </div>
+    }
+    </div>
+
+    <div class="adm-actions">
+        <button type="submit" class="btn btn-accent">@(Model.IsNew ? "Ekle" : "Kaydet")</button>
+        <a class="btn btn-ghost" asp-action="List" asp-route-key="@r.Key">Vazgeç</a>
+    </div>
+</form>

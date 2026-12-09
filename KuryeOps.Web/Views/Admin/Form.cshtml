@@ -1,0 +1,24 @@
+@model AdminFormViewModel
+@{
+    var r = Model.Resource;
+    ViewData["Title"] = (Model.IsNew ? "Yeni " + r.Singular : r.Title + " · düzenle");
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-narrow adm-narrow">
+    <div class="ph">
+        <div>
+            <p class="crumb"><a asp-action="Index">Yönetim</a> · <a asp-action="List" asp-route-key="@r.Key">@r.Title</a></p>
+            <h1>@(Model.IsNew ? "Yeni " + r.Singular : "Düzenle")</h1>
+            @if (r.Description is not null) { <p>@r.Description</p> }
+        </div>
+        @if (!Model.IsNew && r.HasDetail)
+        {
+            <a class="btn btn-ghost" asp-action="Detail" asp-route-key="@r.Key" asp-route-id="@Model.Id">Ayrıntı</a>
+        }
+    </div>
+    <partial name="_Flash" />
+    <partial name="_AdminForm" model="Model" />
+</div></div>

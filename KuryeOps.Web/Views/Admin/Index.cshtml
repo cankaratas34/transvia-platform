@@ -1,0 +1,34 @@
+@using KuryeOps.Web.Services.Admin
+@model IReadOnlyList<IGrouping<string, IAdminResource>>
+@{
+    ViewData["Title"] = "Yönetim";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <h1>Yönetim</h1>
+            <p>Kayıtları ekleyin, düzenleyin ya da pasif yapın. Her değişiklik denetim kaydına yazılır.</p>
+        </div>
+    </div>
+    <div class="adm-hub">
+        @foreach (var group in Model)
+        {
+            <section class="glass" aria-labelledby="g-@group.Key.GetHashCode()">
+                <h2 id="g-@group.Key.GetHashCode()">@group.Key</h2>
+                <ul>
+                    @foreach (var r in group)
+                    {
+                        <li>
+                            <a asp-action="List" asp-route-key="@r.Key">@r.Title</a>
+                            @if (r.Description is not null) { <small>@r.Description</small> }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+</div></div>

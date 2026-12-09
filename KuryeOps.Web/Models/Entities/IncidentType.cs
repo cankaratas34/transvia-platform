@@ -9,5 +9,7 @@ public partial class IncidentType
 
     public string TypeName { get; set; } = null!;
 
+    public string? Code { get; set; }
+
     public virtual ICollection<Incident> Incidents { get; set; } = new List<Incident>();
 }

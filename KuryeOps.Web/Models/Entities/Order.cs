@@ -75,7 +75,7 @@ public partial class Order
 
     public virtual ICollection<Payment> Payments { get; set; } = new List<Payment>();
 
-    public virtual ICollection<ReturnRequest> ReturnRequests { get; set; } = new List<ReturnRequest>();
+    public virtual ReturnRequest? ReturnRequest { get; set; }
 
     public virtual SlaPolicy SlaPolicy { get; set; } = null!;
 

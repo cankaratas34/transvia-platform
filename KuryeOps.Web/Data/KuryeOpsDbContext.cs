@@ -275,11 +275,15 @@ public partial class KuryeOpsDbContext : DbContext
         {
             entity.HasIndex(e => e.CourierId, "IX_CourierDocuments_CourierId");
 
+            entity.Property(e => e.ContentType).HasMaxLength(100);
             entity.Property(e => e.DocumentNo).HasMaxLength(40);
             entity.Property(e => e.DocumentType).HasMaxLength(40);
+            entity.Property(e => e.OriginalFileName).HasMaxLength(260);
             entity.Property(e => e.Status)
                 .HasMaxLength(10)
                 .HasDefaultValue("Valid", "DF_CourierDocuments_Status");
+            entity.Property(e => e.StoredFileName).HasMaxLength(100);
+            entity.Property(e => e.UploadedAt).HasPrecision(0);
 
             entity.HasOne(d => d.Courier).WithMany(p => p.CourierDocuments)
                 .HasForeignKey(d => d.CourierId)
@@ -509,6 +513,11 @@ public partial class KuryeOpsDbContext : DbContext
         {
             entity.HasIndex(e => e.TypeName, "UQ_IncidentTypes_Name").IsUnique();
 
+            entity.HasIndex(e => e.Code, "UX_IncidentTypes_Code")
+                .IsUnique()
+                .HasFilter("([Code] IS NOT NULL)");
+
+            entity.Property(e => e.Code).HasMaxLength(30);
             entity.Property(e => e.TypeName).HasMaxLength(60);
         });
 
@@ -839,6 +848,8 @@ public partial class KuryeOpsDbContext : DbContext
 
             entity.HasIndex(e => e.OrderId, "IX_ReturnRequests_OrderId");
 
+            entity.HasIndex(e => e.OrderId, "UX_ReturnRequests_OrderId").IsUnique();
+
             entity.Property(e => e.CreatedAt)
                 .HasPrecision(0)
                 .HasDefaultValueSql("(sysdatetime())", "DF_ReturnRequests_CreatedAt");
@@ -852,8 +863,8 @@ public partial class KuryeOpsDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ReturnRequests_Customers");
 
-            entity.HasOne(d => d.Order).WithMany(p => p.ReturnRequests)
-                .HasForeignKey(d => d.OrderId)
+            entity.HasOne(d => d.Order).WithOne(p => p.ReturnRequest)
+                .HasForeignKey<ReturnRequest>(d => d.OrderId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_ReturnRequests_Orders");
         });
@@ -1079,6 +1090,9 @@ public partial class KuryeOpsDbContext : DbContext
                 .HasMaxLength(60)
                 .HasDefaultValue("İstanbul", "DF_Zones_City");
             entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Zones_IsActive");
+            entity.Property(e => e.TrafficFactor)
+                .HasDefaultValue(1.00m, "DF_Zones_TrafficFactor")
+                .HasColumnType("decimal(4, 2)");
             entity.Property(e => e.ZoneName).HasMaxLength(80);
         });
 

@@ -1,0 +1,62 @@
+@model AdminDetailViewModel
+@{
+    var r = Model.Resource;
+    var d = Model.Detail;
+    ViewData["Title"] = d.Title;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <p class="crumb"><a asp-action="Index">Yönetim</a> · <a asp-action="List" asp-route-key="@r.Key">@r.Title</a></p>
+            <h1>@d.Title</h1>
+        </div>
+        <div class="actions">
+            @foreach (var link in d.Links)
+            {
+                <a class="btn @(link.Primary ? "btn-accent" : "btn-ghost")" href="@link.Url">@link.Label</a>
+            }
+            @if (r.CanEdit)
+            {
+                <a class="btn btn-ghost" asp-action="Edit" asp-route-key="@r.Key" asp-route-id="@Model.Id">Düzenle</a>
+            }
+        </div>
+    </div>
+    <partial name="_Flash" />
+    <div class="detail">
+        <section class="glass card" aria-labelledby="kv-h">
+            <h2 id="kv-h">Bilgiler</h2>
+            @foreach (var f in d.Fields)
+            {
+                <div class="row-kv"><span>@f.Key</span><b>@f.Value</b></div>
+            }
+        </section>
+        <div>
+            @foreach (var s in d.Sections)
+            {
+                <section class="glass card tbl-wrap" aria-label="@s.Title">
+                    <h2>@s.Title</h2>
+                    @if (s.Rows.Count == 0)
+                    {
+                        <p class="muted">@(s.Empty ?? "Kayıt yok.")</p>
+                    }
+                    else
+                    {
+                        <table class="tbl adm">
+                            <thead><tr>@foreach (var h in s.Headers) { <th scope="col">@h</th> }</tr></thead>
+                            <tbody>
+                                @foreach (var row in s.Rows)
+                                {
+                                    <tr>@for (var i = 0; i < row.Count; i++) { <td data-label="@s.Headers[i]">@row[i]</td> }</tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </section>
+            }
+        </div>
+    </div>
+</div></div>

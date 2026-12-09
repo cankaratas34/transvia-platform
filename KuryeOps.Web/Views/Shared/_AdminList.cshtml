@@ -1,0 +1,160 @@
+@model AdminListViewModel
+@{
+    var r = Model.Resource;
+    var p = Model.Page;
+    var q = p.Query;
+    var searching = !string.IsNullOrWhiteSpace(q.Search) || q.Filter is not null || q.From is not null || q.To is not null;
+    var actions = r.CanEdit || r.CanDelete || r.HasDetail;
+    string Url(int? page = null, int? sort = null, bool? desc = null) => Context.Request.Path + QueryString.Create(new Dictionary<string, string?>
+    {
+        ["q"] = q.Search, ["filter"] = q.Filter,
+        ["from"] = q.From?.ToString("yyyy-MM-dd"), ["to"] = q.To?.ToString("yyyy-MM-dd"),
+        ["sort"] = (sort ?? q.Sort)?.ToString(), ["desc"] = (desc ?? q.Desc) ? "true" : null,
+        ["page"] = (page ?? 1) > 1 ? (page ?? 1).ToString() : null
+    }.Where(kv => kv.Value is not null)!);
+}
+<div class="ph">
+    <div>
+        <p class="crumb"><a asp-controller="Admin" asp-action="Index">Yönetim</a> · @r.Group</p>
+        <h1>@r.Title</h1>
+        <p>@(r.Description is null ? "" : r.Description + " · ")@p.Total kayıt</p>
+    </div>
+    @if (r.CanCreate)
+    {
+        <a class="btn btn-accent" asp-action="Create" asp-route-key="@r.Key">Yeni @r.Singular</a>
+    }
+</div>
+<partial name="_Flash" />
+
+<form method="get" class="glass adm-tools" role="search" aria-label="@r.Title içinde ara">
+    <div class="grow">
+        <label for="adm-q" class="visually-hidden">Ara</label>
+        <input id="adm-q" name="q" class="form-control" type="search" value="@q.Search" placeholder="Ara…" autocomplete="off" />
+    </div>
+    @if (p.Filters.Count > 0)
+    {
+        <div>
+            <label for="adm-f" class="visually-hidden">Süzgeç</label>
+            <select id="adm-f" name="filter" class="form-select">
+                <option value="">Tümü</option>
+                @foreach (var f in p.Filters)
+                {
+                    <option value="@f.Key" selected="@(f.Key == q.Filter)">@f.Label</option>
+                }
+            </select>
+        </div>
+    }
+    @if (p.HasDateRange)
+    {
+        <div class="range">
+            <label for="adm-from">@p.DateRangeLabel</label>
+            <input id="adm-from" name="from" type="date" class="form-control" value="@q.From?.ToString("yyyy-MM-dd")" />
+            <label for="adm-to" class="visually-hidden">Bitiş tarihi</label>
+            <span aria-hidden="true">–</span>
+            <input id="adm-to" name="to" type="date" class="form-control" value="@q.To?.ToString("yyyy-MM-dd")" aria-label="Bitiş tarihi" />
+        </div>
+    }
+    @if (q.Sort is not null) { <input type="hidden" name="sort" value="@q.Sort" /> }
+    @if (q.Desc) { <input type="hidden" name="desc" value="true" /> }
+    <button type="submit" class="btn btn-ghost">Uygula</button>
+    @if (searching) { <a class="btn btn-ghost" href="@Context.Request.Path">Temizle</a> }
+</form>
+
+<section class="glass tbl-wrap" aria-live="polite">
+    @if (p.Total == 0)
+    {
+        <div class="empty">
+            @if (searching)
+            {
+                <h2>Aramaya uyan kayıt yok</h2>
+                <p>Arama metnini kısaltın ya da süzgeci kaldırın.</p>
+                <a class="btn btn-ghost" href="@Context.Request.Path">Aramayı temizle</a>
+            }
+            else
+            {
+                <h2>Henüz kayıt yok</h2>
+                @if (r.CanCreate)
+                {
+                    <p>İlk @r.Singular kaydını ekleyerek başlayın.</p>
+                    <a class="btn btn-accent" asp-action="Create" asp-route-key="@r.Key">İlk @r.Singular kaydını ekle</a>
+                }
+                else
+                {
+                    <p>Bu liste sistem tarafından doldurulur; kayıt oluştukça burada görünür.</p>
+                }
+            }
+        </div>
+    }
+    else
+    {
+        <table class="tbl adm">
+            <caption class="visually-hidden">@r.Title listesi, sayfa @p.Page / @p.PageCount</caption>
+            <thead>
+                <tr>
+                    @for (var i = 0; i < p.Headers.Count; i++)
+                    {
+                        var active = q.Sort == i;
+                        var nextDesc = active && !q.Desc;
+                        <th scope="col" aria-sort="@(active ? (q.Desc ? "descending" : "ascending") : "none")">
+                            <a href="@Url(sort: i, desc: nextDesc)" data-no-veil>@p.Headers[i]<span class="sort" aria-hidden="true">@(active ? (q.Desc ? "↓" : "↑") : "")</span></a>
+                        </th>
+                    }
+                    @if (actions) { <th scope="col"><span class="visually-hidden">İşlemler</span></th> }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in p.Rows)
+                {
+                    <tr class="@(row.Inactive ? "off" : null)">
+                        @for (var i = 0; i < row.Cells.Count; i++)
+                        {
+                            var c = row.Cells[i];
+                            <td class="@(c.Numeric ? "num" : null)" data-label="@p.Headers[i]">
+                                @if (i == 0 && (r.CanEdit || r.HasDetail))
+                                {
+                                    <a class="rowlink" asp-action="@(r.HasDetail ? "Detail" : "Edit")" asp-route-key="@r.Key" asp-route-id="@row.Id">@c.Text</a>
+                                    @if (row.Inactive) { <span class="st off">Pasif</span> }
+                                }
+                                else if (c.Badge is not null)
+                                {
+                                    <span class="st b-@c.Badge">@c.Text</span>
+                                }
+                                else
+                                {
+                                    @c.Text
+                                }
+                            </td>
+                        }
+                        @if (actions)
+                        {
+                            <td class="act">
+                                @if (r.CanEdit && r.HasDetail)
+                                {
+                                    <a class="btn btn-ghost btn-sm" asp-action="Edit" asp-route-key="@r.Key" asp-route-id="@row.Id">Düzenle</a>
+                                }
+                                @if (r.CanDelete)
+                                {
+                                    var label = r.SoftDelete ? (row.Inactive ? "Etkinleştir" : "Pasif yap") : "Sil";
+                                    var confirm = r.SoftDelete
+                                        ? (row.Inactive ? "Kayıt yeniden etkinleştirilsin mi?" : "Kayıt pasif yapılsın mı? Listelerde ve yeni işlemlerde görünmez.")
+                                        : "Kayıt kalıcı olarak silinsin mi?";
+                                    <form method="post" asp-action="Delete" asp-route-key="@r.Key" asp-route-id="@row.Id" data-confirm="@confirm">
+                                        <button type="submit" class="btn btn-sm @(r.SoftDelete && row.Inactive ? "btn-ghost" : "btn-danger-soft")" aria-label="@label: @row.Cells[0].Text">@label</button>
+                                    </form>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (p.PageCount > 1)
+        {
+            <nav class="pager" aria-label="Sayfalar">
+                @if (p.Page > 1) { <a class="btn btn-ghost btn-sm" href="@Url(page: p.Page - 1)" rel="prev">‹ Önceki</a> } else { <span></span> }
+                <span>Sayfa @p.Page / @p.PageCount</span>
+                @if (p.Page < p.PageCount) { <a class="btn btn-ghost btn-sm" href="@Url(page: p.Page + 1)" rel="next">Sonraki ›</a> } else { <span></span> }
+            </nav>
+        }
+    }
+</section>

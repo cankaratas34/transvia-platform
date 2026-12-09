@@ -1,0 +1,28 @@
+@* Üst sekmeler ve dar ekran çekmecesi için ana bağlantılar. *@
+@{
+    var profile = Sector.Current;
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var isOps = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Dispatcher);
+    var isCourier = User.IsInRole(Roles.Courier) || User.IsInRole(Roles.Admin);
+    var isPanel = isOps || User.IsInRole(Roles.MerchantStaff);
+    var isAdmin = User.IsInRole(Roles.Admin);
+    string? Current(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+}
+@if (isOps)
+{
+    <a asp-controller="Dashboard" asp-action="Index" aria-current="@Current("Dashboard")">Canlı harita</a>
+}
+@if (isPanel)
+{
+    <a asp-controller="Orders" asp-action="Index" aria-current="@Current("Orders")">Siparişler</a>
+    <a asp-controller="Notifications" asp-action="Index" aria-current="@Current("Notifications")">Bildirimler</a>
+}
+@if (isAdmin)
+{
+    <a asp-controller="ApiKeys" asp-action="Index" aria-current="@Current("ApiKeys")">Entegrasyon</a>
+}
+@* Kurye kendi mobil düzenini kullanır; üst menüde bu sekme yalnızca gemi profilinde (gemi komuta ekranı) görünür. *@
+@if (isCourier && profile.Code == "ship")
+{
+    <a asp-controller="Courier" asp-action="Index" aria-current="@Current("Courier")">@Terms.Unit ekranı</a>
+}

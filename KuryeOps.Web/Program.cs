@@ -1,3 +1,4 @@
+using KuryeOps.Web.Services.Admin;
 using KuryeOps.Web.Services.Couriers;
 using KuryeOps.Web.Infrastructure;
 using KuryeOps.Web.Api;
@@ -76,6 +77,8 @@ builder.Services.AddControllersWithViews(options =>
 {
     // Nullable bağlamın örtük [Required]'ı İngilizce mesaj üretiyordu; zorunluluk açıkça (Türkçe) belirtilir.
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+    // Ondalık alanlar hem virgül hem nokta kabul eder ("1.30" Türkçe kültürde 130 okunmasın).
+    options.ModelBinderProviders.Insert(0, new DecimalInputBinderProvider());
     // Model bağlama sırasında oluşan (DataAnnotations dışı) hataların Türkçe karşılıkları.
     var m = options.ModelBindingMessageProvider;
     m.SetValueIsInvalidAccessor(v => $"'{v}' değeri geçersiz.");
@@ -141,6 +144,13 @@ builder.Services.AddScoped<ICourierWorkService, CourierWorkService>();
 builder.Services.AddScoped<OrderPanelService>();
 builder.Services.AddScoped<IntegrationService>();
 builder.Services.AddScoped<DemoStoreProvisioner>();
+
+// Yönetim ekranları: Services/Admin/Resources altındaki her kaynak bir IAdminResource olarak kaydedilir.
+builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<AdminRegistry>();
+foreach (var type in typeof(AdminRegistry).Assembly.GetTypes()
+             .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IAdminResource).IsAssignableFrom(t)))
+    builder.Services.AddScoped(typeof(IAdminResource), type);
 builder.Services.AddHostedService<UnassignedRetryService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();

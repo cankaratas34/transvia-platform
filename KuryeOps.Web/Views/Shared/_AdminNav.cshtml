@@ -1,0 +1,15 @@
+@using KuryeOps.Web.Services.Admin
+@model IReadOnlyList<IGrouping<string, IAdminResource>>
+@{
+    var current = ViewContext.RouteData.Values["controller"] as string == "Admin" ? ViewContext.RouteData.Values["key"] as string : null;
+}
+@foreach (var group in Model)
+{
+    <div class="mgroup">
+        <h3>@group.Key</h3>
+        @foreach (var r in group)
+        {
+            <a asp-controller="Admin" asp-action="List" asp-route-key="@r.Key" aria-current="@(r.Key == current ? "page" : null)">@r.Title</a>
+        }
+    </div>
+}
