@@ -125,3 +125,28 @@ public sealed class RealtimePublisher(IHubContext<OpsHub> ops, IHubContext<Track
         }
     }
 }
+
+/// <summary>
+/// Sevkiyat değişikliği dürtüsü: operasyona ve firmanın grubuna "shipmentChanged" (mod + referans), takip sayfasına
+/// "trackingChanged". Gövde veri taşımaz; ekran sevkiyatı yetkili uç noktadan yeniden çeker.
+/// </summary>
+public sealed class RealtimeShipmentEvents(IHubContext<OpsHub> ops, IHubContext<TrackHub> track, ILogger<RealtimeShipmentEvents> logger)
+    : KuryeOps.Web.Services.Freight.IShipmentEvents
+{
+    public const string ShipmentChanged = "shipmentChanged";
+
+    public async Task ShipmentChangedAsync(KuryeOps.Web.Models.Entities.Shipment shipment, CancellationToken ct = default)
+    {
+        try
+        {
+            var payload = new { mode = shipment.Mode, reference = shipment.ReferenceNo };
+            await ops.Clients.Group(OpsHub.OpsGroup).SendAsync(ShipmentChanged, payload, ct);
+            await ops.Clients.Group(OpsHub.MerchantGroup(shipment.MerchantId)).SendAsync(ShipmentChanged, payload, ct);
+            await track.Clients.Group(TrackHub.Group(shipment.TrackingToken)).SendAsync(RealtimeEvents.TrackingChanged, new { status = shipment.Status }, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Sevkiyat canlı güncellemesi gönderilemedi.");
+        }
+    }
+}

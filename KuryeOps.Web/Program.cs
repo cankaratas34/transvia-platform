@@ -186,7 +186,21 @@ builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
 // Yük taşımacılığı (deniz, hava, demiryolu)
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentService, KuryeOps.Web.Services.Freight.ShipmentService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentQueries, KuryeOps.Web.Services.Freight.ShipmentQueries>();
-builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IPositionLookup, KuryeOps.Web.Services.Freight.DbPositionLookup>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Freight.DbPositionLookup>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IPositionLookup, KuryeOps.Web.Services.Feeds.CachedPositionLookup>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentEvents, KuryeOps.Web.Services.Realtime.RealtimeShipmentEvents>();
+// Konum akışları: simülasyon (varsayılan), kayıttan oynatma ya da canlı (AIS, ADS-B, Digitraffic); SignalR /hubs/feed
+builder.Services.AddSingleton(builder.Configuration.GetSection(KuryeOps.Web.Services.Feeds.FeedOptions.Section).Get<KuryeOps.Web.Services.Feeds.FeedOptions>() ?? new());
+builder.Services.AddSingleton(_ => new KuryeOps.Web.Services.Feeds.SimulatedWorld(seed: 42, background: true));
+builder.Services.AddSingleton<KuryeOps.Web.Services.Feeds.IPositionCache, KuryeOps.Web.Services.Feeds.PositionCache>();
+builder.Services.AddSingleton<KuryeOps.Web.Services.Feeds.FeedSubscriptions>();
+builder.Services.AddSingleton<KuryeOps.Web.Services.Feeds.IFeedSender, KuryeOps.Web.Services.Feeds.SignalRFeedSender>();
+builder.Services.AddSingleton<KuryeOps.Web.Services.Feeds.FeedBroadcaster>();
+builder.Services.AddSingleton<KuryeOps.Web.Services.Feeds.FeedStatus>();
+builder.Services.AddSingleton<KuryeOps.Web.Services.Feeds.ILiveFeedFactory, KuryeOps.Web.Services.Feeds.NoLiveFeeds>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Feeds.MilestoneAutoEvaluator>();
+builder.Services.AddHostedService<KuryeOps.Web.Services.Feeds.FeedHost>();
+builder.Services.AddHostedService<KuryeOps.Web.Services.Feeds.MilestoneAutoService>();
 builder.Services.AddHttpClient(WebhookSenderService.HttpClientName, c => c.Timeout = WebhookSenderService.Timeout)
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<WebhookSenderService>();
@@ -252,6 +266,7 @@ app.MapOpenApi("/openapi/{documentName}.json");
 app.MapKuryeOpsHealth(detailed: app.Environment.IsDevelopment());
 app.MapHub<KuryeOps.Web.Services.Realtime.OpsHub>(KuryeOps.Web.Services.Realtime.OpsHub.Path);
 app.MapHub<KuryeOps.Web.Services.Realtime.TrackHub>(KuryeOps.Web.Services.Realtime.TrackHub.Path);
+app.MapHub<KuryeOps.Web.Services.Feeds.FeedHub>(KuryeOps.Web.Services.Feeds.FeedHub.Path);
 
 app.MapControllerRoute(
     name: "default",
