@@ -176,3 +176,29 @@ a { color: var(--m-ac); }
   .freight-form .form-grid { grid-template-columns: 1fr; }
   .freight-form .span-2 { grid-column: auto; }
 }
+
+/* ---------- Hava: üstte arama, solda uçuş kartı, sağda kargo uçuşları ---------- */
+.m-pbar { height: 6px; background: rgba(255, 255, 255, .14); border-radius: 3px; overflow: hidden; margin: var(--sp-3) 0; }
+.m-pbar i { display: block; height: 100%; background: var(--m-ac); transition: width .6s ease; }
+.air-search { position: absolute; left: 50%; top: var(--sp-4); transform: translateX(-50%); width: min(420px, 32vw); padding: 4px; z-index: 1000; }
+.air-search input { width: 100%; background: transparent; border: 0; color: var(--white); padding: 10px 14px; font: inherit; outline: none; }
+.air-card, .air-plane { position: absolute; left: var(--sp-4); top: 76px; width: 350px; max-height: calc(100% - 96px); overflow: auto; padding: 18px; }
+.air-route { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: var(--sp-3) 0 0; }
+.air-route div { display: flex; flex-direction: column; }
+.air-route .to { align-items: flex-end; text-align: right; }
+.air-route b { font-size: var(--fs-4xl); color: var(--white); line-height: 1; }
+.air-arrow { color: var(--m-ac); font-size: var(--fs-3xl); }
+.air-board { position: absolute; right: var(--sp-4); top: 76px; width: 330px; max-height: calc(100% - 96px); display: flex; flex-direction: column; overflow: hidden; }
+.air-board .list-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-2); }
+.air-board h1 { font-size: var(--fs-xl); margin: 0; color: var(--white); font-weight: 700; }
+.air-board .m-btn2 { font-size: var(--fs-sm); text-decoration: none; white-space: nowrap; }
+.board-row { display: flex; justify-content: space-between; gap: var(--sp-2); }
+.board-row b { color: var(--m-ac); }
+[data-mode="air"] .list-items a[aria-current="true"] { background: rgba(255, 176, 0, .14); box-shadow: inset 3px 0 0 var(--m-ac); }
+.ko-apt { font-family: var(--m-mono); font-size: var(--fs-2xs); color: #b8bcc8; }
+
+@media (max-width: 900px) {
+  .air-search { left: var(--sp-2); right: var(--sp-2); width: auto; transform: none; top: 60px; }
+  .air-card, .air-plane { left: var(--sp-2); right: var(--sp-2); width: auto; top: auto; bottom: var(--sp-2); max-height: 42%; }
+  .air-board { display: none; }
+}

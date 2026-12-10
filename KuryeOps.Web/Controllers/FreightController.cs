@@ -62,7 +62,7 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
 
     private static string ViewFor(string mode) => mode switch
     {
-        TransportModes.Sea => "Sea", _ => "Screen"
+        TransportModes.Sea => "Sea", TransportModes.Air => "Air", _ => "Screen"
     };
 
     private FreightScreenViewModel Screen(string mode)
@@ -142,8 +142,16 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
 
     private static string DrawerFor(string mode) => mode switch
     {
-        TransportModes.Sea => "_SeaSelected", _ => "_SeaSelected"
+        TransportModes.Air => "_AirSelected", _ => "_SeaSelected"
     };
+
+    /// <summary>Haritada tıklanan uçağın kartı (JSON): irtifa, hız, ilerleme. Kamuya açık konum verisi; sevkiyat ayrıntısı içermez.</summary>
+    [HttpGet("/yuk/air/ucak/{trackId}")]
+    public async Task<IActionResult> Plane(string trackId, CancellationToken ct)
+    {
+        if (await DenyAsync(TransportModes.Air, ct) is { } deny) return deny;
+        return panel.Plane(trackId) is { } card ? Json(card) : NotFound();
+    }
 
     /// <summary>Bağlanabilecek taşıtlar (canlı ya da simüle).</summary>
     [HttpGet("/yuk/{mode}/tasitlar"), Authorize(Roles = Ops)]

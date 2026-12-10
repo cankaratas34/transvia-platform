@@ -1,0 +1,64 @@
+@using System.Text.Json
+@using KuryeOps.Web.Services.Freight
+@using KuryeOps.Web.Services.Feeds
+@model FreightIndexViewModel
+@{
+    Layout = "_ModeShell";
+    ViewData["Title"] = "Hava";
+    var sel = Model.Selected?.Shipment.Reference;
+    var airports = JsonSerializer.Serialize(FreightRoutes.Airports.Select(a => new { code = a.Code, lat = a.Lat, lon = a.Lon }));
+}
+@Html.AntiForgeryToken()
+<form method="get" action="/Hava" class="m-glass air-search" role="search">
+    <input type="search" name="q" value="@Model.Search" placeholder="Uçuş, AWB veya havalimanı ara" aria-label="Uçuş, AWB veya havalimanı ara" autocomplete="off" />
+</form>
+
+<div id="sel" data-selected="@sel" aria-live="polite">
+    @if (Model.Selected is not null)
+    {
+        <partial name="_AirSelected" model="Model.Selected" />
+    }
+    else
+    {
+        <aside class="m-glass air-card"><p class="m-mut">Kargo uçuşu yok. Haritada bir uçağa tıklayarak bilgisini görebilirsiniz.</p></aside>
+    }
+</div>
+<aside class="m-glass air-plane" data-plane-card hidden aria-live="polite"></aside>
+
+<section class="m-glass air-board" aria-labelledby="board-h">
+    <div class="list-head">
+        <h1 id="board-h">Kargo uçuşları</h1>
+        @if (Model.CanBook)
+        {
+            <a class="m-btn2" href="/Hava/Yeni">+ Yeni AWB</a>
+        }
+    </div>
+    @if (TempData["Flash"] is string flash)
+    {
+        <p class="m-flash" role="status">@flash</p>
+    }
+    <ul class="list-items" data-list>
+        @foreach (var s in Model.Shipments)
+        {
+            <li>
+                <a href="/Hava?ref=@Uri.EscapeDataString(s.Reference)" data-ref="@s.Reference" aria-current="@(s.Reference == sel ? "true" : null)">
+                    <span class="board-row"><b class="m-mono">@(s.UnitRef ?? "—")</b><span class="m-mono">@s.Origin → @s.Destination</span></span>
+                    <span class="m-mono m-sm">@s.Reference</span>
+                    <span class="m-mut m-sm">@(s.NextMilestone ?? "Tamamlandı") · @s.Done/@s.Total@(Model.ShowMerchant ? " · " + s.MerchantName : "")</span>
+                </a>
+            </li>
+        }
+        @if (Model.Shipments.Count == 0)
+        {
+            <li class="m-mut m-sm empty">@(Model.Search is null ? "Henüz hava kargo sevkiyatı yok." : "Aramayla eşleşen kargo uçuşu yok.")</li>
+        }
+    </ul>
+</section>
+<div class="m-toast" data-toast role="status" hidden></div>
+<script type="application/json" id="ko-airports">@Html.Raw(airports)</script>
+
+@section Scripts {
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    <script src="~/js/freight.js" asp-append-version="true"></script>
+    <script src="~/js/air.js" asp-append-version="true"></script>
+}

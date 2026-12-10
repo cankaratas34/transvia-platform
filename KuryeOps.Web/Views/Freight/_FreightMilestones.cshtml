@@ -1,0 +1,59 @@
+@using KuryeOps.Web.Services.Freight
+@model FreightPanel
+@{
+    // Ortak: kilometre taşı listesi + birincil eylem + "gerçek taşıta bağla". Otomatik taşta kaynak etiketi (AIS / ADS-B / GPS).
+    var s = Model.Shipment;
+    var next = s.Next;
+    var tag = FreightPanelService.AutoTag(s.Mode);
+    var showCodes = s.Mode == TransportModes.Air;
+    var (autoHint, linkLabel) = s.Mode switch
+    {
+        TransportModes.Sea => ("Gemi liman çitine girince otomatik işaretlenir.", "Gemiye bağla (canlı AIS)"),
+        TransportModes.Air => ("Uçak varış havalimanı çitine girince otomatik işaretlenir.", "Uçağa bağla (canlı ADS-B)"),
+        _ => ("Tren istasyon/sınır çitine girince otomatik işaretlenir.", "Trene bağla (canlı konum)")
+    };
+}
+<h3 class="m-sub">Kilometre taşları</h3>
+<ol class="m-milestones">
+    @foreach (var m in s.Milestones)
+    {
+        var cls = m.Status == "Actual" ? "d" : m.Status == "Skipped" ? "x" : next?.Code == m.Code ? "c" : "";
+        <li class="ms" data-ms="@m.Code" data-status="@m.Status">
+            <i class="dot @cls" aria-hidden="true"></i>
+            <span class="ms-name">@m.Name @if (showCodes) {<span class="m-tag m-mono">@m.Code</span>} @if (m.IsAuto) {<span class="m-tag">@tag</span>}</span>
+            <span class="m-mut m-sm">@(m.Status == "Actual" ? TrTime.Short(m.ActualAt) : m.Status == "Skipped" ? "atlandı" : "")</span>
+        </li>
+    }
+</ol>
+
+@if (Model.Primary is { } a)
+{
+    @if (a.IsAuto)
+    {
+        <p class="m-auto" role="note"><span class="m-tag">@tag</span> Sıradaki: <b>@a.Label</b>. @autoHint</p>
+        @if (Model.CanMark)
+        {
+            <button type="button" class="m-btn2 m-wide" data-mark="@a.Code">Elle işaretle</button>
+        }
+    }
+    else if (Model.CanMark)
+    {
+        <button type="button" class="m-btn" data-mark="@a.Code">@a.Label</button>
+    }
+    else
+    {
+        <p class="m-mut m-sm">Sıradaki adım: <b>@s.Milestones.First(m => m.Code == a.Code).Name</b> (operasyon işaretler).</p>
+    }
+}
+else
+{
+    <p class="m-done">Sevkiyat tamamlandı.</p>
+}
+
+@if (Model.CanMark && s.Unit is not null)
+{
+    <div class="m-link">
+        <button type="button" class="m-btn2 m-wide" data-link-open>@linkLabel</button>
+        <div class="m-link-list" data-link-list hidden></div>
+    </div>
+}

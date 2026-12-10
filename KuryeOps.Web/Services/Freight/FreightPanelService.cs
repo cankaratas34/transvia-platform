@@ -122,6 +122,35 @@ public sealed class FreightPanelService(
         return true;
     }
 
+    /// <summary>
+    /// Haritada tıklanan uçağın kartı: uçuş no, kalkış/varış (etiketten "TK123 IST→FRA"), irtifa, hız, yön ve büyük daire ilerlemesi.
+    /// Canlı ADS-B uçağında kalkış/varış bilinmez; ilerleme boş döner.
+    /// </summary>
+    public PlaneCard? Plane(string trackId)
+    {
+        var p = cache.Get(trackId);
+        if (p is null || p.Mode != TransportModes.Air) return null;
+        var label = p.Label ?? p.TrackId;
+        var parts = label.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        string? from = null, to = null;
+        double? progress = null;
+        if (parts.Length == 2 && parts[1].Split('→') is [var a, var b])
+        {
+            from = a.Trim(); to = b.Trim();
+            var A = FreightRoutes.Airports.FirstOrDefault(x => x.Code == from);
+            var B = FreightRoutes.Airports.FirstOrDefault(x => x.Code == to);
+            if (A.Code is not null && B.Code is not null)
+            {
+                var total = Geo.DistanceKm(A.Lat, A.Lon, B.Lat, B.Lon);
+                var done = Geo.DistanceKm(A.Lat, A.Lon, p.Lat, p.Lon);
+                progress = total > 0 ? Math.Round(Math.Clamp(done / total, 0, 1), 3) : null;
+            }
+        }
+        return new PlaneCard(p.TrackId, parts[0], from, to, p.AltitudeFt ?? 0, Math.Round(p.SpeedKmh), Math.Round(p.Heading), progress,
+            Math.Round(p.Lat, 4), Math.Round(p.Lon, 4), p.UnitId,
+            FreightBadges.For(p.Source == FeedKind.Live ? "Live" : "Sim", TransportModes.Air));
+    }
+
     public Task<List<LocationOption>> LocationsAsync(string mode, CancellationToken ct)
     {
         string[] kinds = mode switch
@@ -139,6 +168,9 @@ public sealed class FreightPanelService(
     public Task<List<UnitOption>> MerchantsAsync(CancellationToken ct) =>
         db.Merchants.AsNoTracking().OrderBy(m => m.MerchantName).Select(m => new UnitOption(m.MerchantId.ToString(), m.MerchantName)).ToListAsync(ct);
 }
+
+public sealed record PlaneCard(string TrackId, string Flight, string? From, string? To, int AltitudeFt, double SpeedKmh, double Heading,
+    double? Progress, double Lat, double Lon, int? UnitId, string Badge);
 
 public sealed record LocationOption(string Code, string Name, string Kind);
 public sealed record UnitOption(string Value, string Text);

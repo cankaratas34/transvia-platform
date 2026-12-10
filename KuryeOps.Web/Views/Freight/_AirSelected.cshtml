@@ -1,0 +1,48 @@
+@using KuryeOps.Web.Services.Freight
+@model FreightPanel
+@{
+    // Hava: soldaki uçuş kartı (seçili AWB). /yuk/air/{awb}/panel ile yenilenir; haritada başka uçağa tıklanınca air.js kartı geçici değiştirir.
+    var s = Model.Shipment;
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var uld = s.Equipment.FirstOrDefault();
+    var alt = Model.Position?.AltitudeFt ?? 0;
+}
+<aside class="m-glass air-card" aria-labelledby="sel-title" data-ref="@s.Reference" data-unit="@(s.Unit?.Id)" data-status="@s.Status">
+    <div class="sel-head">
+        <span class="m-tag">AWB</span> <span class="m-mono">@s.Reference</span>
+        <span class="m-tag st-@s.Status.ToLowerInvariant()">@s.StatusLabel</span>
+    </div>
+    <h2 id="sel-title" class="m-head m-mono">@(s.Unit?.Ref ?? "Uçuş atanmadı")</h2>
+    <div class="air-route">
+        <div><b class="m-mono">@s.Origin.Code</b><span class="m-mut m-sm">@s.Origin.Name</span></div>
+        <span class="air-arrow" aria-hidden="true">✈</span>
+        <div class="to"><b class="m-mono">@s.Destination.Code</b><span class="m-mut m-sm">@s.Destination.Name</span></div>
+    </div>
+    <div class="m-pbar" role="progressbar" aria-label="Uçuş ilerlemesi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@((int)(Model.Progress * 100))">
+        <i data-live="progress" style="width:@((Model.Progress * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i>
+    </div>
+    <div class="m-stats">
+        <div class="m-stat"><b class="m-mono" data-live="alt">@alt.ToString("N0", tr)</b><span>irtifa (ft)</span></div>
+        <div class="m-stat"><b class="m-mono" data-live="speed">@(Model.Position is { } p ? Math.Round(p.SpeedKmh).ToString("N0", tr) : "—")</b><span>hız (km/sa)</span></div>
+        <div class="m-stat"><b class="m-mono" data-live="remaining">@Math.Round(Model.RemainingKm).ToString("N0", tr)</b><span>kalan km</span></div>
+    </div>
+    <dl class="m-facts">
+        <dt>ULD</dt><dd class="m-mono">@(uld?.Number ?? "—")</dd>
+        <dt>Yük</dt><dd>@s.Cargo · @s.Pieces parça · @s.WeightKg.ToString("N0", tr) kg</dd>
+        <dt>Gönderici</dt><dd>@s.Shipper</dd>
+        <dt>Alıcı</dt><dd>@s.Consignee</dd>
+        @if (s.CarrierName is not null)
+        {
+            <dt>Taşıyıcı</dt><dd>@s.CarrierName</dd>
+        }
+        @if (Model.CanMark && s.Unit is not null)
+        {
+            <dt>ADS-B</dt><dd class="m-mono">@(s.Unit.ExternalTrackId ?? "bağlı değil (simülasyon)")</dd>
+        }
+        @if (!string.IsNullOrEmpty(s.InternalNote))
+        {
+            <dt>İç not</dt><dd>@s.InternalNote</dd>
+        }
+    </dl>
+    <partial name="_FreightMilestones" model="Model" />
+</aside>

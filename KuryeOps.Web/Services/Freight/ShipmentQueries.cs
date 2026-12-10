@@ -70,7 +70,8 @@ public sealed class ShipmentQueries(KuryeOpsDbContext db, TimeProvider clock) : 
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
-            q = q.Where(s => s.ReferenceNo.Contains(term) || s.OriginLocation.Code == term.ToUpper() || s.DestinationLocation.Code == term.ToUpper()
+            var code = term.ToUpperInvariant();   // "ist".ToUpper() Türkçe kültürde "İST" olur
+            q = q.Where(s => s.ReferenceNo.Contains(term) || s.OriginLocation.Code == code || s.DestinationLocation.Code == code
                              || (s.TransportUnit != null && s.TransportUnit.Ref.Contains(term)) || s.Consignee.Contains(term));
         }
         var rows = await q.OrderByDescending(s => s.CreatedAt).Take(200)

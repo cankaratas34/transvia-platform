@@ -6,7 +6,6 @@
     var hbl = s.Documents.FirstOrDefault(d => d.Kind == "HBL" && !d.Superseded) ?? s.Documents.FirstOrDefault();
     var box = s.Equipment.FirstOrDefault();
     var knots = Model.Position is { SpeedKmh: > 0 } p ? Math.Round(p.SpeedKmh / 1.852, 1) : (double?)null;
-    var next = s.Next;
 }
 <aside class="m-glass sea-drawer" aria-labelledby="sel-title" data-ref="@s.Reference" data-unit="@(s.Unit?.Id)" data-status="@s.Status">
     <div class="sel-head">
@@ -51,50 +50,7 @@
         }
     </dl>
 
-    <h3 class="m-sub">Kilometre taşları</h3>
-    <ol class="m-milestones">
-        @foreach (var m in s.Milestones)
-        {
-            var cls = m.Status == "Actual" ? "d" : m.Status == "Skipped" ? "x" : next?.Code == m.Code ? "c" : "";
-            <li class="ms" data-ms="@m.Code" data-status="@m.Status">
-                <i class="dot @cls" aria-hidden="true"></i>
-                <span class="ms-name">@m.Name @if (m.IsAuto) {<span class="m-tag">AIS</span>}</span>
-                <span class="m-mut m-sm">@(m.Status == "Actual" ? TrTime.Short(m.ActualAt) : m.Status == "Skipped" ? "atlandı" : "")</span>
-            </li>
-        }
-    </ol>
-
-    @if (Model.Primary is { } a)
-    {
-        @if (a.IsAuto)
-        {
-            <p class="m-auto" role="note"><span class="m-tag">AIS</span> Sıradaki: <b>@a.Label</b>. Gemi liman çitine girince otomatik işaretlenir.</p>
-            @if (Model.CanMark)
-            {
-                <button type="button" class="m-btn2 m-wide" data-mark="@a.Code">Elle işaretle</button>
-            }
-        }
-        else if (Model.CanMark)
-        {
-            <button type="button" class="m-btn" data-mark="@a.Code">@a.Label</button>
-        }
-        else
-        {
-            <p class="m-mut m-sm">Sıradaki adım: <b>@s.Milestones.First(m => m.Code == a.Code).Name</b> (operasyon işaretler).</p>
-        }
-    }
-    else
-    {
-        <p class="m-done">Sevkiyat tamamlandı.</p>
-    }
-
-    @if (Model.CanMark && s.Unit is not null)
-    {
-        <div class="m-link">
-            <button type="button" class="m-btn2 m-wide" data-link-open>Gemiye bağla (canlı AIS)</button>
-            <div class="m-link-list" data-link-list hidden></div>
-        </div>
-    }
+    <partial name="_FreightMilestones" model="Model" />
 </aside>
 
 <section class="m-glass sea-strip" aria-label="Liman-liman çizelge">

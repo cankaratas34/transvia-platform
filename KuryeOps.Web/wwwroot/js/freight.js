@@ -52,7 +52,7 @@
       unitId = d.unitId;
       const bounds = view.setShipmentRoute(d.route, d.progress);
       stopsLayer.clearLayers();
-      (d.stops || []).forEach(s => {
+      if (cfg.drawStops !== false) (d.stops || []).forEach(s => {
         L.circleMarker([s.lat, s.lon], { pane: 'route', radius: 6, weight: 2.5, color: getComputedStyle(document.documentElement).getPropertyValue('--m-ac').trim(), fillColor: '#06202f', fillOpacity: 1, interactive: false })
           .bindTooltip(s.name, { permanent: true, direction: 'right', className: 'ko-stop-label', offset: [8, 0] }).addTo(stopsLayer);
       });
@@ -129,7 +129,7 @@
 
     if (window.signalR) {
       conn = new signalR.HubConnectionBuilder().withUrl('/hubs/feed').withAutomaticReconnect().build();
-      conn.on('positions', list => view.setEntities(decorate(list)));
+      conn.on('positions', list => { const d = decorate(list); view.setEntities(d); if (cfg.onPositions) cfg.onPositions(d); });
       conn.onreconnected(() => { connected = true; subscribe(); });
       conn.onclose(() => { connected = false; });
       conn.start().then(() => { connected = true; subscribe(); }).catch(() => { connected = false; });
