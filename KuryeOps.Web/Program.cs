@@ -187,6 +187,7 @@ builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentService, KuryeOps.Web.Services.Freight.ShipmentService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentQueries, KuryeOps.Web.Services.Freight.ShipmentQueries>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.DbPositionLookup>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IFreightModeAccess, KuryeOps.Web.Services.Freight.FreightModeAccess>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IPositionLookup, KuryeOps.Web.Services.Feeds.CachedPositionLookup>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentEvents, KuryeOps.Web.Services.Realtime.RealtimeShipmentEvents>();
 // Konum akışları: simülasyon (varsayılan), kayıttan oynatma ya da canlı (AIS, ADS-B, Digitraffic); SignalR /hubs/feed
@@ -244,7 +245,7 @@ if (!app.Environment.IsDevelopment())
 
 // Güvenlik başlıkları her yanıta (hata sayfaları dahil); CSP rapor kipinde, karo sunucusu yapılandırmadan.
 var tileOptions = builder.Configuration.GetSection(MapTileOptions.Section).Get<MapTileOptions>() ?? new MapTileOptions();
-app.UseKuryeOpsSecurityHeaders([tileOptions.Url, tileOptions.LabelsUrl]);
+app.UseKuryeOpsSecurityHeaders([tileOptions.Url, tileOptions.LabelsUrl, .. KuryeOps.Web.Services.Freight.FreightBasemaps.All]);
 if (app.Environment.IsDevelopment()) app.UseKuryeOpsDbHeaders();
 
 // Gövdesiz 404/405 gibi yanıtlar: /api altında Türkçe ProblemDetails, diğer yollarda Türkçe sayfa.

@@ -122,3 +122,64 @@
   /* Yerleşim */
   --top: 84px;                          /* üst çubuğun kapladığı alan */
 }
+
+/*
+ * Yük taşımacılığı modları (deniz, hava, demiryolu): <html data-mode="..."> ile seçilir, modes.css kullanır.
+ * --m-ac ana vurgu, --m-ac2 ikincil vurgu (bizim taşıtımız / rota), --m-glass cam panel zemini.
+ * --m-water/--m-land/--m-coast/--m-border çevrimdışı vektör altlığın renkleri; --m-entity arka plan taşıtları.
+ */
+:root {
+  --m-line: rgba(255, 255, 255, .16);
+  --m-ink: #e6eef2;
+  --m-mut: #9db2bd;
+  --m-ok: #5bd99b;
+  --m-on-ac: #06141f;
+  --m-shadow: 0 10px 36px rgba(0, 0, 0, .38);
+  --m-blur: blur(16px) saturate(150%);
+  --m-r: 14px;
+}
+[data-mode="sea"] {
+  --m-ac: #35d0ba;
+  --m-ac2: #f2b84b;
+  --m-ac2-soft: rgba(242, 184, 75, .15);
+  --m-glass: rgba(7, 20, 32, .55);
+  --m-bg: #06141f;
+  --m-water: #06202f;
+  --m-land: #123347;
+  --m-coast: #1e4d6b;
+  --m-border: rgba(255, 255, 255, .07);
+  --m-entity: #8fd3c9;
+  --m-font: 'Barlow', system-ui, sans-serif;
+  --m-head: 'Barlow Condensed', 'Barlow', sans-serif;
+  --m-mono: 'Barlow Condensed', monospace;
+}
+[data-mode="air"] {
+  --m-ac: #ffb000;
+  --m-ac2: #7fd6ff;
+  --m-ac2-soft: rgba(255, 176, 0, .14);
+  --m-glass: rgba(14, 15, 19, .58);
+  --m-bg: #0b0c10;
+  --m-water: #0b0c10;
+  --m-land: #181a20;
+  --m-coast: #2a2d36;
+  --m-border: #242731;
+  --m-entity: #ffb000;
+  --m-font: 'B612', system-ui, sans-serif;
+  --m-head: 'B612', system-ui, sans-serif;
+  --m-mono: 'B612 Mono', monospace;
+}
+[data-mode="rail"] {
+  --m-ac: #ff5a6e;
+  --m-ac2: #5aa9ff;
+  --m-ac2-soft: rgba(90, 169, 255, .2);
+  --m-glass: rgba(10, 17, 24, .58);
+  --m-bg: #09121a;
+  --m-water: #09121a;
+  --m-land: #131b24;
+  --m-coast: #223040;
+  --m-border: #1c2733;
+  --m-entity: #ffd0d6;
+  --m-font: 'Overpass', system-ui, sans-serif;
+  --m-head: 'Overpass', system-ui, sans-serif;
+  --m-mono: 'Overpass Mono', 'B612 Mono', monospace;
+}

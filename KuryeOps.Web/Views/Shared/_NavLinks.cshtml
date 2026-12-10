@@ -1,4 +1,5 @@
-@* Üst sekmeler ve dar ekran çekmecesi için ana bağlantılar. *@
+﻿@* Üst sekmeler ve dar ekran çekmecesi için ana bağlantılar. *@
+@inject KuryeOps.Web.Services.Freight.IFreightModeAccess FreightAccess
 @{
     var profile = Sector.Current;
     var controller = ViewContext.RouteData.Values["controller"] as string;
@@ -20,6 +21,18 @@
 {
     <a asp-controller="Orders" asp-action="Index" aria-current="@Current("Orders")">Siparişler</a>
     <a asp-controller="Notifications" asp-action="Index" aria-current="@Current("Notifications")">Bildirimler</a>
+}
+@{
+    // Yük taşımacılığı ekranları: yalnızca paketteki modlar (Admin/Dispatcher hepsi).
+    var freight = isPanel ? await FreightAccess.EntitledAsync(User, Context.RequestAborted) : [];
+    var freightPaths = new Dictionary<string, (string Path, string Label)>
+    {
+        ["sea"] = ("/Deniz", "Deniz"), ["air"] = ("/Hava", "Hava"), ["rail"] = ("/Demiryolu", "Demiryolu")
+    };
+}
+@foreach (var m in freight)
+{
+    <a href="@freightPaths[m].Path">@freightPaths[m].Label</a>
 }
 @if (User.IsInRole(Roles.MerchantStaff))
 {
