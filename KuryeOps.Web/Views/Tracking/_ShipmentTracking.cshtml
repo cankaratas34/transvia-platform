@@ -1,0 +1,42 @@
+@model KuryeOps.Web.Services.Freight.ShipmentTrackingView
+@using System.Text.Json
+@using KuryeOps.Web.Services.Freight
+@{
+    // Müşteri takip görünümü: salt okunur. Model yalnızca ShipmentTrackingView (firma, yük, ücret, not yok).
+    var done = Model.Milestones.Count(m => m.Status == MilestoneStatus.Actual);
+    var json = JsonSerializer.Serialize(new { route = Model.Route, progress = Model.Progress, stops = Model.Stops, position = Model.Position },
+        new JsonSerializerOptions(JsonSerializerDefaults.Web));
+}
+<section class="m-glass track-card" data-sheet-main aria-labelledby="track-h" data-track>
+    <div class="track-tags">
+        <span class="m-tag">@Model.ModeLabel</span>
+        <span class="m-tag m-mono">@Model.Reference</span>
+        <span class="m-tag" data-track-status>@Model.StatusLabel</span>
+    </div>
+    <h1 id="track-h" class="track-title">@Model.Title</h1>
+    <p class="track-route">@Model.Origin → @Model.Destination</p>
+
+    <div class="m-stats">
+        <div class="m-stat"><b data-track-remaining>@TrTime.Km(Model.RemainingKm)</b><span>kalan</span></div>
+        <div class="m-stat"><b data-track-done>@done/@Model.Milestones.Count</b><span>aşama</span></div>
+    </div>
+
+    <div class="track-bar" role="progressbar" aria-label="Yolculuk ilerlemesi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Math.Round(Model.Progress * 100)">
+        <i style="width:@(Math.Round(Model.Progress * 100, 1).ToString(System.Globalization.CultureInfo.InvariantCulture))%"></i>
+    </div>
+
+    <h2 class="m-sub">Kilometre taşları</h2>
+    <ol class="m-milestones" aria-live="polite">
+        @foreach (var m in Model.Milestones)
+        {
+            var cls = m.Status == MilestoneStatus.Actual ? "d" : m.Status == MilestoneStatus.Skipped ? "x" : Model.Next?.Code == m.Code ? "c" : "";
+            <li class="ms" data-ms="@m.Code" data-status="@m.Status">
+                <i class="dot @cls" aria-hidden="true"></i>
+                <span class="ms-name">@m.Name</span>
+                <time class="m-mut m-sm">@(m.Status == MilestoneStatus.Actual ? TrTime.Short(m.ActualAt) : m.Status == MilestoneStatus.Skipped ? "atlandı" : "")</time>
+            </li>
+        }
+    </ol>
+    <p class="track-note">Saatler İstanbul saatidir. Bu sayfa her birkaç saniyede kendini günceller.</p>
+</section>
+<script type="application/json" id="ko-track">@Html.Raw(json)</script>

@@ -1,6 +1,7 @@
 // Yük ekranlarının ekran görüntüleri (Playwright gerektirmez): yerel Chrome/Edge'i başsız açar, DevTools protokolüyle
 // giriş yapar, üç modu 390×844 ve 1440×900'de çeker → docs/ekranlar/. Mobilde haritanın görünen oranını da yazar.
 // Kullanım (uygulama çalışırken):  KO_EMAIL=kargo@kuryeops.local KO_PASSWORD=... node scripts/screenshots.mjs
+// Takip sayfaları: KO_PAGES="takip-deniz=/t/<token>" (token'lar repoya yazılmaz; görüntüde adres çubuğu yok).
 // Parola user-secrets'tan gelir; betik onu yazdırmaz ve dosyaya kaydetmez.
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, mkdtempSync } from 'node:fs';
@@ -79,7 +80,10 @@ await once('Page.loadEventFired', s);
 await sleep(800);
 
 mkdirSync(OUT, { recursive: true });
-const pages = [['deniz', '/Deniz'], ['hava', '/Hava'], ['demiryolu', '/Demiryolu']];
+// KO_PAGES="ad=/yol,ad2=/yol2" ile başka sayfalar (ör. müşteri takip bağlantıları) çekilir.
+const pages = process.env.KO_PAGES
+  ? process.env.KO_PAGES.split(',').map(x => x.split('=')).map(([n, p]) => [n, p.startsWith('/') ? p : '/' + p])
+  : [['deniz', '/Deniz'], ['hava', '/Hava'], ['demiryolu', '/Demiryolu']];
 const sizes = [[390, 844, true], [1440, 900, false]];
 const report = [];
 for (const [w, h, mobile] of sizes) {

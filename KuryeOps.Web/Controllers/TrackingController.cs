@@ -1,6 +1,7 @@
 using KuryeOps.Web.Infrastructure;
 using Microsoft.AspNetCore.RateLimiting;
 using KuryeOps.Web.Services.Tracking;
+using KuryeOps.Web.Services.Freight;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,13 +13,21 @@ namespace KuryeOps.Web.Controllers;
 /// </summary>
 [AllowAnonymous]
 [Route("t")]
-public sealed class TrackingController(ITrackingService tracking, IRatingService ratings) : Controller
+public sealed class TrackingController(ITrackingService tracking, IRatingService ratings, IShipmentTracking shipments) : Controller
 {
     [HttpGet("{token}")]
     public async Task<IActionResult> Index(string token, CancellationToken ct)
     {
         Protect();
         var model = await tracking.GetAsync(token, ct);
+        if (model is null && await ShipmentAsync(token, ct) is { } shipment)
+        {
+            ViewData["Token"] = token;
+            ViewData["Mode"] = shipment.Mode;
+            ViewData["Badge"] = shipment.Badge;
+            ViewData["PublicTracking"] = true;
+            return View("Shipment", shipment);
+        }
         if (model is null) Response.StatusCode = StatusCodes.Status404NotFound;
         ViewData["Token"] = model is null ? null : token;
         if (model is not null) ViewData["Rating"] = await ratings.StateAsync(token, ct);
@@ -50,10 +59,14 @@ public sealed class TrackingController(ITrackingService tracking, IRatingService
     {
         Protect();
         var model = await tracking.GetAsync(token, ct, includeRoute: route);
+        if (model is null && await ShipmentAsync(token, ct) is { } shipment) return Json(shipment);
         return model is null
             ? Problem(title: "Takip bağlantısı bulunamadı", detail: "Bağlantı hatalı ya da artık geçerli değil.", statusCode: StatusCodes.Status404NotFound)
             : Json(model);
     }
+
+    /// <summary>Sipariş değilse deniz/hava/demiryolu sevkiyatı; müşteriye yalnızca dar ShipmentTrackingView gider.</summary>
+    private Task<ShipmentTrackingView?> ShipmentAsync(string token, CancellationToken ct) => shipments.GetAsync(token, ct);
 
     private void Protect()
     {

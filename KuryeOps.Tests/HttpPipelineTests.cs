@@ -30,6 +30,12 @@ public class HttpPipelineTests
         public Task<RatingOutcome> RateAsync(string token, int score, string? comment, CancellationToken ct) => Task.FromResult(RatingOutcome.NotFound);
     }
 
+    private sealed class NoShipments : KuryeOps.Web.Services.Freight.IShipmentTracking
+    {
+        public Task<KuryeOps.Web.Services.Freight.ShipmentTrackingView?> GetAsync(string token, CancellationToken ct) =>
+            Task.FromResult<KuryeOps.Web.Services.Freight.ShipmentTrackingView?>(null);
+    }
+
     private sealed class FakeTracking : ITrackingService
     {
         public Task<TrackingViewModel?> GetAsync(string token, CancellationToken ct, bool includeRoute = false) =>
@@ -72,6 +78,7 @@ public class HttpPipelineTests
         builder.Services.AddControllers().AddApplicationPart(typeof(TrackingController).Assembly);
         builder.Services.AddSingleton<ITrackingService, FakeTracking>();
         builder.Services.AddSingleton<IRatingService, FakeRatings>();
+        builder.Services.AddSingleton<KuryeOps.Web.Services.Freight.IShipmentTracking, NoShipments>();
         builder.Services.AddSingleton<ICourierWorkService>(Work);
         builder.Services.AddKuryeOpsRateLimits(trackingLimit, courierLimit);
         builder.Services.AddAuthentication("smart")

@@ -7,11 +7,13 @@
     // Deniz / Hava / Demiryolu ekranlarının ortak kabuğu: tam ekran harita, cam paneller, mod teması (data-mode).
     // Üst gezinme yalnızca kullanıcının paketindeki modları gösterir.
     var mode = ViewData["Mode"] as string ?? TransportModes.Sea;
-    var entitled = await Access.EntitledAsync(User, Context.RequestAborted);
+    // Müşteri takip sayfası (/t/{token}): giriş yok, gezinme yok; rozet bu sevkiyatın taşıtına göre (ViewData["Badge"]).
+    var publicPage = ViewData["PublicTracking"] is true;
+    var entitled = publicPage ? [] : await Access.EntitledAsync(User, Context.RequestAborted);
     var paths = new Dictionary<string, string> { [TransportModes.Sea] = "/Deniz", [TransportModes.Air] = "/Hava", [TransportModes.Rail] = "/Demiryolu" };
     var state = Feeds.Get(mode);
-    var badge = Feeds.Badge(mode);
-    var live = state.Kind == FeedKind.Live;
+    var badge = ViewData["Badge"] as string ?? Feeds.Badge(mode);
+    var live = publicPage ? badge != FreightBadges.Simulated : state.Kind == FeedKind.Live;
     var basemap = JsonSerializer.Serialize(FreightBasemaps.ConfigFor(mode));
 }
 <!DOCTYPE html>
@@ -20,6 +22,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
+    @if (publicPage)
+    {
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="referrer" content="no-referrer" />
+    }
     <title>@ViewData["Title"] · KuryeOps</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -34,6 +41,12 @@
     <div id="mode-app">
         <div id="mode-map" class="mode-map" role="region" aria-label="@TransportModes.Label(mode) haritası"></div>
 
+        @if (publicPage)
+        {
+            <div class="m-glass mode-switch is-public"><span class="mode-brand">KuryeOps</span><span aria-current="page">@TransportModes.Label(mode) takibi</span></div>
+        }
+        else
+        {
         <nav class="m-glass mode-switch" aria-label="Taşıma modları">
             <a class="mode-brand" href="/" title="Panele dön">KuryeOps</a>
             @foreach (var m in TransportModes.All.Where(entitled.Contains))
@@ -41,6 +54,7 @@
                 <a href="@paths[m]" aria-current="@(m == mode ? "page" : null)">@TransportModes.Label(m)</a>
             }
         </nav>
+        }
 
         <div class="m-glass mode-badge @(live ? "is-live" : "is-sim")" data-feed-badge data-sheet-badge role="status"
              title="@(state.Degraded ?? (live ? "Konumlar canlı kaynaktan geliyor." : "Konumlar simülasyondur."))">

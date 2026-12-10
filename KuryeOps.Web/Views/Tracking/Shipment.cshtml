@@ -1,0 +1,11 @@
+@model KuryeOps.Web.Services.Freight.ShipmentTrackingView
+@using KuryeOps.Web.Services.Freight
+@{
+    Layout = "~/Views/Freight/_ModeShell.cshtml";
+    ViewData["Title"] = $"{Model.Reference} takibi";
+}
+<partial name="_ShipmentTracking" model="Model" />
+
+@section Scripts {
+    <script src="~/js/track-shipment.js" asp-append-version="true"></script>
+}

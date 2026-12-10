@@ -331,3 +331,25 @@ a { color: var(--m-ac); }
 .rail-line .band.cim span { left: auto; right: 8px; }
 .rail-line .band.smgs span { right: auto; left: 8px; }
 .rail-line span.node:first-of-type { transform: none; align-items: flex-start; margin-left: -7px; }
+
+/* ---------- Müşteri sevkiyat takibi (/t/{token}) ---------- */
+.mode-switch.is-public { gap: var(--sp-3); padding-right: var(--sp-4); }
+.mode-switch.is-public [aria-current] { color: var(--m-ac); font-weight: 600; }
+.track-card { position: absolute; left: var(--sp-4); top: 76px; max-height: calc(100% - 92px); width: 400px; overflow: auto; padding: var(--sp-5); }
+.track-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.track-title { font-size: var(--fs-3xl); color: var(--white); font-weight: 600; margin: var(--sp-3) 0 2px; }
+.track-route { color: var(--m-mut); margin: 0; }
+.track-bar { height: 6px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .1); overflow: hidden; }
+.track-bar i { display: block; height: 100%; background: var(--m-ac); transition: width .9s ease; }
+.track-note { font-size: var(--fs-2xs); color: var(--m-mut); margin: var(--sp-3) 0 0; }
+.m-milestones time { margin-left: auto; white-space: nowrap; }
+@media (max-width: 900px) {
+  .track-card { position: static; width: auto; padding: 0; overflow: visible; }
+  .mode-switch.is-public { font-size: var(--fs-sm); }
+}
+/* Tek sekme varsa sekme çubuğu gereksiz (takip sayfası) */
+.m-sheet-tabs:has(> :only-child) { display: none; }
+@media (max-width: 900px) {
+  .track-card .track-tags { display: none; }
+  .track-card .track-title { font-size: var(--fs-xl); margin-top: 0; }
+}

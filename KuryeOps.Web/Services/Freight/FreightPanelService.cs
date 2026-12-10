@@ -47,6 +47,19 @@ public sealed class FreightPanelService(
     {
         var s = await queries.GetAsync(reference, scope.MerchantId, ct);
         if (s is null || s.Mode != mode) return null;
+        return await BuildAsync(s, scope.ActorRole is Roles.Admin or Roles.Dispatcher, ct);
+    }
+
+    /// <summary>Müşteri takip bağlantısı (/t/{token}); iptal edilmiş ya da bilinmeyen token null. Hiçbir zaman işaretleme yetkisi vermez.</summary>
+    public async Task<FreightPanel?> GetByTokenAsync(string token, CancellationToken ct)
+    {
+        var s = await queries.GetByTokenAsync(token, ct);
+        return s is null ? null : await BuildAsync(s, canMark: false, ct);
+    }
+
+    private async Task<FreightPanel> BuildAsync(ShipmentView s, bool canMark, CancellationToken ct)
+    {
+        var mode = s.Mode;
         var pos = s.Unit is { } u ? await positions.LatestAsync(u.Id, mode, ct) : null;
 
         var (path, stopKm) = FreightRoutes.Build(mode, s.Stops.Select(x => new StopSpec(x.Code, x.Lat, x.Lon)).ToList());
@@ -56,7 +69,6 @@ public sealed class FreightPanelService(
         else if (pos is not null && s.Departed) progress = Math.Max(stopKm[reachedIdx], path.DistanceOf(pos.Lat, pos.Lon));
         else progress = stopKm[reachedIdx];
 
-        var canMark = scope.ActorRole is Roles.Admin or Roles.Dispatcher;
         var next = s.Next;
         var primary = next is null ? null : new PrimaryAction(next.Code, next.IsAuto ? next.Name : next.Button ?? next.Name, next.IsAuto);
         var stops = s.Stops.Select((x, i) => new StopProgress(x.Code, x.Name, Math.Round(stopKm[i]), i <= reachedIdx || progress >= stopKm[i] - 1)).ToList();

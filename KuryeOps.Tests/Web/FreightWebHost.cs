@@ -39,6 +39,13 @@ public sealed class FreightWebHost
         }
     }
 
+    /// <summary>Sipariş takibi yok: /t/{token} yalnızca sevkiyat tarafını sınar.</summary>
+    private sealed class NoOrders : KuryeOps.Web.Services.Tracking.ITrackingService
+    {
+        public Task<KuryeOps.Web.Services.Tracking.TrackingViewModel?> GetAsync(string token, CancellationToken ct, bool includeRoute = false) =>
+            Task.FromResult<KuryeOps.Web.Services.Tracking.TrackingViewModel?>(null);
+    }
+
     public KuryeOpsDbContext Db { get; }
     public HttpClient Client { get; }
     public PositionCache Cache { get; }
@@ -73,6 +80,10 @@ public sealed class FreightWebHost
         builder.Services.AddScoped<IPositionLookup, CachedPositionLookup>();
         builder.Services.AddScoped<IFreightModeAccess, FreightModeAccess>();
         builder.Services.AddScoped<FreightPanelService>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Tracking.ITrackingService, NoOrders>();
+        builder.Services.AddScoped<IShipmentTracking, ShipmentTracking>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Tracking.IRatingService, KuryeOps.Web.Services.Tracking.RatingService>();
+        KuryeOps.Web.Services.Admin.AdminServices.AddAdminScreens(builder.Services, Path.Combine(Path.GetTempPath(), "ko-test-docs"));
         builder.Services.AddSingleton<IPositionCache>(cache);
         builder.Services.AddSingleton<FeedStatus>();
         builder.Services.AddScoped<SectorContext>();
@@ -91,7 +102,7 @@ public sealed class FreightWebHost
         HttpMethod method, string path, string role, int? merchant = null, IDictionary<string, string>? form = null)
     {
         var req = new HttpRequestMessage(method, path);
-        req.Headers.Add("X-Test-Role", role);
+        if (role.Length > 0) req.Headers.Add("X-Test-Role", role);
         if (merchant is { } m) req.Headers.Add("X-Test-Merchant", m.ToString());
         if (cookies.Count > 0) req.Headers.Add("Cookie", string.Join("; ", cookies.Select(c => $"{c.Key}={c.Value}")));
         if (form is not null) req.Content = new FormUrlEncodedContent(form);
