@@ -8,7 +8,7 @@ Bu belge KuryeOps'un yetki modelini, HTTP sertleştirmesini ve gece 2 (10 Aralı
 |---|---|---|
 | Panel (Admin, Dispatcher, MerchantStaff, Courier) | ASP.NET Core Identity, çerez | Parola: rakam + büyük + küçük + özel karakter, en az 8. 5 hatalı denemede 5 dk kilit. 30 dk kayan oturum. |
 | Mağaza API'si (`/api/v1`) | `X-Api-Key` başlığı | Veritabanında yalnızca SHA-256 özeti. Ham anahtar bir kez gösterilir. Başka mağazanın siparişi 404. |
-| Müşteri takip bağlantısı (`/t/{token}`) | 256 bit rastgele token | Giriş gerektirmez; telefon ve adres göstermez; bozuk ve bilinmeyen token aynı 404. IP + token başına dakikada 60 istek. |
+| Müşteri takip bağlantısı (`/t/{token}`) | 256 bit rastgele token | Giriş gerektirmez; telefon ve adres göstermez; bozuk, bilinmeyen ve iptal edilmiş sevkiyat token'ı aynı 404. IP + token başına dakikada 60 istek (veri ucu). Sipariş değilse aynı adres deniz/hava/demiryolu sevkiyatını gösterir (§3b). |
 | Webhook (KuryeOps → mağaza) | HMAC-SHA256 imza | Mağaza imzayı doğrular, aynı `eventId`'yi ikinci kez işlemez. |
 
 ## 2. Yetki matrisi
@@ -86,6 +86,14 @@ Hub'lar denetleyici değildir; yetki matrisi testinin dışında kalırlar, kend
 - Olay gövdesi veri taşımaz (telefon, adres, konum yok); sayfa veriyi zaten yetkisi denetlenen uç noktadan (`/t/{token}/data`, panel API'si) yeniden çeker.
 - Takip grubunun adı token'ın SHA-256 özetidir; token sunucu belleğinde grup adı olarak dolaşmaz.
 - Hub hatası durum değişikliğini bozmaz (`RealtimePublisher` hatayı günlüğe yazıp yutar); bağlantı yoksa sayfalar 5 sn yoklamaya döner.
+
+## 3b. Yük taşımacılığı (deniz, hava, demiryolu)
+
+- **Takip linki (sevkiyat):** görünüme ve `/t/{token}/data`'ya yalnızca `ShipmentTrackingView` gider (beyaz liste). Bu kayıtta referans, taşıt adı, liman / havalimanı / istasyon adları, rota, ilerleme ve taşların adı ile saati var. Firma, gönderici ve alıcı, yük tanımı, konteyner / HBL / AWB / senet numaraları, ücret ve demuraj, iç not, taş notu, taşı kimin işaretlediği ve dış referans yok. `ShipmentTrackingTests.Page_never_contains_charges_internal_notes_or_other_shipments` bunu sınar. Sayfa `noindex` ve `no-referrer`; işaretleme düğmesi ve panel bağlantısı yoktur.
+- **Kapsam:** mağaza personeli yalnızca kendi firmasının sevkiyatlarını görür. Başka firmanın referansı panelde de API'de de 404 döner (varlığı sızdırılmaz). Kilometre taşını yalnızca Admin ve Dispatcher işaretler (panel). API'de bunun için `milestones:write` kapsamı gerekir; aynı taş ikinci kez işaretlenir ya da sıra atlanırsa 409 döner.
+- **Paket:** paketin kapsamadığı mod API'de `403 mode_not_in_plan` döner. Panelde menüde görünmez, adresi elle yazılırsa yükseltme ekranı 403 ile açılır.
+- **Canlı akış anahtarları** (`Feeds:AisStream:ApiKey`, `Feeds:OpenSky:ClientId/ClientSecret`) yalnızca user-secrets'ta ya da Docker `.env`'de durur. Bağlantıyı sunucu kurar, anahtar tarayıcıya hiç gitmez. Dış kaynaklara yalnızca izleme kutusu ve proje adı (`Digitraffic-User`) gönderilir, kullanıcı ya da müşteri verisi gönderilmez. `/hubs/feed` yalnızca Admin, Dispatcher ve MerchantStaff içindir. Mağaza paketindeki modlara abone olabilir, mesajlar yalnızca görünür kutudaki taşıtları taşır.
+- **Asistan araçları** (`list_shipments`, `get_shipment`, `delayed_shipments`, `demurrage_risk`, `draft_customer_update`) salt okunurdur ve çağıranın firmasıyla sınırlıdır. Modele iç not ve takip token'ı gitmez. Müşteri metni yalnızca taslaktır, gönderilmez. Araçlar ek paket kapısının arkasındadır.
 
 ## 4. HTTP başlıkları ve çerezler
 

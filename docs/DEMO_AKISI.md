@@ -19,7 +19,7 @@ kurye telefondan teslim eder; mağaza her durum değişikliğini imzalı webhook
 dotnet user-secrets list --project KuryeOps.Web    # SeedAdmin:Password (admin), SeedDemo:Password (magaza@, kargo@, kurye1@, kurye2@)
 ```
 
-Veritabanı: `scripts.sql`, ardından `scripts_v2_api.sql` (LocalDB `KuryeOpsDb`, `sqlcmd -I -f 65001`).
+Veritabanı: `scripts.sql`, ardından `scripts_v2_api.sql` … `scripts_v5_freight.sql` sırasıyla (LocalDB `KuryeOpsDb`, `sqlcmd -I -f 65001`; tam liste `CLAUDE.md`).
 
 ```powershell
 .\scripts\run-demo.ps1      # iki pencere: KuryeOps http://localhost:5005, mağaza http://localhost:5100
@@ -134,6 +134,33 @@ Haritada yeşil bir nokta gerekmez: sayfa SignalR'a bağlanınca `<html data-liv
 4. **Sağlık:** `http://localhost:5005/health`. Development'ta veritabanı ve OSRM ayrı ayrı, Production'da yalnızca durum.
 
 Production'da `/DemoKontrol` yoktur (404). Bu davranış sorulursa `IncidentSimulatorTests.Endpoints_Are_404_In_Production` testi gösterilebilir.
+
+## 7. Ve şimdi büyük lojistik: deniz → hava → demiryolu
+
+Anlatı: "Aynı motor, aynı API ve aynı takip linki; kurye yerine gemi, uçak ve tren. Kilometre taşlarını firma işaretler, konumdan
+gelenleri sistem kendisi işaretler; müşteri linkten izler." Hazırlık: `scripts_v5_freight.sql` çalıştırılmış olmalı (11 yük tablosu ve
+örnek sevkiyatlar BKG-24-08817, 235-4417 8821, BT-5521). Rozet her ekranda dürüst: `SİMÜLASYON ×N`, canlı kaynak açıksa
+`CANLI · AIS` / `CANLI · ADS-B` (bkz. `docs/KANAL_KURULUMU.md`).
+
+1. **Deniz** (kargo@ → üst menü **Deniz**, `/Deniz`): solda sevkiyat listesi, sağda MV Marmara Star çekmecesi, altta liman şeridi.
+   "Gemi kalktı olarak işaretle"ye basın: taş yeşile döner, gemi Ambarlı'dan çıkar. Aynı düğmeye ikinci kez basılamaz (sunucu 409 der,
+   sıra atlanamaz). Pire ve Valencia liman çağrıları gemi liman çitine girince **AIS** etiketiyle kendiliğinden işaretlenir.
+   Rotterdam'da "Boşaltma tamam" sonrası çekmecede serbest gün sayacı ve demuraj başlar.
+2. **Hava** (`/Hava`): arka planda onlarca uçak; arama kutusuna `IST` ya da AWB yazın. TK6652 kartında irtifa, hız, kalan km.
+   Manifesto → kalkış; varış havalimanı çitine girince **ADS-B** ile "Varış havalimanına indi" kendiliğinden gelir.
+3. **Demiryolu** (`/Demiryolu`): üstte hat şeması, Ahılkelek sınırında CIM bandı biter, SMGS başlar. Tren sınırda gümrük taşı
+   işaretlenene kadar bekler. "Yeniden konsinye" ile vagon senetleri CIM'den SMGS'ye döner (eskisi tabloda üstü çizili kalır).
+4. **Paket farkı** (magaza@, Moda Kitabevi = Growth): menüde yalnızca Deniz ve Hava var; `/Demiryolu` adresi "paketinize dahil değil"
+   ekranını gösterir, API `403 mode_not_in_plan` döner. Mağaza kendi sevkiyatlarını görür, booking açar, taş işaretleyemez.
+5. **Müşteri linki**: çekmecedeki takip bağlantısını gizli pencerede açın (`/t/...`). Giriş yok; harita, rota, taşlar ve rozet var;
+   ücret, demuraj, firma ve yük bilgisi yok. Telefonda (F12 → 390×844) harita tam ekran, bilgiler alt çekmecede.
+6. **API ile yeni sevkiyat** (isteğe bağlı): `.\scripts\demo-shipment.ps1 -Mode sea -ApiKey ko_growth_... -Steps 3 -Open`
+   sevkiyatı açar, ilk üç taşı firma adına işaretler ve takip linkini açar. Anahtarın paketi modu kapsamalıdır (demiryolu için Scale).
+7. **Asistan** (ek paket ya da operasyon ekibi): mod ekranında "Asistan" → "Hangi konteynerlerde demuraj riski var?",
+   "BT-5521 için müşteriye bilgilendirme taslağı yaz". Asistan salt okunurdur; taslak gönderilmez, taş işaretlenmez.
+
+Sunumda internet yoksa: karolar düşerse çevrimdışı vektör altlık devreye girer (kıyı çizgileri ve ülkeler), canlı akış yerine
+`scripts/record-feeds.ps1` ile önceden alınmış kayıt (`Feeds:Air=Replay`, rozet `KAYIT · ADS-B`) oynatılabilir.
 
 ## 9 Aralık 2026 provası
 

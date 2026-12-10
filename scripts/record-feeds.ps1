@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Canlı konum akışından kayıt alır (data/replay/<mod>.json). Sunumda internet ya da anahtar yoksa Feeds:<Mod>=Replay ile oynatılır.
 .EXAMPLE

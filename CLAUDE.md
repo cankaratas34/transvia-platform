@@ -33,7 +33,7 @@ Hocanın örneğindeki hata: `Create(Parcel parcel)` entity'yi doğrudan bind ed
 Gizli bilgiler repoda tutulmaz. İsteğe bağlı: Docker (multi-stage + SQL Server 2022 compose), GitHub Actions CI, Azure (sadece ek puan).
 Not: Identity (code-first) ile alan şeması (DB-first) iki ayrı DbContext'te; pipeline ikisini de yönetmeli.
 
-## Veritabanı (51 tablo: 37 + 6 + 4 API + 4 paket; Identity ayrı `auth` şemasında 8 tablo)
+## Veritabanı (62 tablo: 37 + 6 + 4 API + 4 paket + 11 yük; Identity ayrı `auth` şemasında 8 tablo)
 - Filo: VehicleTypes, Vehicles, Couriers, CourierZones, Shifts, CourierShifts
 - Müşteri: Customers, CustomerAddresses, Zones
 - Sipariş: SlaPolicies, OrderStatuses, Orders, Deliveries, DeliveryEvents, FailureReasons
@@ -42,6 +42,7 @@ Not: Identity (code-first) ile alan şeması (DB-first) iki ayrı DbContext'te; 
 - Yeni (müşteri portalı, tema, trafik): Products, ProductCategories, Carts, CartItems, SectorProfiles, TrafficSnapshots
 - API ve durum makinesi (`scripts_v2_api.sql`, tekrar çalıştırılabilir): ApiKeys, WebhookEndpoints, WebhookDeliveries, OrderStatusTransitions. Orders'a TrackingToken, ExternalRef, IdempotencyKey, RowVersion; Deliveries.CourierId boş olabilir; Merchants.SectorProfileId; Notifications'a Channel/Recipient/DeliveryStatus.
 - Paket ve abonelik (`scripts_v3_plans.sql`): Plans, Subscriptions (mağaza başına tek "Active", filtreli tekil indeks; scaffold bire-bir sandığı için `Merchant.Custom.cs` + `Custom.cs` ile bire-çok), MerchantAddOns, UsageCounters. Invoices'a MerchantId, PeriodStart, Currency; OrderId boş olabilir.
+- Yük (`scripts_v5_freight.sql`, tekrar çalıştırılabilir): Locations, Carriers, TransportUnits, Shipments, ShipmentLegs, ShipmentEquipment, ShipmentDocuments, MilestoneTemplates, ShipmentMilestones (sevkiyat+şablon tekil), PositionSnapshots, ShipmentCharges (şemada; demuraj anlık hesaplanır).
 Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "lookup" ekranı. Sistemin yazdığı tablolar salt okunur.
 
 ## Tasarım yönü
@@ -88,10 +89,17 @@ Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "
 - Performans (`docs/PERFORMANS.md`): yavaş sorgu günlüğü (`Performance:SlowQueryMs`), Development'ta `X-Db-Queries`/`X-Db-Ms`, `scripts_v4_indexes.sql`, `scripts/load-test.ps1` + `load-test-cleanup.sql`, `/health`.
 - Docker/CI (`docs/DOCKER.md`): Dockerfile ×2, `docker-compose.yml` + `docker/db-init.sh`, `.env.example`, `.github/workflows/ci.yml`. Docker bu makinede yok; imajlar doğrulanmadı.
 
+## Deniz, hava, demiryolu (10 Aralık 2026, plan: docs/2026-12-10-deniz-hava-demiryolu.md, rapor: docs/GECE_RAPORU_3.md, dal `deniz-hava-demiryolu`)
+- Ekranlar `/Deniz`, `/Hava`, `/Demiryolu` (tek `FreightController`, kendi kabuğu `_ModeShell`; mod teması `[data-mode]`, `--m-*` değişkenleri). Çekmece/veri uçları `/yuk/{mod}/...`. Mobilde alt çekmece (`bottom-sheet.js`).
+- Motor: `MilestoneCatalog` + `MilestoneEngine` + `ShipmentService` (sıra atlanmaz, tekrar 409; RowVersion). Otomatik taşlar `MilestoneAutoService` (çit). Paket: Starter kurye, Growth + deniz/hava, Scale + demiryolu (`mode_not_in_plan` 403).
+- API `api/v1/shipments` (+ `/milestones`, `/position`; kapsamlar `ApiScopes`). Takip `/t/{token}` sevkiyatı da gösterir (`ShipmentTrackingView`: ücret/firma/yük/not yok).
+- Konum: `Services/Feeds` (`FeedHost`, `FeedSupervisor` geri düşüş, `SimulatedWorld`, `/hubs/feed`). `Feeds:Sea|Air|Rail` = Simulated | Replay | Live; canlı: AISStream, OpenSky, Digitraffic (`docs/KANAL_KURULUMU.md`). Rozet her zaman dürüst.
+- Asistan araçları `Services/Ai/FreightTools.cs` (salt okunur, firma kapsamlı). Demo: `scripts/demo-shipment.ps1`, `scripts/record-feeds.ps1`, `scripts/screenshots.mjs`; anlatı `docs/DEMO_AKISI.md` bölüm 7.
+
 ## Çalıştırma
-- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 345 test).
-- Sırlar user-secrets'ta: KuryeOps.Web'de `SeedAdmin:Password`, `SeedDemo:Password`, isteğe bağlı `Ai:ApiKey` (magaza@, kargo@, kurye1@, kurye2@kuryeops.local); KuryeOps.DemoStore'da `KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`. Repoda parola/anahtar yok.
-- Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`; `sqlcmd -I -f 65001` ile. Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
+- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 439 test).
+- Sırlar user-secrets'ta: KuryeOps.Web'de `SeedAdmin:Password`, `SeedDemo:Password`, isteğe bağlı `Ai:ApiKey`, `Feeds:AisStream:ApiKey`, `Feeds:OpenSky:ClientId`/`ClientSecret` (magaza@, kargo@, kurye1@, kurye2@kuryeops.local); KuryeOps.DemoStore'da `KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`. Repoda parola/anahtar yok.
+- Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`, `scripts_v5_freight.sql`; `sqlcmd -I -f 65001` ile. Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
 - Demo adımları: `docs/DEMO_AKISI.md` (iki pencereli senaryo); `scripts/run-demo.ps1`; tek sipariş: `scripts/demo-order.ps1 -ApiKey ko_live_...`.
 
 ## Sıradaki işler

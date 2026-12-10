@@ -1,6 +1,6 @@
 # ER diyagramı
 
-EF Core modelinden otomatik üretildi (10.12.2026 01:12): `dotnet run --project KuryeOps.Web -- generate-er`. 51 alan tablosu, 68 yabancı anahtar. Identity tabloları (`auth` şeması) ayrı DbContext'te olduğundan dahil değildir; görünümler (view) gösterilmez.
+EF Core modelinden otomatik üretildi (10.12.2026 13:49): `dotnet run --project KuryeOps.Web -- generate-er`. 62 alan tablosu, 86 yabancı anahtar. Identity tabloları (`auth` şeması) ayrı DbContext'te olduğundan dahil değildir; görünümler (view) gösterilmez.
 
 Gösterim: `||--o{` bire-çok (zorunlu), `|o--o{` bire-çok (isteğe bağlı yabancı anahtar), `||--o|` bire-bir. Grup diyagramlarında başka gruptan gelen tablolar yalnızca adıyla görünür.
 
@@ -416,6 +416,7 @@ erDiagram
     Merchants ||--o{ ApiKeys : "MerchantId"
     Merchants ||--o{ MerchantAddOns : "MerchantId"
     Merchants ||--o{ Products : "MerchantId"
+    Merchants ||--o{ Shipments : "MerchantId"
     Merchants ||--o{ Subscriptions : "MerchantId"
     Merchants ||--o{ UsageCounters : "MerchantId"
     Merchants ||--o{ WebhookEndpoints : "MerchantId"
@@ -545,6 +546,7 @@ erDiagram
         datetime2 LastUsedAt
         int MerchantId FK
         nvarchar Name
+        nvarchar Scopes
     }
     AuditLogs {
         bigint AuditLogId PK
@@ -582,6 +584,151 @@ erDiagram
     WebhookEndpoints ||--o{ WebhookDeliveries : "WebhookEndpointId"
 ```
 
+## Yük taşımacılığı (deniz, hava, demiryolu)
+
+```mermaid
+erDiagram
+    Carriers {
+        int CarrierId PK
+        nvarchar CarrierName
+        nvarchar Code
+        nvarchar Mode
+    }
+    Locations {
+        int LocationId PK
+        nvarchar Code
+        nvarchar Country
+        decimal GeofenceKm
+        nvarchar Kind
+        decimal Lat
+        nvarchar LocationName
+        decimal Lon
+    }
+    MilestoneTemplates {
+        int MilestoneTemplateId PK
+        nvarchar AutoLocationCode
+        nvarchar AutoRule
+        nvarchar ButtonTr
+        nvarchar Code
+        nvarchar Effect
+        nvarchar Mode
+        nvarchar NameTr
+        int Seq
+        nvarchar Source
+    }
+    PositionSnapshots {
+        bigint PositionSnapshotId PK
+        int AltitudeFt
+        decimal Heading
+        decimal Lat
+        decimal Lon
+        datetime2 RecordedAt
+        nvarchar Source
+        decimal SpeedKmh
+        int TransportUnitId FK
+    }
+    ShipmentCharges {
+        int ShipmentChargeId PK
+        datetime2 AccruedAt
+        decimal Amount
+        nvarchar Currency
+        nvarchar Kind
+        int ShipmentId FK
+    }
+    ShipmentDocuments {
+        int ShipmentDocumentId PK
+        datetime2 IssuedAt
+        nvarchar Kind
+        nvarchar Number
+        int ShipmentEquipmentId FK
+        int ShipmentId FK
+        datetime2 SupersededAt
+    }
+    ShipmentEquipment {
+        int ShipmentEquipmentId PK
+        nvarchar Kind
+        nvarchar Number
+        nvarchar SealNo
+        int ShipmentId FK
+        decimal WeightKg
+    }
+    ShipmentLegs {
+        int ShipmentLegId PK
+        datetime2 ActualArrival
+        datetime2 ActualDeparture
+        int FromLocationId FK
+        datetime2 PlannedArrival
+        datetime2 PlannedDeparture
+        int Seq
+        int ShipmentId FK
+        int ToLocationId FK
+        int TransportUnitId FK
+    }
+    ShipmentMilestones {
+        int ShipmentMilestoneId PK
+        datetime2 ActualAt
+        int LocationId FK
+        int MilestoneTemplateId FK
+        nvarchar Note
+        datetime2 PlannedAt
+        nvarchar RecordedByUserId
+        int ShipmentId FK
+        nvarchar Source
+        nvarchar Status
+    }
+    Shipments {
+        int ShipmentId PK
+        nvarchar CargoDescription
+        int CarrierId FK
+        nvarchar Consignee
+        datetime2 CreatedAt
+        int CurrentMilestoneSeq
+        int DestinationLocationId FK
+        nvarchar ExternalRef
+        int FreeDays
+        nvarchar InternalNote
+        int MerchantId FK
+        nvarchar Mode
+        int OriginLocationId FK
+        int Pieces
+        nvarchar ReferenceNo
+        varbinary RowVersion
+        nvarchar Shipper
+        nvarchar Status
+        nvarchar TrackingToken
+        int TransportUnitId FK
+        decimal WeightKg
+    }
+    TransportUnits {
+        int TransportUnitId PK
+        int CarrierId FK
+        nvarchar ExternalTrackId
+        bit IsSimulated
+        nvarchar Kind
+        nvarchar Mode
+        nvarchar Ref
+        nvarchar UnitName
+    }
+    Carriers |o--o{ Shipments : "CarrierId"
+    Carriers |o--o{ TransportUnits : "CarrierId"
+    Locations |o--o{ ShipmentMilestones : "LocationId"
+    Locations ||--o{ ShipmentLegs : "FromLocationId"
+    Locations ||--o{ ShipmentLegs : "ToLocationId"
+    Locations ||--o{ Shipments : "DestinationLocationId"
+    Locations ||--o{ Shipments : "OriginLocationId"
+    Merchants ||--o{ Shipments : "MerchantId"
+    MilestoneTemplates ||--o{ ShipmentMilestones : "MilestoneTemplateId"
+    ShipmentEquipment |o--o{ ShipmentDocuments : "ShipmentEquipmentId"
+    Shipments ||--o{ ShipmentCharges : "ShipmentId"
+    Shipments ||--o{ ShipmentDocuments : "ShipmentId"
+    Shipments ||--o{ ShipmentEquipment : "ShipmentId"
+    Shipments ||--o{ ShipmentLegs : "ShipmentId"
+    Shipments ||--o{ ShipmentMilestones : "ShipmentId"
+    TransportUnits |o--o{ ShipmentLegs : "TransportUnitId"
+    TransportUnits |o--o{ Shipments : "TransportUnitId"
+    TransportUnits ||--o{ PositionSnapshots : "TransportUnitId"
+```
+
 ## Tüm tablolar
 
 ```mermaid
@@ -595,6 +742,7 @@ erDiagram
         datetime2 LastUsedAt
         int MerchantId FK
         nvarchar Name
+        nvarchar Scopes
     }
     AuditLogs {
         bigint AuditLogId PK
@@ -604,6 +752,12 @@ erDiagram
         nvarchar EntityId
         nvarchar EntityName
         nvarchar UserId
+    }
+    Carriers {
+        int CarrierId PK
+        nvarchar CarrierName
+        nvarchar Code
+        nvarchar Mode
     }
     CartItems {
         int CartItemId PK
@@ -774,6 +928,16 @@ erDiagram
         decimal TaxAmount
         decimal Total
     }
+    Locations {
+        int LocationId PK
+        nvarchar Code
+        nvarchar Country
+        decimal GeofenceKm
+        nvarchar Kind
+        decimal Lat
+        nvarchar LocationName
+        decimal Lon
+    }
     MerchantAddOns {
         int MerchantAddOnId PK
         nvarchar AddOnCode
@@ -790,6 +954,18 @@ erDiagram
         nvarchar Phone
         int SectorProfileId FK
         int ZoneId FK
+    }
+    MilestoneTemplates {
+        int MilestoneTemplateId PK
+        nvarchar AutoLocationCode
+        nvarchar AutoRule
+        nvarchar ButtonTr
+        nvarchar Code
+        nvarchar Effect
+        nvarchar Mode
+        nvarchar NameTr
+        int Seq
+        nvarchar Source
     }
     Notifications {
         int NotificationId PK
@@ -880,6 +1056,17 @@ erDiagram
         nvarchar PlanName
         int RequestsPerMinute
     }
+    PositionSnapshots {
+        bigint PositionSnapshotId PK
+        int AltitudeFt
+        decimal Heading
+        decimal Lat
+        decimal Lon
+        datetime2 RecordedAt
+        nvarchar Source
+        decimal SpeedKmh
+        int TransportUnitId FK
+    }
     PricingRules {
         int PricingRuleId PK
         decimal BaseFee
@@ -953,6 +1140,78 @@ erDiagram
         nvarchar ShiftName
         time StartTime
     }
+    ShipmentCharges {
+        int ShipmentChargeId PK
+        datetime2 AccruedAt
+        decimal Amount
+        nvarchar Currency
+        nvarchar Kind
+        int ShipmentId FK
+    }
+    ShipmentDocuments {
+        int ShipmentDocumentId PK
+        datetime2 IssuedAt
+        nvarchar Kind
+        nvarchar Number
+        int ShipmentEquipmentId FK
+        int ShipmentId FK
+        datetime2 SupersededAt
+    }
+    ShipmentEquipment {
+        int ShipmentEquipmentId PK
+        nvarchar Kind
+        nvarchar Number
+        nvarchar SealNo
+        int ShipmentId FK
+        decimal WeightKg
+    }
+    ShipmentLegs {
+        int ShipmentLegId PK
+        datetime2 ActualArrival
+        datetime2 ActualDeparture
+        int FromLocationId FK
+        datetime2 PlannedArrival
+        datetime2 PlannedDeparture
+        int Seq
+        int ShipmentId FK
+        int ToLocationId FK
+        int TransportUnitId FK
+    }
+    ShipmentMilestones {
+        int ShipmentMilestoneId PK
+        datetime2 ActualAt
+        int LocationId FK
+        int MilestoneTemplateId FK
+        nvarchar Note
+        datetime2 PlannedAt
+        nvarchar RecordedByUserId
+        int ShipmentId FK
+        nvarchar Source
+        nvarchar Status
+    }
+    Shipments {
+        int ShipmentId PK
+        nvarchar CargoDescription
+        int CarrierId FK
+        nvarchar Consignee
+        datetime2 CreatedAt
+        int CurrentMilestoneSeq
+        int DestinationLocationId FK
+        nvarchar ExternalRef
+        int FreeDays
+        nvarchar InternalNote
+        int MerchantId FK
+        nvarchar Mode
+        int OriginLocationId FK
+        int Pieces
+        nvarchar ReferenceNo
+        varbinary RowVersion
+        nvarchar Shipper
+        nvarchar Status
+        nvarchar TrackingToken
+        int TransportUnitId FK
+        decimal WeightKg
+    }
     SlaPolicies {
         int SlaPolicyId PK
         nvarchar Code
@@ -972,6 +1231,16 @@ erDiagram
         tinyint HourOfDay
         decimal TrafficFactor
         int ZoneId FK
+    }
+    TransportUnits {
+        int TransportUnitId PK
+        int CarrierId FK
+        nvarchar ExternalTrackId
+        bit IsSimulated
+        nvarchar Kind
+        nvarchar Mode
+        nvarchar Ref
+        nvarchar UnitName
     }
     UsageCounters {
         int UsageCounterId PK
@@ -1035,6 +1304,8 @@ erDiagram
         decimal TrafficFactor
         nvarchar ZoneName
     }
+    Carriers |o--o{ Shipments : "CarrierId"
+    Carriers |o--o{ TransportUnits : "CarrierId"
     Carts ||--o{ CartItems : "CartId"
     Coupons |o--o{ Orders : "CouponId"
     Couriers |o--o{ Deliveries : "CourierId"
@@ -1062,14 +1333,21 @@ erDiagram
     Hubs |o--o{ Vehicles : "HubId"
     IncidentTypes ||--o{ Incidents : "IncidentTypeId"
     Incidents ||--o{ Compensations : "IncidentId"
+    Locations |o--o{ ShipmentMilestones : "LocationId"
+    Locations ||--o{ ShipmentLegs : "FromLocationId"
+    Locations ||--o{ ShipmentLegs : "ToLocationId"
+    Locations ||--o{ Shipments : "DestinationLocationId"
+    Locations ||--o{ Shipments : "OriginLocationId"
     Merchants |o--o{ Invoices : "MerchantId"
     Merchants |o--o{ Orders : "MerchantId"
     Merchants ||--o{ ApiKeys : "MerchantId"
     Merchants ||--o{ MerchantAddOns : "MerchantId"
     Merchants ||--o{ Products : "MerchantId"
+    Merchants ||--o{ Shipments : "MerchantId"
     Merchants ||--o{ Subscriptions : "MerchantId"
     Merchants ||--o{ UsageCounters : "MerchantId"
     Merchants ||--o{ WebhookEndpoints : "MerchantId"
+    MilestoneTemplates ||--o{ ShipmentMilestones : "MilestoneTemplateId"
     OrderStatuses ||--o{ OrderStatusTransitions : "FromStatusId"
     OrderStatuses ||--o{ OrderStatusTransitions : "ToStatusId"
     OrderStatuses ||--o{ Orders : "OrderStatusId"
@@ -1091,7 +1369,16 @@ erDiagram
     SectorProfiles |o--o{ Merchants : "SectorProfileId"
     SectorProfiles ||--o{ OrderStatusTransitions : "SectorProfileId"
     Shifts ||--o{ CourierShifts : "ShiftId"
+    ShipmentEquipment |o--o{ ShipmentDocuments : "ShipmentEquipmentId"
+    Shipments ||--o{ ShipmentCharges : "ShipmentId"
+    Shipments ||--o{ ShipmentDocuments : "ShipmentId"
+    Shipments ||--o{ ShipmentEquipment : "ShipmentId"
+    Shipments ||--o{ ShipmentLegs : "ShipmentId"
+    Shipments ||--o{ ShipmentMilestones : "ShipmentId"
     SlaPolicies ||--o{ Orders : "SlaPolicyId"
+    TransportUnits |o--o{ ShipmentLegs : "TransportUnitId"
+    TransportUnits |o--o{ Shipments : "TransportUnitId"
+    TransportUnits ||--o{ PositionSnapshots : "TransportUnitId"
     VehicleTypes ||--o{ Vehicles : "VehicleTypeId"
     Vehicles |o--o{ Couriers : "VehicleId"
     Vehicles ||--o{ FuelLogs : "VehicleId"

@@ -2,7 +2,7 @@
 
 Her alan tablosunu hangi ekranın, servisin ya da API uç noktasının yazdığı ve okuduğu. Kaynak koddaki `db.<Tablo>` erişimleri ve yönetim kaynakları taranarak çıkarıldı, sonra elle doğrulandı (9 Aralık 2026). Identity tabloları (`auth` şeması) ayrıca: AspNetUsers, AspNetRoles, AspNetUserRoles, AspNetUserClaims (mağaza personelinin `merchant_id`'si) vb.
 
-**Özet:** 51 alan tablosunun 48'i tam kullanımda, 1'i kısmen (Payments: yalnızca okunur örnek veri), 2'si kullanılmıyor (Carts, CartItems). Gece maratonunda (9 Aralık 2026) Plans, Subscriptions, MerchantAddOns, UsageCounters eklendi; Invoices artık abonelik faturalarıyla yazılıyor.
+**Özet:** 62 alan tablosunun 58'i tam kullanımda, 2'si kısmen (Payments: yalnızca okunur örnek veri; ShipmentCharges: demuraj anlık hesaplanır), 2'si kullanılmıyor (Carts, CartItems). Gece maratonunda (9 Aralık 2026) Plans, Subscriptions, MerchantAddOns, UsageCounters; deniz-hava-demiryolu planında (10 Aralık 2026, `scripts_v5_freight.sql`) 11 yük tablosu eklendi.
 
 | Grup | Tablo | Yazan | Okuyan / ekran | Durum |
 |---|---|---|---|---|
@@ -57,6 +57,17 @@ Her alan tablosunu hangi ekranın, servisin ya da API uç noktasının yazdığ�
 | Paket | Subscriptions | Firmalar › paket değiştir (CompanyService) | PlanService, BillingService, Firmalar | Kullanılıyor (mağaza başına tek aktif) |
 | Paket | MerchantAddOns | Firmalar › yapay zeka anahtarı (kim/ne zaman) | FeatureGate (`ai_assistant`), asistan çekmecesi, BillingService | Kullanılıyor |
 | Paket | UsageCounters | QuotaService (sipariş, API çağrısı, asistan sorusu) | Firmalar kota çubuğu, BillingService (fazla kullanım), API `X-KuryeOps-Quota` başlığı | Kullanılıyor (salt sistem yazar) |
+| Yük | Locations | `scripts_v5_freight.sql` seed (liman UN/LOCODE, havalimanı IATA, istasyon, sınır kapısı + çit yarıçapı) | Booking formları, rota (FreightRoutes), otomatik taş çiti (MilestoneAutoEvaluator), API kod doğrulama | Kullanılıyor (sabit liste) |
+| Yük | Carriers | `scripts_v5_freight.sql` seed | Sevkiyat çekmecesi (taşıyıcı), API yanıtı, asistan `get_shipment` | Kullanılıyor (sabit liste) |
+| Yük | TransportUnits | Seed; `POST /yuk/{mod}/{ref}/tasit` (gerçek AIS/ADS-B taşıta bağlama: ExternalTrackId) | FeedHost (simülasyon/canlı eşitleme), çekmece, uçak kartı, takip sayfası başlığı | Kullanılıyor |
+| Yük | Shipments | ShipmentService: panel booking (`/Deniz/Yeni`, `/Hava/Yeni`, `/Demiryolu/Yeni`), `POST /api/v1/shipments`; durum/sıra MilestoneEngine ile | /Deniz, /Hava, /Demiryolu, `/t/{token}`, `GET /api/v1/shipments/{ref}`, asistan araçları, FeedHost | Kullanılıyor |
+| Yük | ShipmentLegs | ShipmentService (ara liman / sınır kapısı bacakları, planlanan kalkış) | Rota ve duraklar, hat şeması, gecikme kuralı (asistan) | Kullanılıyor |
+| Yük | ShipmentEquipment | ShipmentService (konteyner, ULD, vagon) | Çekmece, vagon tablosu, demuraj riski (asistan), API | Kullanılıyor |
+| Yük | ShipmentDocuments | ShipmentService (HBL / AWB / CIM; yeniden konsinyede SMGS senedi, eskisi `SupersededAt`) | Vagon tablosu, rejim notu, API | Kullanılıyor |
+| Yük | MilestoneTemplates | `scripts_v5_freight.sql` seed (mod başına sıra, elle/otomatik, çit kuralı) | MilestoneEngine (sıra atlama yok), ekran düğmeleri, webhook adı | Kullanılıyor (sabit kural tablosu) |
+| Yük | ShipmentMilestones | ShipmentService.RecordMilestoneAsync: panel “işaretle”, `POST /api/v1/shipments/{ref}/milestones`, MilestoneAutoEvaluator (Auto) | Tüm yük ekranları, takip sayfası, `shipment.milestone` webhook'u, asistan | Kullanılıyor |
+| Yük | PositionSnapshots | FeedHost (dakikada bir, bizim taşıtlarımızın son konumu; Live/Sim) | DbPositionLookup (önbellek boşken son konum) | Kullanılıyor (salt sistem yazar) |
+| Yük | ShipmentCharges | — (uygulama yazmıyor) | — | **Kısmen**: demuraj DemurrageCalculator ile anlık hesaplanır (çekmece, API, asistan); tablo tahakkuk kaydı için şemada hazır |
 
 ## Görünümler (view)
 
