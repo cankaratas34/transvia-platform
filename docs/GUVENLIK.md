@@ -62,6 +62,20 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `GET /Deniz` | ✗ | ✓ | ✓ | ✓ | ✗ |
 | `POST /yuk/{mode}/{reference}/tas` | ✗ | ✓ | ✓ | ✗ | ✗ |
 | `POST /api/v1/shipments` | anahtar | anahtar | anahtar | anahtar | anahtar |
+| `GET /Hava` | ✗ | ✓ | ✓ | ✓ | ✗ |
+| `GET /Demiryolu` | ✗ | ✓ | ✓ | ✓ | ✗ |
+| `GET /Deniz/Yeni` | ✗ | ✓ | ✓ | ✓ | ✗ |
+| `POST /Deniz/Yeni` | ✗ | ✓ | ✓ | ✓ | ✗ |
+| `GET /yuk/{mode}/liste` | ✗ | ✓ | ✓ | ✓ | ✗ |
+| `GET /yuk/{mode}/{reference}/panel` | ✗ | ✓ | ✓ | ✓ | ✗ |
+| `GET /yuk/{mode}/{reference}/veri` | ✗ | ✓ | ✓ | ✓ | ✗ |
+| `GET /yuk/air/ucak/{trackId}` | ✗ | ✓ | ✓ | ✓ | ✗ |
+| `GET /yuk/{mode}/tasitlar` | ✗ | ✓ | ✓ | ✗ | ✗ |
+| `POST /yuk/{mode}/{reference}/tasit` | ✗ | ✓ | ✓ | ✗ | ✗ |
+| `GET /t/{token}/data` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `GET /api/v1/shipments/{reference}` | anahtar | anahtar | anahtar | anahtar | anahtar |
+| `POST /api/v1/shipments/{reference}/milestones` | anahtar | anahtar | anahtar | anahtar | anahtar |
+| `GET /api/v1/shipments/{reference}/position` | anahtar | anahtar | anahtar | anahtar | anahtar |
 <!-- /yetki-matrisi -->
 
 Tüm eylemlerin tam listesi ve rol başına beklenen HTTP sonucu `scripts/smoke-crawl.ps1` ile gerçek uygulamada doğrulanır (`docs/QA_RAPORU.md`).

@@ -29,6 +29,11 @@ public static class CrawlPlan
             .OrderByDescending(d => d.DeliveryId).Select(d => (int?)d.DeliveryId).FirstOrDefaultAsync() ?? deliveryId;
         var documentId = await db.CourierDocuments.AsNoTracking().OrderBy(d => d.CourierDocumentId).Select(d => (int?)d.CourierDocumentId).FirstOrDefaultAsync() ?? 1;
 
+        // Yük ekranları: mağazanın kendi deniz sevkiyatı (yoksa herhangi biri; mağaza için 404 beklenir).
+        var shipment = await db.Shipments.AsNoTracking().Where(s => s.Mode == "sea" && s.Status != "Cancelled")
+            .OrderBy(s => s.MerchantId == merchantId ? 0 : 1).ThenBy(s => s.ShipmentId)
+            .Select(s => new { s.ReferenceNo, s.TrackingToken }).FirstOrDefaultAsync();
+
         var targets = new List<CrawlTarget>();
         foreach (var e in RouteCatalog.FromAssembly(typeof(CrawlPlan).Assembly).Where(e => e.Method == "GET"))
         {
@@ -58,14 +63,21 @@ public static class CrawlPlan
             }
 
             var p = e.Template
+                .Replace("{mode}", "sea")
+                .Replace("{reference}", Uri.EscapeDataString(shipment?.ReferenceNo ?? "YOK"))
+                .Replace("{trackId}", "sim:air:1")
                 .Replace("{token}", order?.TrackingToken ?? "yok")
                 .Replace("{orderNo}", order?.OrderNo ?? "KO-0")
                 .Replace("{id:int}", (e.Controller switch { "Courier" => courierDelivery, "Documents" => documentId, _ => deliveryId }).ToString())
                 .Replace("{id}", (e.Controller == "Orders" ? order?.OrderId ?? 1 : 1).ToString());
             // Kurye belgesi yalnızca operasyon (Admin/Dispatcher) için; diğer girişliler eylem içinde 403.
-            Func<string, string?>? inner = e.Controller == "Documents"
-                ? role => role is Constants.Roles.Admin or Constants.Roles.Dispatcher ? "200|404" : "403"
-                : null;
+            Func<string, string?>? inner = e.Controller switch
+            {
+                "Documents" => role => role is Constants.Roles.Admin or Constants.Roles.Dispatcher ? "200|404" : "403",
+                // Mağaza personeli: paketinde olmayan mod 403 (yükseltme ekranı); başka firmanın sevkiyatı 404.
+                "Freight" => role => role == Constants.Roles.MerchantStaff ? "200|403|404" : e.Template.Contains("{reference}") || e.Template.Contains("{trackId}") ? "200|404" : "200",
+                _ => null
+            };
             targets.Add(new(p, e.Key, Expect(e, inner, p != e.Template)));
         }
         return targets;
