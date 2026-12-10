@@ -59,6 +59,9 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `POST /t/{token}/puan` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `POST /api/v1/orders` | anahtar | anahtar | anahtar | anahtar | anahtar |
 | `GET /api/v1/orders/{orderNo}` | anahtar | anahtar | anahtar | anahtar | anahtar |
+| `GET /Deniz` | ✗ | ✓ | ✓ | ✓ | ✗ |
+| `POST /yuk/{mode}/{reference}/tas` | ✗ | ✓ | ✓ | ✗ | ✗ |
+| `POST /api/v1/shipments` | anahtar | anahtar | anahtar | anahtar | anahtar |
 <!-- /yetki-matrisi -->
 
 Tüm eylemlerin tam listesi ve rol başına beklenen HTTP sonucu `scripts/smoke-crawl.ps1` ile gerçek uygulamada doğrulanır (`docs/QA_RAPORU.md`).
