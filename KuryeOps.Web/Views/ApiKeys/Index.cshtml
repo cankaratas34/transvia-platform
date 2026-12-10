@@ -1,4 +1,4 @@
-@model ApiKeysViewModel
+﻿@model ApiKeysViewModel
 @{
     ViewData["Title"] = "Entegrasyon";
 }
@@ -42,6 +42,7 @@
                     <input asp-for="NewKey.Name" class="form-control" placeholder="ör. Canlı mağaza sunucusu" />
                     <span asp-validation-for="NewKey.Name"></span>
                 </div>
+                <div class="mb-3"><partial name="_ApiScopeChoices" model='("NewKey", (IReadOnlyCollection<string>)Model.NewKey.Scopes)' /></div>
                 <button type="submit" class="btn btn-accent" data-veil="Anahtar üretiliyor">Anahtar üret</button>
             </form>
         </section>

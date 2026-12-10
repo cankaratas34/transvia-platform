@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using KuryeOps.Web.Data;
@@ -66,7 +66,7 @@ public sealed class MerchantPortalService(
 
         var keyRows = await db.ApiKeys.AsNoTracking().Where(k => k.MerchantId == merchantId)
             .OrderByDescending(k => k.IsActive).ThenByDescending(k => k.CreatedAt)
-            .Select(k => new PortalKey(k.ApiKeyId, k.Name, k.KeyPrefix, k.IsActive, k.CreatedAt, k.LastUsedAt))
+            .Select(k => new { k.ApiKeyId, k.Name, k.KeyPrefix, k.IsActive, k.CreatedAt, k.LastUsedAt, k.Scopes })
             .ToListAsync(ct);
         var endpoints = await db.WebhookEndpoints.AsNoTracking().Where(e => e.MerchantId == merchantId)
             .OrderByDescending(e => e.IsActive).ThenByDescending(e => e.CreatedAt)
@@ -89,12 +89,18 @@ public sealed class MerchantPortalService(
 
         return new MerchantPortalOverview(merchantId, name, await plans.GetPlanAsync(merchantId, ct),
             usage?.OrderCount ?? 0, usage?.OverageOrders ?? 0, usage?.ApiCalls ?? 0,
-            await features.IsEnabledAsync(merchantId, Features.Webhooks, ct), keyRows, endpoints, deliveries);
+            await features.IsEnabledAsync(merchantId, Features.Webhooks, ct),
+            keyRows.Select(k => new PortalKey(k.ApiKeyId, k.Name, k.KeyPrefix, k.IsActive, k.CreatedAt, k.LastUsedAt, ApiScopes.Effective(k.Scopes))).ToList(),
+            endpoints, deliveries);
     }
 
-    public async Task<(int Id, string RawKey)> CreateKeyAsync(int merchantId, string name, CancellationToken ct = default, string? userId = null)
+    public Task<(int Id, string RawKey)> CreateKeyAsync(int merchantId, string name, CancellationToken ct = default, string? userId = null) =>
+        CreateKeyAsync(merchantId, name, ApiScopes.All, ct, userId);
+
+    public async Task<(int Id, string RawKey)> CreateKeyAsync(int merchantId, string name, IReadOnlyCollection<string> scopes, CancellationToken ct = default, string? userId = null)
     {
-        var created = await keys.CreateAsync(merchantId, name, ct);
+        var chosen = scopes.Where(ApiScopes.All.Contains).Distinct().ToList();
+        var created = await keys.CreateAsync(merchantId, name, chosen.Count == 0 ? ApiScopes.All : chosen, ct);
         await audit.LogAsync(userId, "Create", "ApiKey", created.Id.ToString(), $"Mağaza kendi API anahtarını üretti: {name.Trim()}", ct);
         return created;
     }

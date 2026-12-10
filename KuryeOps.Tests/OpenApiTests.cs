@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 using System.Text.Json;
 using KuryeOps.Web.Api.V1;
 using KuryeOps.Web.Controllers;
@@ -32,7 +32,9 @@ public class OpenApiTests
         var doc = await Document();
 
         var paths = doc.GetProperty("paths").EnumerateObject().Select(p => p.Name).ToList();
-        Assert.Equal(["/api/v1/orders", "/api/v1/orders/{orderNo}", "/api/v1/orders/{orderNo}/cancel"], paths.Order());   // panelin iç uçları yok
+        Assert.Equal(["/api/v1/orders", "/api/v1/orders/{orderNo}", "/api/v1/orders/{orderNo}/cancel",
+            "/api/v1/shipments", "/api/v1/shipments/{reference}", "/api/v1/shipments/{reference}/milestones", "/api/v1/shipments/{reference}/position"],
+            paths.Order(StringComparer.Ordinal));   // panelin iç uçları yok
 
         var scheme = doc.GetProperty("components").GetProperty("securitySchemes").GetProperty("ApiKey");
         Assert.Equal("apiKey", scheme.GetProperty("type").GetString());
@@ -49,5 +51,15 @@ public class OpenApiTests
         Assert.True(cancel.TryGetProperty("409", out _));
         var notFound = cancel.GetProperty("404").GetProperty("content").GetProperty("application/problem+json").GetProperty("example");
         Assert.Equal("Sipariş bulunamadı", notFound.GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task OpenApi_Shipments_Have_Turkish_Errors_And_Example()
+    {
+        var doc = await Document();
+        var post = doc.GetProperty("paths").GetProperty("/api/v1/shipments/{reference}/milestones").GetProperty("post");
+        var conflict = post.GetProperty("responses").GetProperty("409");
+        Assert.Contains("milestone_conflict", conflict.GetProperty("description").GetString());
+        Assert.Equal("DEP", post.GetProperty("requestBody").GetProperty("content").GetProperty("application/json").GetProperty("example").GetProperty("code").GetString());
     }
 }

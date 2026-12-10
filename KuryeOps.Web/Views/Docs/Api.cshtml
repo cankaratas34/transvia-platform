@@ -1,4 +1,4 @@
-@model KuryeOps.Web.Controllers.ApiDocsViewModel
+﻿@model KuryeOps.Web.Controllers.ApiDocsViewModel
 @using KuryeOps.Web.Api.V1
 @using KuryeOps.Web.Controllers
 @using KuryeOps.Web.Services.Billing
@@ -8,7 +8,7 @@
     var tr = new System.Globalization.CultureInfo("tr-TR");
     string Usd(decimal v) => "$" + v.ToString(v % 1 == 0 ? "N0" : "0.00", tr);
     var spec = Url.Content("~/openapi/v1.json");
-    var featureCodes = new[] { Features.Webhooks, Features.Reports, Features.Sla, Features.PriorityAssignment };
+    var featureCodes = new[] { Features.Webhooks, Features.Reports, Features.Sla, Features.PriorityAssignment, Features.ModeSea, Features.ModeAir, Features.ModeRail };
 }
 @section Head {
     <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
@@ -31,7 +31,7 @@
         <h2 id="d-start">Başlangıç</h2>
         <nav class="doc-toc" aria-label="Bu sayfada">
             <a href="#referans">Uç noktalar</a><a href="#webhook">Webhook</a><a href="#imza">İmza doğrulama</a>
-            <a href="#tekrar">Yeniden deneme</a><a href="#paketler">Paketler ve sınırlar</a><a href="#hatalar">Hata kodları</a>
+            <a href="#sevkiyat">Deniz, hava, demiryolu</a><a href="#tekrar">Yeniden deneme</a><a href="#paketler">Paketler ve sınırlar</a><a href="#hatalar">Hata kodları</a>
         </nav>
         <ol>
             <li>Mağaza panelinde <strong>Entegrasyonum</strong> ekranından bir API anahtarı üretin. Ham anahtar yalnızca bir kez gösterilir; KuryeOps yalnızca özetini saklar.</li>
@@ -48,6 +48,27 @@
             <pre id="p-curl" role="tabpanel" aria-labelledby="t-curl"><code>@WebhookSamples.CurlCreate(Model.BaseUrl)</code></pre>
             <pre id="p-ps" role="tabpanel" aria-labelledby="t-ps" hidden><code>@WebhookSamples.PowerShellCreate(Model.BaseUrl)</code></pre>
             <pre id="p-body" role="tabpanel" aria-labelledby="t-body" hidden><code>@OpenApiSetup.Examples.CreateOrder</code></pre>
+        </div>
+    </section>
+
+    <section class="glass" aria-labelledby="sevkiyat">
+        <h2 id="sevkiyat">Deniz, hava ve demiryolu sevkiyatları</h2>
+        <p>Konteyner (deniz), AWB (hava) ve CIM/SMGS (demiryolu) sevkiyatları <code>/api/v1/shipments</code> altındadır. Her mod kendi kilometre taşı listesini taşır; taşlar sırayla işaretlenir, sıra atlanırsa ya da aynı taş ikinci kez gönderilirse <code>409 milestone_conflict</code> döner ve kayıt çoğaltılmaz. Bazı taşlar (liman çağrısı, varış, sınıra ulaşma) taşıtın konumundan otomatik işaretlenir.</p>
+        <ul>
+            <li>Anahtar kapsamları: <code>shipments:read</code>, <code>shipments:write</code>, <code>milestones:write</code>. Bu özellikten önce üretilmiş anahtarlar yalnızca sipariş uçlarına girer; yeni anahtar üretin.</li>
+            <li>Mod paketinizde yoksa <code>403 mode_not_in_plan</code>: Starter yalnızca kurye, Growth + deniz + hava, Scale tüm modlar.</li>
+            <li>Webhook olayları: <code>shipment.created</code>, <code>shipment.milestone.recorded</code>. Gövdede <code>mode</code>, <code>reference</code>, <code>milestone.code</code>, <code>trackingUrl</code> bulunur; imza sipariş olaylarıyla aynıdır.</li>
+            <li>Konum yanıtındaki <code>badge</code>: canlı veri yoksa <code>SİMÜLASYON</code>, varsa <code>CANLI · AIS</code> / <code>CANLI · ADS-B</code>.</li>
+        </ul>
+        <div data-tabs>
+            <div class="doc-tabs" role="tablist" aria-label="Sevkiyat örnekleri">
+                <button type="button" role="tab" id="t-sea" aria-controls="p-sea" aria-selected="true">Deniz</button>
+                <button type="button" role="tab" id="t-air" aria-controls="p-air" aria-selected="false">Hava</button>
+                <button type="button" role="tab" id="t-rail" aria-controls="p-rail" aria-selected="false">Demiryolu</button>
+            </div>
+            <pre id="p-sea" role="tabpanel" aria-labelledby="t-sea"><code>@WebhookSamples.CurlShipment(Model.BaseUrl, "Deniz", OpenApiSetup.Examples.CreateSeaShipment, "BKG-26-41873", "BKG")</code></pre>
+            <pre id="p-air" role="tabpanel" aria-labelledby="t-air" hidden><code>@WebhookSamples.CurlShipment(Model.BaseUrl, "Hava", OpenApiSetup.Examples.CreateAirShipment, "235-4417 8821", "FWB")</code></pre>
+            <pre id="p-rail" role="tabpanel" aria-labelledby="t-rail" hidden><code>@WebhookSamples.CurlShipment(Model.BaseUrl, "Demiryolu", OpenApiSetup.Examples.CreateRailShipment, "BT-5521", "CNT")</code></pre>
         </div>
     </section>
 
@@ -137,7 +158,7 @@
                             }
                         </tr>
                     }
-                    @if (Model.Plans.Count == 0) { <tr class="empty-row"><td colspan="9">Tanımlı paket yok.</td></tr> }
+                    @if (Model.Plans.Count == 0) { <tr class="empty-row"><td colspan="12">Tanımlı paket yok.</td></tr> }
                 </tbody>
             </table>
         </div>
@@ -153,8 +174,10 @@
                 <tbody>
                     <tr><td class="num">400</td><td class="wrap">Bozuk JSON ya da eksik/hatalı alan.</td><td class="wrap"><code>errors</code> içindeki alanları düzeltin.</td></tr>
                     <tr><td class="num">401</td><td class="wrap">Anahtar yok, geçersiz ya da iptal edilmiş.</td><td class="wrap">Entegrasyonum ekranından anahtarı kontrol edin.</td></tr>
-                    <tr><td class="num">404</td><td class="wrap">Bu numarayla size ait sipariş yok.</td><td class="wrap">Sipariş numarasını kontrol edin.</td></tr>
-                    <tr><td class="num">409</td><td class="wrap">Sipariş bu aşamada iptal edilemez.</td><td class="wrap">Kuryeye atanmış siparişler için operasyonla iletişime geçin.</td></tr>
+                    <tr><td class="num">403</td><td class="wrap"><code>scope_missing</code>: anahtarda kapsam yok; <code>mode_not_in_plan</code>: mod paketinizde yok.</td><td class="wrap">Kapsamlı yeni anahtar üretin ya da paketi yükseltin.</td></tr>
+                    <tr><td class="num">404</td><td class="wrap">Bu numarayla size ait sipariş ya da sevkiyat yok.</td><td class="wrap">Numarayı kontrol edin.</td></tr>
+                    <tr><td class="num">409</td><td class="wrap">Sipariş bu aşamada iptal edilemez ya da <code>milestone_conflict</code>: taş zaten işaretli / sıra atlandı.</td><td class="wrap">Sevkiyatı yeniden okuyup sıradaki taşı gönderin.</td></tr>
+                    <tr><td class="num">422</td><td class="wrap">Sevkiyat doğrulanamadı (bilinmeyen konum, eksik alan, geçersiz kod).</td><td class="wrap"><code>detail</code> içindeki Türkçe açıklamaya bakın.</td></tr>
                     <tr><td class="num">413</td><td class="wrap">Gövde 1 MB'tan büyük.</td><td class="wrap">Siparişi bölün; ürün açıklamalarını kısaltın.</td></tr>
                     <tr><td class="num">415</td><td class="wrap"><code>Content-Type</code> JSON değil.</td><td class="wrap"><code>application/json</code> gönderin.</td></tr>
                     <tr><td class="num">429</td><td class="wrap">Dakikalık istek sınırı aşıldı.</td><td class="wrap"><code>Retry-After</code> kadar bekleyin ya da paketi yükseltin.</td></tr>

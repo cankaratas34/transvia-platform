@@ -185,6 +185,8 @@ builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
 // Yük taşımacılığı (deniz, hava, demiryolu)
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentService, KuryeOps.Web.Services.Freight.ShipmentService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentQueries, KuryeOps.Web.Services.Freight.ShipmentQueries>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IPositionLookup, KuryeOps.Web.Services.Freight.DbPositionLookup>();
 builder.Services.AddHttpClient(WebhookSenderService.HttpClientName, c => c.Timeout = WebhookSenderService.Timeout)
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<WebhookSenderService>();

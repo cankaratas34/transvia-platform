@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using KuryeOps.Web.Services.Api;
 using KuryeOps.Web.Services.Orders;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -48,6 +48,9 @@ public sealed class CreateApiKeyInput
     [StringLength(60, MinimumLength = 2, ErrorMessage = "Anahtar adı {2} ile {1} karakter arasında olmalı.")]
     [Display(Name = "Anahtar adı")]
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>Seçilen kapsamlar; hiçbiri seçilmezse tüm kapsamlar verilir.</summary>
+    public List<string> Scopes { get; set; } = [.. KuryeOps.Web.Services.Api.ApiScopes.All];
 }
 
 public sealed class CreateWebhookInput

@@ -1,0 +1,14 @@
+@model (string Prefix, IReadOnlyCollection<string> Selected)
+@using KuryeOps.Web.Services.Api
+@* API anahtarı kapsam seçimi. Hiçbiri seçilmezse tüm kapsamlar verilir. *@
+<fieldset class="scope-choices">
+    <legend class="form-label">Kapsamlar</legend>
+    @foreach (var s in ApiScopes.All)
+    {
+        var id = Model.Prefix.Replace(".", "_") + "_" + s.Replace(":", "_");
+        <label class="scope-choice" for="@id">
+            <input type="checkbox" id="@id" name="@(Model.Prefix).Scopes" value="@s" @(Model.Selected.Contains(s) ? "checked" : "") />
+            <span class="mono">@s</span> <small>@ApiScopes.Label(s)</small>
+        </label>
+    }
+</fieldset>

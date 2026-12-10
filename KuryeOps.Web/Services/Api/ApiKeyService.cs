@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
@@ -24,7 +24,10 @@ public sealed class ApiKeyService(KuryeOpsDbContext db, TimeProvider clock) : IA
     /// <summary>Son kullanım zamanı her istekte değil, en fazla dakikada bir yazılır.</summary>
     private static readonly TimeSpan TouchInterval = TimeSpan.FromMinutes(1);
 
-    public async Task<(int Id, string RawKey)> CreateAsync(int merchantId, string name, CancellationToken ct = default)
+    public Task<(int Id, string RawKey)> CreateAsync(int merchantId, string name, CancellationToken ct = default) =>
+        CreateAsync(merchantId, name, ApiScopes.All, ct);
+
+    public async Task<(int Id, string RawKey)> CreateAsync(int merchantId, string name, IReadOnlyCollection<string> scopes, CancellationToken ct = default)
     {
         var plan = await db.Subscriptions.Where(s => s.MerchantId == merchantId && s.Status == "Active")
             .OrderByDescending(s => s.SubscriptionId).Select(s => s.Plan.Code).FirstOrDefaultAsync(ct);
@@ -36,14 +39,18 @@ public sealed class ApiKeyService(KuryeOpsDbContext db, TimeProvider clock) : IA
             KeyPrefix = raw[..LookupLength],
             KeyHash = Hash(raw),
             IsActive = true,
-            CreatedAt = clock.GetLocalNow().DateTime
+            CreatedAt = clock.GetLocalNow().DateTime,
+            Scopes = ApiScopes.Format(scopes)
         };
         db.ApiKeys.Add(key);
         await db.SaveChangesAsync(ct);
         return (key.ApiKeyId, raw);
     }
 
-    public async Task<int?> ValidateAsync(string rawKey, CancellationToken ct = default)
+    public async Task<int?> ValidateAsync(string rawKey, CancellationToken ct = default) =>
+        (await ResolveAsync(rawKey, ct))?.MerchantId;
+
+    public async Task<ApiKeyIdentity?> ResolveAsync(string rawKey, CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(rawKey) || !Prefixes.Any(p => rawKey.Length == p.Length + RandomLength && rawKey.StartsWith(p, StringComparison.Ordinal)))
             return null;
@@ -61,7 +68,7 @@ public sealed class ApiKeyService(KuryeOpsDbContext db, TimeProvider clock) : IA
             match.LastUsedAt = now;
             await db.SaveChangesAsync(ct);
         }
-        return match.MerchantId;
+        return new ApiKeyIdentity(match.MerchantId, ApiScopes.Effective(match.Scopes));
     }
 
     public static string Hash(string rawKey) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(rawKey)));

@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text.Json;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
@@ -174,5 +174,27 @@ public class MerchantPortalTests
         Assert.Equal(allowedInDev && !url.StartsWith("ftp"), WebhookUrlPolicy.Validate(url, isDevelopment: true) is null);
         var prod = WebhookUrlPolicy.Validate(url, isDevelopment: false);
         Assert.Equal(url.StartsWith("https://moda"), prod is null);
+    }
+
+    [Fact]
+    public async Task Key_created_with_selected_scopes_stores_and_lists_them()
+    {
+        using var db = Seed();
+        var svc = Service(db);
+
+        var (id, raw) = await svc.CreateKeyAsync(1, "Yalnızca sevkiyat okuma", [ApiScopes.ShipmentsRead]);
+
+        Assert.Equal("shipments:read", db.ApiKeys.Single(k => k.ApiKeyId == id).Scopes);
+        var key = (await svc.OverviewAsync(1))!.Keys.Single(k => k.Id == id);
+        Assert.Equal([ApiScopes.ShipmentsRead], key.Scopes);
+        Assert.Equal([ApiScopes.ShipmentsRead], (await new ApiKeyService(db, new FixedTime(Now)).ResolveAsync(raw))!.Scopes);
+    }
+
+    [Fact]
+    public async Task Key_created_without_scope_choice_gets_all_scopes()
+    {
+        using var db = Seed();
+        var (id, _) = await Service(db).CreateKeyAsync(1, "Tam yetkili");
+        Assert.Equal(ApiScopes.All, ApiScopes.Effective(db.ApiKeys.Single(k => k.ApiKeyId == id).Scopes));
     }
 }

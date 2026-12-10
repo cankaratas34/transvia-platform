@@ -1,9 +1,9 @@
-using KuryeOps.Web.Services.Billing;
+﻿using KuryeOps.Web.Services.Billing;
 
 // Klasör Services/Merchant; ad alanı MerchantPortal: "Services.Merchant" ad alanı, Services altındaki kodda Merchant varlığını gölgelerdi.
 namespace KuryeOps.Web.Services.MerchantPortal;
 
-public sealed record PortalKey(int Id, string Name, string Prefix, bool IsActive, DateTime CreatedAt, DateTime? LastUsedAt);
+public sealed record PortalKey(int Id, string Name, string Prefix, bool IsActive, DateTime CreatedAt, DateTime? LastUsedAt, IReadOnlyList<string> Scopes);
 
 public sealed record PortalEndpoint(int Id, string Url, bool IsActive, DateTime CreatedAt);
 
@@ -32,6 +32,9 @@ public interface IMerchantPortalService
 {
     Task<MerchantPortalOverview?> OverviewAsync(int merchantId, CancellationToken ct = default);
     Task<(int Id, string RawKey)> CreateKeyAsync(int merchantId, string name, CancellationToken ct = default, string? userId = null);
+
+    /// <summary>Seçili kapsamlarla anahtar (bkz. ApiScopes). Boş liste kabul edilmez: tüm kapsamlar verilir.</summary>
+    Task<(int Id, string RawKey)> CreateKeyAsync(int merchantId, string name, IReadOnlyCollection<string> scopes, CancellationToken ct = default, string? userId = null);
     Task<bool> DeactivateKeyAsync(int merchantId, int apiKeyId, CancellationToken ct = default, string? userId = null);
     Task<WebhookAddResult> AddWebhookAsync(int merchantId, string url, CancellationToken ct = default, bool isDevelopment = true, string? userId = null);
     Task<bool> DeactivateWebhookAsync(int merchantId, int endpointId, CancellationToken ct = default, string? userId = null);

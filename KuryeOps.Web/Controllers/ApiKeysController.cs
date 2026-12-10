@@ -1,4 +1,4 @@
-using KuryeOps.Web.Constants;
+﻿using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.ViewModels;
 using KuryeOps.Web.Services.Api;
@@ -26,7 +26,8 @@ public sealed class ApiKeysController(IntegrationService integrations, IApiKeySe
             ModelState.AddModelError("NewKey.MerchantId", "Mağaza bulunamadı.");
         if (!ModelState.IsValid) return View(nameof(Index), await BuildAsync(ct, newKey: input));
 
-        var (_, raw) = await keys.CreateAsync(input.MerchantId!.Value, input.Name, ct);
+        var scopes = input.Scopes.Where(KuryeOps.Web.Services.Api.ApiScopes.All.Contains).Distinct().ToList();
+        var (_, raw) = await keys.CreateAsync(input.MerchantId!.Value, input.Name, scopes.Count == 0 ? KuryeOps.Web.Services.Api.ApiScopes.All : scopes, ct);
         NoStore();
         return View(nameof(Index), await BuildAsync(ct,
             revealTitle: "Yeni API anahtarı",

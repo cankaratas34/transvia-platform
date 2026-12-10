@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text.Encodings.Web;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Services.Api;
@@ -27,15 +27,16 @@ public sealed class ApiKeyAuthenticationHandler(
         if (!Request.Headers.TryGetValue(HeaderName, out var values) || string.IsNullOrWhiteSpace(values.ToString()))
             return AuthenticateResult.NoResult();
 
-        var merchantId = await keys.ValidateAsync(values.ToString().Trim(), Context.RequestAborted);
-        if (merchantId is null)
+        var key = await keys.ResolveAsync(values.ToString().Trim(), Context.RequestAborted);
+        if (key is null)
             return AuthenticateResult.Fail("API anahtarı geçersiz veya devre dışı.");
 
         var identity = new ClaimsIdentity(
         [
-            new Claim(AppClaims.MerchantId, merchantId.Value.ToString()),
-            new Claim(ClaimTypes.NameIdentifier, "merchant:" + merchantId.Value),
-            new Claim(ClaimTypes.Name, "Mağaza " + merchantId.Value)
+            new Claim(AppClaims.MerchantId, key.MerchantId.ToString()),
+            new Claim(ClaimTypes.NameIdentifier, "merchant:" + key.MerchantId),
+            new Claim(ClaimTypes.Name, "Mağaza " + key.MerchantId),
+            .. key.Scopes.Select(s => new Claim(ApiScopes.ClaimType, s))
         ], SchemeName);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
     }

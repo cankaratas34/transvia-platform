@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+﻿using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
@@ -23,7 +23,8 @@ public static class OpenApiSetup
                 {
                     Title = "KuryeOps Mağaza API'si",
                     Version = "v1",
-                    Description = "Mağazanızdan sipariş gönderin, durumunu sorgulayın, iptal edin. Kimlik: `X-Api-Key` başlığı. "
+                    Description = "Mağazanızdan sipariş gönderin, durumunu sorgulayın, iptal edin; deniz, hava ve demiryolu sevkiyatı açıp kilometre taşı işaretleyin. Kimlik: `X-Api-Key` başlığı. "
+                        + "Anahtar kapsamları: `orders:read`, `orders:write`, `shipments:read`, `shipments:write`, `milestones:write` (eksikse 403 `scope_missing`). "
                         + "Her anahtar yalnızca kendi mağazasının siparişlerini görür; başka mağazanın siparişi 404 döner. "
                         + "Hatalar Türkçe `application/problem+json` (RFC 9457). Webhook sözleşmesi ve paketler: /docs/api."
                 };
@@ -58,10 +59,22 @@ public static class OpenApiSetup
                     if (op.RequestBody?.Content?.TryGetValue("application/json", out var body) == true && body is OpenApiMediaType media)
                         media.Example = JsonNode.Parse(Examples.CreateOrder);
                 }
+                if (method == "POST" && path.StartsWith("api/v1/shipments", StringComparison.Ordinal)
+                    && op.RequestBody?.Content?.TryGetValue("application/json", out var sbody) == true && sbody is OpenApiMediaType smedia)
+                    smedia.Example = JsonNode.Parse(path.EndsWith("milestones") ? Examples.RecordMilestone : Examples.CreateSeaShipment);
                 if (op.Responses is null) return Task.CompletedTask;
+                var shipment = path.StartsWith("api/v1/shipments", StringComparison.Ordinal);
                 foreach (var (code, response) in op.Responses)
                 {
                     if (response is not OpenApiResponse r) continue;
+                    if (shipment)
+                    {
+                        r.Description = DescribeShipment(code, path);
+                        if (r.Content is null) continue;
+                        foreach (var (type, content) in r.Content)
+                            if (ShipmentExample(code, path, type) is { } ex && content is OpenApiMediaType sm) sm.Example = JsonNode.Parse(ex);
+                        continue;
+                    }
                     r.Description = Describe(code, path);
                     if (r.Content is null) continue;
                     foreach (var (type, content) in r.Content)
@@ -88,6 +101,39 @@ public static class OpenApiSetup
         "429" => "Paketinizin dakikalık istek sınırı aşıldı. `Retry-After` saniye cinsinden bekleme süresi.",
         _ => "Yanıt."
     };
+
+    private static string DescribeShipment(string code, string path) => code switch
+    {
+        "200" when path.EndsWith("position") => "Taşıtın son konumu; `badge` canlı mı simülasyon mu olduğunu söyler.",
+        "200" when path.EndsWith("milestones") => "Kilometre taşı işaretlendi; sevkiyatın güncel hali.",
+        "200" => "Sevkiyat bulundu.",
+        "201" => "Sevkiyat oluşturuldu. `trackingUrl` alıcıya gönderilebilir; kilometre taşları 'Planned'.",
+        "401" => "`X-Api-Key` yok, geçersiz ya da iptal edilmiş.",
+        "403" => "`mode_not_in_plan`: mod paketinizde yok (Starter yalnızca kurye; Growth + deniz + hava; Scale tümü) ya da `scope_missing`: anahtarın kapsamı yok.",
+        "404" => "Bu referansla size ait bir sevkiyat yok (başka firmanınki de 404) ya da konum henüz yok.",
+        "409" => path.EndsWith("milestones")
+            ? "`milestone_conflict`: taş zaten işaretli, sıra atlandı ya da aynı anda başka istek güncelledi. Kayıt çoğaltılmaz."
+            : "Bu referansla sevkiyat zaten var.",
+        "422" => "Doğrulama hatası (bilinmeyen konum kodu, eksik alan, geçersiz kilometre taşı kodu). `detail` Türkçe.",
+        "429" => "Paketinizin dakikalık istek sınırı aşıldı. `Retry-After` saniye cinsinden bekleme süresi.",
+        _ => "Yanıt."
+    };
+
+    private static string? ShipmentExample(string code, string path, string contentType) => (code, contentType) switch
+    {
+        ("201" or "200", "application/json") when !path.EndsWith("position") => Examples.Shipment,
+        ("200", "application/json") => Examples.Position,
+        ("403", _) => CodedProblem(403, "Mod paketinizde yok", "Demiryolu taşımacılığı Scale paketinde kullanılabilir.", "mode_not_in_plan"),
+        ("404", _) => CodedProblem(404, "Sevkiyat bulunamadı", "Bu referansla size ait bir sevkiyat yok.", "not_found"),
+        ("409", _) => CodedProblem(409, "Kilometre taşı çakışması", "Bu kilometre taşı zaten işaretlenmiş.", "milestone_conflict"),
+        ("422", _) => CodedProblem(422, "İstek doğrulanamadı", "Bilinmeyen konum kodu: XXXXX.", "validation"),
+        ("401", _) => Problem(401, "Kimlik doğrulanamadı", "X-Api-Key başlığı geçersiz ya da eksik."),
+        ("429", _) => Problem(429, "Çok fazla istek", "Growth paketinin dakikalık istek sınırı (120) aşıldı."),
+        _ => null
+    };
+
+    private static string CodedProblem(int status, string title, string detail, string code) =>
+        new JsonObject { ["title"] = title, ["status"] = status, ["detail"] = detail, ["code"] = code }.ToJsonString();
 
     private static string? ExampleFor(string code, string path, string contentType) => (code, contentType) switch
     {
@@ -133,6 +179,52 @@ public static class OpenApiSetup
                 { "at": "2026-12-10T14:21:00", "status": "OnTheWay", "statusLabel": "Yolda", "note": null }
               ]
             }
+            """;
+
+        public const string CreateSeaShipment = """
+            {
+              "mode": "sea", "origin": "TRAMB", "destination": "NLRTM", "via": ["GRPIR", "ESVLC"],
+              "shipper": "Moda Kitabevi A.Ş.", "consignee": "Rotterdam Boekhandel B.V.", "cargo": "Kitap, paletli",
+              "pieces": 22, "weightKg": 14200, "freeDays": 7,
+              "equipment": { "kind": "Container40HC", "number": "TCNU 4826157" }, "documentNumber": "KO-2641-0093",
+              "transportRef": "IMO9811000"
+            }
+            """;
+
+        public const string CreateAirShipment = """
+            {
+              "mode": "air", "origin": "IST", "destination": "FRA",
+              "shipper": "Moda Kitabevi A.Ş.", "consignee": "Frankfurt Lager GmbH", "cargo": "Fuar kitapları",
+              "pieces": 12, "weightKg": 184, "equipment": { "kind": "ULD", "number": "AKE 12345 AK" }, "transportRef": "TK6652"
+            }
+            """;
+
+        public const string CreateRailShipment = """
+            {
+              "mode": "rail", "origin": "TRMRS", "destination": "AZBAK", "via": ["GEAHK"],
+              "shipper": "Moda Kitabevi A.Ş.", "consignee": "Bakü Kitap Dağıtım", "cargo": "Kitap ve kırtasiye",
+              "pieces": 3, "weightKg": 72000, "freeDays": 2,
+              "wagons": ["33 80 4572 118-4", "33 80 4572 119-2", "33 80 4572 120-0"], "transportRef": "BT-5521"
+            }
+            """;
+
+        public const string RecordMilestone = """
+            { "code": "DEP", "occurredAt": "2026-12-10T09:30:00+03:00", "note": "Gemi limandan ayrıldı" }
+            """;
+
+        public const string Shipment = """
+            {
+              "reference": "BKG-26-41873", "mode": "sea", "status": "InTransit", "statusLabel": "Yolda",
+              "trackingUrl": "http://localhost:5005/t/9b2e…",
+              "origin": { "code": "TRAMB", "name": "İstanbul / Ambarlı", "lat": 41.0, "lon": 28.98 },
+              "destination": { "code": "NLRTM", "name": "Rotterdam", "lat": 51.97, "lon": 3.95 },
+              "currentMilestoneSeq": 5, "nextMilestone": { "code": "PC1", "name": "Pire limanı çağrısı", "automatic": true },
+              "milestones": [ { "seq": 5, "code": "DEP", "name": "Gemi kalkışı", "status": "Actual", "automatic": false, "actualAt": "2026-12-10T06:30:00Z", "source": "Api" } ]
+            }
+            """;
+
+        public const string Position = """
+            { "reference": "BKG-26-41873", "transportRef": "IMO9811000", "lat": 38.42, "lon": 25.91, "speedKmh": 31.5, "heading": 228, "altitudeFt": null, "recordedAt": "2026-12-10T07:02:11Z", "source": "Sim", "badge": "SİMÜLASYON" }
             """;
 
         public const string Problem400 = """

@@ -1,4 +1,4 @@
-@model KuryeOps.Web.Controllers.MyIntegrationViewModel
+﻿@model KuryeOps.Web.Controllers.MyIntegrationViewModel
 @using KuryeOps.Web.Services.Billing
 @{
     ViewData["Title"] = "Entegrasyonum";
@@ -75,6 +75,7 @@
                                 <b>@k.Name</b>
                                 <span class="mono">@(k.Prefix)…</span>
                                 <small>Oluşturma @When(k.CreatedAt) · son kullanım @When(k.LastUsedAt)</small>
+                                <small class="mono">@string.Join(" ", k.Scopes)</small>
                             </div>
                             @if (k.IsActive)
                             {
@@ -96,7 +97,35 @@
                     <button type="submit" class="btn btn-accent" data-veil="Anahtar üretiliyor">Anahtar üret</button>
                 </div>
                 <span asp-validation-for="NewKey.Name"></span>
+                <partial name="_ApiScopeChoices" model='("NewKey", (IReadOnlyCollection<string>)Model.NewKey.Scopes)' />
             </form>
+        </section>
+
+        <section class="card glass" aria-labelledby="f-h">
+            <h2 id="f-h">Deniz, hava ve demiryolu</h2>
+            <p class="mi-empty">Sevkiyat açmak ve kilometre taşı işaretlemek için <code>shipments:write</code> ve <code>milestones:write</code> kapsamlı bir anahtar gerekir. Bu özellikten önce üretilmiş anahtarlar yalnızca siparişlere girer.</p>
+            <div class="tbl-wrap">
+                <table class="tbl">
+                    <thead><tr><th>Paket</th><th>Kurye</th><th>Deniz</th><th>Hava</th><th>Demiryolu</th></tr></thead>
+                    <tbody>
+                        <tr><td>Starter</td><td class="yes">Var</td><td class="no">Yok</td><td class="no">Yok</td><td class="no">Yok</td></tr>
+                        <tr><td>Growth</td><td class="yes">Var</td><td class="yes">Var</td><td class="yes">Var</td><td class="no">Yok</td></tr>
+                        <tr><td>Scale</td><td class="yes">Var</td><td class="yes">Var</td><td class="yes">Var</td><td class="yes">Var</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>Sizin paketiniz: <b>@(o.Plan?.Name ?? "yok")</b>.
+                @foreach (var (code, label) in new[] { (Features.ModeSea, "Deniz"), (Features.ModeAir, "Hava"), (Features.ModeRail, "Demiryolu") })
+                {
+                    var on = o.Plan?.Features.GetValueOrDefault(code) == true;
+                    <span class="st @(on ? "Delivered" : "Cancelled")">@label @(on ? "açık" : "kapalı")</span>
+                }
+            </p>
+            <pre class="mono"><code>POST /api/v1/shipments                      (shipments:write)
+GET  /api/v1/shipments/{referans}           (shipments:read)
+GET  /api/v1/shipments/{referans}/position  (shipments:read)
+POST /api/v1/shipments/{referans}/milestones { "code": "DEP" }  (milestones:write)</code></pre>
+            <p><a href="/docs/api#sevkiyat">Mod başına örnek istekler →</a></p>
         </section>
 
         <section class="card glass" aria-labelledby="w-h">

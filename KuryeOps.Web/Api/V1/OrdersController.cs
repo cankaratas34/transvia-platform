@@ -1,4 +1,5 @@
-using KuryeOps.Web.Constants;
+﻿using KuryeOps.Web.Constants;
+using KuryeOps.Web.Services.Api;
 using KuryeOps.Web.Services.Billing;
 using KuryeOps.Web.Services.Orders;
 using Microsoft.AspNetCore.Authorization;
@@ -27,6 +28,7 @@ public sealed class OrdersController(IOrderIntakeService intake, IQuotaService q
 
     /// <summary>Sipariş oluşturur. Aynı Idempotency-Key ile tekrar gelirse ilk sipariş 200 ile döner.</summary>
     [HttpPost]
+    [RequireScope(ApiScopes.OrdersWrite)]
     [Consumes("application/json")]
     [EndpointSummary("Sipariş oluştur")]
     [EndpointDescription("Siparişi KuryeOps'a iletir. Yanıttaki `trackingUrl` müşteriye gönderilebilecek takip bağlantısıdır. "
@@ -62,6 +64,7 @@ public sealed class OrdersController(IOrderIntakeService intake, IQuotaService q
     }
 
     [HttpGet("{orderNo}")]
+    [RequireScope(ApiScopes.OrdersRead)]
     [EndpointSummary("Sipariş durumunu sorgula")]
     [EndpointDescription("Siparişin güncel durumu, söz verilen teslim zamanı, kurye adı (yalnızca ad ve soyadın baş harfi) ve hareket geçmişi.")]
     [ProducesResponseType(typeof(OrderStatusResponse), StatusCodes.Status200OK)]
@@ -73,6 +76,7 @@ public sealed class OrdersController(IOrderIntakeService intake, IQuotaService q
     }
 
     [HttpPost("{orderNo}/cancel")]
+    [RequireScope(ApiScopes.OrdersWrite)]
     [EndpointSummary("Siparişi iptal et")]
     [EndpointDescription("Yalnızca Alındı, Hazırlanıyor ve Paketlendi aşamalarında iptal edilebilir. Gövde isteğe bağlı: `{ \"reason\": \"...\" }`.")]
     [ProducesResponseType(typeof(OrderStatusResponse), StatusCodes.Status200OK)]

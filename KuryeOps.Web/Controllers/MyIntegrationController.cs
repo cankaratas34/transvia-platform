@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Services.MerchantPortal;
@@ -13,6 +13,9 @@ public sealed class MyKeyInput
     [StringLength(60, MinimumLength = 2, ErrorMessage = "Ad {2} ile {1} karakter arasında olmalı.")]
     [Display(Name = "Anahtar adı")]
     public string Name { get; set; } = "";
+
+    /// <summary>Seçilen kapsamlar; hiçbiri seçilmezse tüm kapsamlar verilir.</summary>
+    public List<string> Scopes { get; set; } = [.. KuryeOps.Web.Services.Api.ApiScopes.All];
 }
 
 public sealed class MyWebhookInput
@@ -53,7 +56,7 @@ public sealed class MyIntegrationController(IMerchantPortalService portal, IWebH
     {
         if (MerchantId is not { } m) return Forbid();
         if (!ModelState.IsValid) return await Page(m, ct, newKey: input);
-        var (_, raw) = await portal.CreateKeyAsync(m, input.Name, ct, UserId);
+        var (_, raw) = await portal.CreateKeyAsync(m, input.Name, input.Scopes, ct, UserId);
         NoStore();
         return await Page(m, ct, revealTitle: "Yeni API anahtarı", revealValue: raw,
             revealNote: "Anahtarı şimdi kopyalayıp sunucunuzun gizli ayarlarına koyun. Bu sayfadan çıkınca bir daha gösterilmez; KuryeOps yalnızca özetini saklar.");
