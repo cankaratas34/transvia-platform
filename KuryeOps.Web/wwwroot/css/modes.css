@@ -242,3 +242,92 @@ a { color: var(--m-ac); }
   .rail-wagons { display: none; }
   .rail-note { left: var(--sp-2); right: var(--sp-2); width: auto; max-height: 42%; }
 }
+
+/* ---------- Mobil: alt çekmece (bottom-sheet.js) ----------
+ * 390×844'te harita en az %45 görünür: çekmece kapalıyken yalnızca başlık + birincil düğme (≈ 96 px), yarımda %45, tamda %85.
+ * Gelişmiş paneller (liste, kargo uçuşları, vagon tablosu) çekmecenin ikinci sekmesinde; rozet çekmece başlığında.
+ */
+.rail-scroll { overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; scrollbar-width: thin; }
+@media (max-width: 900px) {
+  :root {
+    --sheet-closed: 96px;
+    --sheet-half: 45;
+    --sheet-full: 85;
+  }
+  .mode-switch { padding: 3px; gap: 2px; }
+  .mode-switch a { padding: 6px 10px; font-size: var(--fs-sm); }
+  .mode-badge { display: none; }
+  .mode-map .leaflet-control-zoom { display: none; }
+  .mode-map .leaflet-control-attribution { font-size: 9px; max-width: 70vw; }
+
+  .m-sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200;
+    height: calc(var(--sheet-full) * 1dvh);
+    border-radius: var(--r-xl) var(--r-xl) 0 0; border-bottom: 0;
+    display: flex; flex-direction: column;
+    --h: var(--sheet-closed);
+    transform: translateY(calc(var(--sheet-full) * 1dvh - var(--drag, var(--h))));
+    transition: transform .25s ease;
+  }
+  .m-sheet.is-dragging { transition: none; }
+  .m-sheet[data-state="half"] { --h: calc(var(--sheet-half) * 1dvh); }
+  .m-sheet[data-state="full"] { --h: calc(var(--sheet-full) * 1dvh); }
+  .m-sheet-handle { flex: 0 0 auto; display: flex; justify-content: center; padding: 8px 0 4px; background: transparent; border: 0; cursor: grab; touch-action: none; }
+  .m-sheet-handle i { width: 40px; height: 5px; border-radius: 3px; background: var(--m-mut); }
+  .m-sheet-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: 0 var(--sp-3) 6px; }
+  .m-sheet-badge { font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .04em; color: var(--m-mut); white-space: nowrap; }
+  .m-sheet-badge.is-live { color: var(--m-ok); }
+  .m-sheet-tabs { display: flex; gap: 2px; background: rgba(255, 255, 255, .06); border-radius: var(--r-sm); padding: 2px; }
+  .m-sheet-tabs button { border: 0; background: transparent; color: var(--m-mut); font: inherit; font-size: var(--fs-sm); padding: 4px 10px; border-radius: 6px; }
+  .m-sheet-tabs button[aria-selected="true"] { background: var(--m-ac); color: var(--m-on-ac); font-weight: 700; }
+  .m-sheet-body { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; padding: 0 var(--sp-3) var(--sp-4); }
+  .m-sheet[data-state="closed"] .m-sheet-body { overflow: hidden; }
+
+  /* Çekmecedeki paneller düz akar (kendi cam zemini ve konumu yok) */
+  .m-sheet .sea-drawer, .m-sheet .air-card, .m-sheet .air-plane, .m-sheet .rail-note,
+  .m-sheet .freight-list, .m-sheet .air-board, .m-sheet .rail-wagons {
+    position: static; inset: auto; width: auto; max-height: none; transform: none; padding: 0;
+    background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible;
+  }
+  .m-sheet .sea-drawer, .m-sheet .air-card, .m-sheet .rail-note { display: flex; flex-direction: column; }
+  .m-sheet .air-plane[hidden] { display: none; }
+  /* Kapalı çekmecede görünen: birincil düğme, sonra başlık */
+  .m-sheet [data-mark].m-btn { order: -3; margin-bottom: var(--sp-2); }
+  .m-sheet .sel-head { order: -2; }
+  .m-sheet .m-milestones, .m-sheet .m-sub, .m-sheet .m-link, .m-sheet .m-auto { order: 1; }
+  .m-sheet[data-tab="main"] [data-sheet-alt] { display: none; }
+  .m-sheet[data-tab="alt"] [data-sheet-main] > :not([data-sheet-alt]) { display: none; }
+  .m-sheet[data-tab="alt"] [data-sheet-alt] { display: block; }
+  .m-sheet .list-items { overflow: visible; }
+
+  /* Haritanın üstünde kalan hat şeması: tek satır, yatay kaydırma, yalnızca geçerli/sonraki/sınır etiketi */
+  .m-sheet-top { position: absolute; left: var(--sp-2); right: var(--sp-2); top: 100px; }
+  .m-sheet-top .rail-strip { position: static; padding: var(--sp-2) var(--sp-3) var(--sp-1); }
+  .rail-head { margin-bottom: var(--sp-3); }
+  .rail-head .m-mut:not(.rail-rem) { display: none; }
+  .rail-line { min-width: 640px; height: 40px; }
+  .rail-line .node b { display: none; }
+  .rail-line .node.is-current b, .rail-line .node.is-next b, .rail-line .node[data-border] b { display: block; }
+  .rail-pick { top: 52px; }
+  .rail-pick select { max-width: 60vw; }
+  .air-search { top: 52px; }
+  .m-toast { top: 100px; }
+}
+
+/* Düzeltmeler (ekran görüntüsü incelemesi) */
+.sea-strip { padding-top: 34px; }
+.strip-ports li.is-up { top: -50px; flex-direction: column-reverse; }
+.strip-ports li.is-up i { margin: 4px 0 0; }
+.sea-drawer [data-mark].m-btn, .air-card [data-mark].m-btn, .rail-note [data-mark].m-btn { position: sticky; bottom: 0; box-shadow: 0 -8px 16px var(--m-glass); }
+.rail-scroll { padding: 20px 0 4px; }
+.rail-line { height: 44px; margin: 0 var(--sp-6); }
+.rail-line .node.is-next b { position: absolute; bottom: 100%; margin: 0 0 4px; }
+@media (max-width: 900px) {
+  .mode-map .leaflet-bottom { bottom: var(--sheet-closed); }
+  .rail-line { min-width: 720px; margin: 0 48px; }
+  .m-sheet [data-mark].m-btn { position: static; box-shadow: none; }
+}
+/* Bant etiketleri sınırın iki yanında: "CIM | SMGS" (sonraki istasyon etiketiyle çakışmaz) */
+.rail-line .band.cim span { left: auto; right: 8px; }
+.rail-line .band.smgs span { right: auto; left: 8px; }
+.rail-line span.node:first-of-type { transform: none; align-items: flex-start; margin-left: -7px; }

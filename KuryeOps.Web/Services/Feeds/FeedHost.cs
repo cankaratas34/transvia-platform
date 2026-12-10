@@ -59,6 +59,7 @@ public sealed class FeedHost(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         world.Scale = Math.Max(0.1, demo.SpeedFactor / 8.0);
+        status.Scale = world.Scale;
         try { await SyncAsync(stoppingToken); }
         catch (Exception ex) when (ex is not OperationCanceledException) { logger.LogError(ex, "Sevkiyat taşıtları simülasyona yüklenemedi."); }
 
@@ -76,6 +77,7 @@ public sealed class FeedHost(
             try
             {
                 world.Scale = Math.Max(0.1, demo.SpeedFactor / 8.0);
+                status.Scale = world.Scale;
                 var now = clock.GetUtcNow();
                 if (now - lastSync >= SyncInterval) { await SyncAsync(ct); lastSync = now; }
                 if (now - lastPersist >= PersistInterval) { await PersistAsync(ct); lastPersist = now; }

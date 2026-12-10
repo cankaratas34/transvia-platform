@@ -5,7 +5,7 @@
     var sel = Model.Selected?.Shipment.Reference;
 }
 @Html.AntiForgeryToken()
-<section class="m-glass freight-list" aria-labelledby="list-h" data-drawer="list">
+<section class="m-glass freight-list" aria-labelledby="list-h" data-sheet-alt="Liste">
     <div class="list-head">
         <h1 id="list-h">Sevkiyatlarım</h1>
         @if (Model.CanBook)
@@ -38,7 +38,7 @@
     </ul>
 </section>
 
-<div id="sel" data-selected="@sel" aria-live="polite">
+<div id="sel" data-selected="@sel" data-sheet-main aria-live="polite">
     @if (Model.Selected is not null)
     {
         <partial name="_SeaSelected" model="Model.Selected" />

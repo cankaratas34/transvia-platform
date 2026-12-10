@@ -23,7 +23,7 @@
     if (cfg.overlay) {
       tiles.push(L.tileLayer(cfg.overlay, {
         subdomains: cfg.overlaySubdomains || 'abc', maxZoom: 19, maxNativeZoom: 18, attribution: cfg.overlayAttribution,
-        opacity: cfg.mode === 'rail' ? .8 : 1
+        opacity: cfg.mode === 'rail' ? .45 : 1
       }));
     }
 

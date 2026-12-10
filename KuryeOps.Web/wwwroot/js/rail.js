@@ -6,7 +6,7 @@
     if (pick) pick.addEventListener('change', () => pick.form.submit());
     const wide = window.matchMedia('(min-width: 901px)').matches;
     window.KoFreight.init({
-      mode: 'rail', kind: 'train',
+      mode: 'rail', kind: 'train', padTop: 200, padTopMobile: 220,
       padLeft: 40, padRight: wide ? 420 : 40, padBottom: wide ? 260 : 300,
       onData(d) {
         const pct = (Math.max(0, Math.min(1, d.progress)) * 100).toFixed(2) + '%';

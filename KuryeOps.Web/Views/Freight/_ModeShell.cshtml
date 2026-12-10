@@ -42,9 +42,9 @@
             }
         </nav>
 
-        <div class="m-glass mode-badge @(live ? "is-live" : "is-sim")" data-feed-badge role="status"
+        <div class="m-glass mode-badge @(live ? "is-live" : "is-sim")" data-feed-badge data-sheet-badge role="status"
              title="@(state.Degraded ?? (live ? "Konumlar canlı kaynaktan geliyor." : "Konumlar simülasyondur."))">
-            <i aria-hidden="true"></i><span>@badge</span>
+            <i aria-hidden="true"></i><span>@badge@(live ? "" : " ×" + Feeds.SpeedFactor(mode).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")))</span>
         </div>
 
         <main id="mode-main" class="mode-main">
@@ -52,10 +52,12 @@
         </main>
     </div>
 
+    <partial name="_LeafletScript" />
     <script type="application/json" id="ko-basemap">@Html.Raw(basemap)</script>
     <script src="~/js/map/offline-basemap.js" asp-append-version="true"></script>
     <script src="~/js/map/basemaps.js" asp-append-version="true"></script>
     <script src="~/js/map/entity-layer.js" asp-append-version="true"></script>
+    <script src="~/js/bottom-sheet.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -13,7 +13,7 @@
     <input type="search" name="q" value="@Model.Search" placeholder="Uçuş, AWB veya havalimanı ara" aria-label="Uçuş, AWB veya havalimanı ara" autocomplete="off" />
 </form>
 
-<div id="sel" data-selected="@sel" aria-live="polite">
+<div id="sel" data-selected="@sel" data-sheet-main aria-live="polite">
     @if (Model.Selected is not null)
     {
         <partial name="_AirSelected" model="Model.Selected" />
@@ -25,7 +25,7 @@
 </div>
 <aside class="m-glass air-plane" data-plane-card hidden aria-live="polite"></aside>
 
-<section class="m-glass air-board" aria-labelledby="board-h">
+<section class="m-glass air-board" aria-labelledby="board-h" data-sheet-alt="Kargo uçuşları">
     <div class="list-head">
         <h1 id="board-h">Kargo uçuşları</h1>
         @if (Model.CanBook)

@@ -58,10 +58,14 @@
         <i class="strip-fill" style="width:@((Model.Progress * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i>
     </div>
     <ol class="strip-ports">
+        @{ var lastPos = -100.0; var lastUp = false; }
         @foreach (var st in Model.Stops)
         {
             var pos = Model.RouteKm > 0 ? st.Km / Model.RouteKm * 100 : 0;
-            <li class="@(st.Reached ? "is-reached" : null)" style="left:@(pos.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%">
+            // Bir öncekine %14'ten yakın liman etiketi şeridin üstüne alınır (çakışmasın)
+            var up = pos - lastPos < 14 && !lastUp;
+            lastUp = up; lastPos = pos;
+            <li class="@(st.Reached ? "is-reached" : null) @(up ? "is-up" : null)" style="left:@(pos.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%">
                 <i aria-hidden="true"></i><b>@st.Name</b><span class="m-mut m-sm">@TrTime.Km(st.Km)</span>
             </li>
         }

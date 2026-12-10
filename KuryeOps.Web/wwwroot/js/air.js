@@ -52,7 +52,7 @@
 
     const freight = window.KoFreight.init({
       mode: 'air', kind: 'plane', drawStops: false,
-      padLeft: 400, padRight: 380, padBottom: 60,
+      padLeft: 400, padRight: 380, padBottom: 60, padTopMobile: 120,
       onEntity: showPlane,
       onData(d) {
         routeCodes = (d.stops || []).map(s => s.code);

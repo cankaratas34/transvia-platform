@@ -27,7 +27,7 @@
 {
     <p class="m-toast" role="status">@flash</p>
 }
-<div id="sel" data-selected="@sel" aria-live="polite">
+<div id="sel" data-selected="@sel" data-sheet-main aria-live="polite">
     @if (Model.Selected is not null)
     {
         <partial name="_RailSelected" model="Model.Selected" />

@@ -56,7 +56,14 @@
         L.circleMarker([s.lat, s.lon], { pane: 'route', radius: 6, weight: 2.5, color: getComputedStyle(document.documentElement).getPropertyValue('--m-ac').trim(), fillColor: '#06202f', fillOpacity: 1, interactive: false })
           .bindTooltip(s.name, { permanent: true, direction: 'right', className: 'ko-stop-label', offset: [8, 0] }).addTo(stopsLayer);
       });
-      if (!framed && bounds) { view.map.fitBounds(bounds, { paddingTopLeft: [cfg.padLeft || 60, 80], paddingBottomRight: [cfg.padRight || 60, cfg.padBottom || 80] }); framed = true; }
+      if (!framed && bounds) {
+        // Mobilde paneller çekmecede: üstte gezinme/şerit, altta kapalı çekmece kadar boşluk yeter.
+        const mobile = window.matchMedia('(max-width: 900px)').matches;
+        const tl = mobile ? [24, cfg.padTopMobile || 130] : [cfg.padLeft || 60, cfg.padTop || 80];
+        const br = mobile ? [24, 130] : [cfg.padRight || 60, cfg.padBottom || 80];
+        view.map.fitBounds(bounds, { paddingTopLeft: tl, paddingBottomRight: br, maxZoom: 9 });
+        framed = true;
+      }
       if (d.position && !connected) view.setEntities([{ id: 'unit:' + d.unitId, lat: d.position.lat, lon: d.position.lon, hdg: d.position.heading, spd: d.position.speedKmh, alt: d.position.altitudeFt, label: d.unitName, kind: cfg.kind, ours: true }]);
       if (cfg.onData) cfg.onData(d);
     }

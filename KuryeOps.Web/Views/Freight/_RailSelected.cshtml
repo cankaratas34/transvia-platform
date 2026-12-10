@@ -14,14 +14,17 @@
     var regime = reconsigned ? "SMGS" : "CIM";
     var current = s.Documents.Where(d => !d.Superseded).ToList();
     var history = s.Documents.Where(d => d.Superseded).ToList();
+    var currentNode = line.LastOrDefault(n => n.Reached) ?? line.FirstOrDefault();
+    var nextNode = line.FirstOrDefault(n => !n.Reached);
 }
-<section class="m-glass rail-strip" aria-label="Hat şeması" data-ref="@s.Reference" data-unit="@(s.Unit?.Id)" data-regime="@regime">
+<section class="m-glass rail-strip" data-sheet-top aria-label="Hat şeması" data-ref="@s.Reference" data-unit="@(s.Unit?.Id)" data-regime="@regime">
     <div class="rail-head">
         <span class="m-tag">Tren</span> <b class="m-mono">@(s.Unit?.Ref ?? "—")</b>
         <span class="m-mut m-sm">@s.Origin.Name → @s.Destination.Name</span>
         <span class="m-tag st-@s.Status.ToLowerInvariant()">@s.StatusLabel</span>
         <span class="m-mut m-sm rail-rem" data-live="remaining">@TrTime.Km(Model.RemainingKm) kaldı</span>
     </div>
+    <div class="rail-scroll">
     <div class="rail-line">
         @if (border is { } b)
         {
@@ -35,15 +38,18 @@
         <i class="rail-done" data-live="progress" style="width:@Pct(Model.ProgressKm)%"></i>
         @foreach (var n in line)
         {
-            <span class="node @(n.IsStop ? "stop" : null) @(n.Reached ? "is-reached" : null)" style="left:@Pct(n.Km)%" @(n.IsBorder ? "data-border" : null)>
+            // Mobilde yalnızca geçerli (son ulaşılan), sonraki ve sınır düğümünün etiketi görünür.
+            var state = ReferenceEquals(n, currentNode) ? "is-current" : ReferenceEquals(n, nextNode) ? "is-next" : null;
+            <span class="node @(n.IsStop ? "stop" : null) @(n.Reached ? "is-reached" : null) @state" style="left:@Pct(n.Km)%" @(n.IsBorder ? "data-border" : null)>
                 <i aria-hidden="true"></i><b>@n.Name</b>
             </span>
         }
         <span class="train" data-live="train" style="left:@Pct(Model.ProgressKm)%" aria-label="Trenin konumu" role="img"></span>
     </div>
+    </div>
 </section>
 
-<section class="m-glass rail-wagons" aria-labelledby="wag-h">
+<section class="m-glass rail-wagons" aria-labelledby="wag-h" data-sheet-alt="Vagonlar">
     <h2 id="wag-h" class="m-sub">Vagonlar ve senetler</h2>
     <table>
         <thead><tr><th>#</th><th>Vagon</th><th>Senet</th><th>Rejim</th></tr></thead>

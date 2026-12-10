@@ -28,6 +28,7 @@ public class FreightShellTests
         Assert.DoesNotContain("href=\"/Demiryolu\"", html);
         Assert.Contains("SİMÜLASYON", html);
         Assert.Contains("/js/map/entity-layer.js", html);
+        Assert.Contains("leaflet.js", html);
 
         (status, html) = await Get(c, "/Hava", Roles.MerchantStaff, 1);
         Assert.Contains("data-mode=\"air\"", html);

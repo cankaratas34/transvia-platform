@@ -93,6 +93,11 @@ public sealed class FeedStatus
         lock (gate) return states.TryGetValue(mode, out var s) ? s : new ModeState(mode, "Simulated", "Simülasyon", FeedKind.Sim, null, null);
     }
 
+    /// <summary>Simülasyon hız çarpanı (FeedHost günceller): deniz 1800×, hava 120×, demiryolu 900× × Demo:SpeedFactor/8.</summary>
+    public double Scale { get; set; } = 1;
+
+    public double SpeedFactor(string mode) => SimulatedWorld.TimeFactor.TryGetValue(mode, out var f) ? f * Scale : Scale;
+
     /// <summary>Ekrandaki rozet: canlı akış çalışıyorsa "CANLI · AIS" / "CANLI · ADS-B", değilse "SİMÜLASYON".</summary>
     public string Badge(string mode)
     {
