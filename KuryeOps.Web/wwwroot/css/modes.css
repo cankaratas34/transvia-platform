@@ -232,7 +232,7 @@ a { color: var(--m-ac); }
 .rail-wagons table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
 .rail-wagons th, .rail-wagons td { padding: 7px var(--sp-3); text-align: left; border-bottom: 1px solid var(--m-line); }
 .rail-wagons th { color: var(--m-mut); font-weight: 600; }
-.rail-note { position: absolute; right: var(--sp-4); bottom: var(--sp-4); width: 380px; max-height: calc(100% - 250px); overflow: auto; padding: 18px; }
+.rail-note { position: absolute; right: var(--sp-4); bottom: 84px; width: 380px; max-height: calc(100% - 320px); overflow: auto; padding: 18px; }
 .rail-note h2 { margin: var(--sp-2) 0; }
 
 @media (max-width: 900px) {
@@ -357,3 +357,21 @@ a { color: var(--m-ac); }
 /* Canlı kaynak atfı (AISStream / OpenSky / Digitraffic) */
 .mode-attrib { position: absolute; right: var(--sp-4); top: 64px; z-index: 800; font-size: var(--fs-2xs); color: var(--m-mut); text-shadow: 0 1px 2px #000; }
 @media (max-width: 900px) { .mode-attrib { top: auto; bottom: calc(var(--sheet-closed) + 22px); left: var(--sp-2); right: auto; } }
+
+/* ---------- Asistan (yük ekranları) ---------- */
+.mode-shell .as-drawer { top: 76px; bottom: var(--sp-4); }
+.mode-shell .as-fab { background: var(--m-glass); -webkit-backdrop-filter: var(--m-blur); backdrop-filter: var(--m-blur); }
+.as-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sp-2); }
+.as-chip { border: 1px solid var(--m-line, var(--line)); background: transparent; color: var(--m-ink, var(--ink)); border-radius: var(--r-pill); padding: 4px 10px; font: inherit; font-size: var(--fs-xs); cursor: pointer; text-align: left; }
+.as-chip:hover, .as-chip:focus-visible { border-color: var(--m-ac); color: var(--m-ac); outline: none; }
+@media (max-width: 900px) {
+  .mode-shell .as-fab { display: none; }
+  .m-sheet:not([data-tab="panel"]) [data-sheet-panel] { display: none; }
+  .m-sheet[data-tab="panel"] [data-sheet-main], .m-sheet[data-tab="panel"] [data-sheet-alt] { display: none; }
+  .m-sheet .as-drawer { position: static; display: flex; width: auto; height: auto; min-height: 50vh; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .m-sheet .as-drawer .as-close { display: none; }
+  .m-sheet .as-drawer header { display: none; }
+}
+@media (min-width: 901px) {
+  .mode-shell .as-fab { right: 64px; bottom: 22px; }   /* yakınlaştırma düğmelerinin solunda */
+}

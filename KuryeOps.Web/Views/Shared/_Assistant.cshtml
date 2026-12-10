@@ -5,11 +5,23 @@
     var ctx = KuryeOps.Web.Controllers.AssistantController.ContextFor(User);
     if (ctx is null) { return; }
     var on = await Assistant.IsAvailableAsync(ctx);
+    // Deniz / hava / demiryolu ekranları (ViewData["AssistantMode"]): ek paket kapalıysa asistan hiç gösterilmez;
+    // mobilde alt çekmecede "Asistan" sekmesi olur. Örnek sorular moda göre.
+    var freightMode = ViewData["AssistantMode"] as string;
+    if (freightMode is not null && !on) { return; }
+    string[] suggestions = freightMode switch
+    {
+        "sea" => ["Bu hafta gecikmeli deniz sevkiyatları?", "Hangi konteynerlerde demuraj riski var?"],
+        "air" => ["Gecikmeli hava sevkiyatları?", "Açık hava sevkiyatlarını listele"],
+        "rail" => ["Gecikmeli demiryolu sevkiyatları?", "BT-5521 için müşteriye bilgilendirme taslağı yaz"],
+        _ => []
+    };
 }
 <button type="button" class="as-fab glass" aria-expanded="false" aria-controls="as-drawer">
     <i aria-hidden="true"></i> Asistan
 </button>
-<aside id="as-drawer" class="as-drawer glass" aria-labelledby="as-h" hidden data-on="@(on ? "1" : "0")">
+<aside id="as-drawer" class="as-drawer glass @(freightMode is null ? null : "m-glass")" aria-labelledby="as-h" hidden data-on="@(on ? "1" : "0")"
+       data-sheet-panel="@(freightMode is null ? null : "Asistan")">
     <header>
         <h2 id="as-h">Operasyon asistanı</h2>
         <button type="button" class="as-close" aria-label="Asistanı kapat">×</button>
@@ -17,7 +29,20 @@
     @if (on)
     {
         <div class="as-log" aria-live="polite">
-            <p class="as-hint">Sipariş, kurye yükü ve trafik verisini okur; hiçbir şeyi değiştirmez. Örnek: "Şu an hangi siparişler riskli?", "Kuryelerin yükü nasıl?"</p>
+            @if (freightMode is null)
+            {
+                <p class="as-hint">Sipariş, kurye yükü ve trafik verisini okur; hiçbir şeyi değiştirmez. Örnek: "Şu an hangi siparişler riskli?", "Kuryelerin yükü nasıl?"</p>
+            }
+            else
+            {
+                <p class="as-hint">Sevkiyat, gecikme ve demuraj verisini okur. Hiçbir şeyi değiştirmez, kilometre taşı işaretlemez; müşteri metni yalnızca taslaktır.</p>
+                <div class="as-suggest">
+                    @foreach (var q in suggestions)
+                    {
+                        <button type="button" class="as-chip" data-as-suggest="@q">@q</button>
+                    }
+                </div>
+            }
         </div>
         <form class="as-form" method="post" action="/asistan/sor">
             @Html.AntiForgeryToken()

@@ -34,6 +34,10 @@
     <partial name="_LeafletHead" />
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/modes.css" asp-append-version="true" />
+    @if (!publicPage)
+    {
+        <link rel="stylesheet" href="~/css/assistant.css" asp-append-version="true" />
+    }
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body class="mode-shell">
@@ -69,6 +73,12 @@
         <main id="mode-main" class="mode-main">
             @RenderBody()
         </main>
+
+        @if (!publicPage && User.Identity?.IsAuthenticated == true)
+        {
+            ViewData["AssistantMode"] = mode;
+            <partial name="_Assistant" />
+        }
     </div>
 
     <partial name="_LeafletScript" />

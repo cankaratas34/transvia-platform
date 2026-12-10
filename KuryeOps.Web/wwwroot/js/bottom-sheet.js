@@ -50,12 +50,19 @@
     }
     tabs.append(tab('main', 'Sevkiyat'));
     if (altLabel) tabs.append(tab('alt', altLabel));
+    // Ek paneller (ör. asistan, [data-sheet-panel="Asistan"]): kendi sekmesi; mobilde yüzen düğme yerine.
+    const panel = document.querySelector('[data-sheet-panel]');
+    if (panel) {
+      panel.hidden = false;
+      tabs.append(tab('panel', panel.dataset.sheetPanel));
+    }
     tabs.firstChild.setAttribute('aria-selected', 'true');
     head.append(tabs);
 
     const body = el('div', 'm-sheet-body');
     body.append(main);
     alts.filter(a => !main.contains(a)).forEach(a => body.append(a));
+    if (panel) body.append(panel);
     sheet.append(handle, head, body);
     host.append(sheet);
 

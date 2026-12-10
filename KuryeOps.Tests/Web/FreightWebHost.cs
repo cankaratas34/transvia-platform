@@ -89,6 +89,15 @@ public sealed class FreightWebHost
         builder.Services.AddScoped<SectorContext>();
         builder.Services.AddScoped<ISectorContext>(sp => sp.GetRequiredService<SectorContext>());
         builder.Services.AddScoped<ITermService, TermService>();
+        // Asistan: model yapılandırılmamış (kural tabanlı); erişim gerçek ek paket kapısıyla.
+        builder.Services.AddMemoryCache();
+        builder.Services.AddSingleton<KuryeOps.Web.Services.Ai.ILlmClient>(new KuryeOps.Tests.ScriptedLlm(KuryeOps.Tests.ScriptedLlm.Final("x")) { IsConfigured = false });
+        builder.Services.AddScoped<KuryeOps.Web.Services.ITrafficService, KuryeOps.Web.Services.TrafficService>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Ai.FreightTools>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Ai.AssistantTools>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Ai.RuleBasedExplainer>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Ai.IOperationsAssistant, KuryeOps.Web.Services.Ai.OperationsAssistant>();
+        builder.Services.Configure<KuryeOps.Web.Services.Ai.AiOptions>(_ => { });
         var app = builder.Build();
         app.UseRouting();
         app.UseAuthentication();

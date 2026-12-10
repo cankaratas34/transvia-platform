@@ -1,5 +1,8 @@
 using System.Net;
+using KuryeOps.Tests.Freight;
 using KuryeOps.Web.Constants;
+using KuryeOps.Web.Models.Entities;
+using KuryeOps.Web.Services.Billing;
 
 namespace KuryeOps.Tests.Screens;
 
@@ -57,5 +60,29 @@ public class FreightShellTests
         foreach (var href in new[] { "/Deniz", "/Hava", "/Demiryolu" }) Assert.Contains($"href=\"{href}\"", html);
         (status, _) = await Get(c, "/Deniz", Roles.Courier);
         Assert.Equal(HttpStatusCode.Forbidden, status);
+    }
+
+    [Fact]
+    public async Task Assistant_panel_on_mode_screens_only_when_ai_addon_is_on()
+    {
+        var host = await FreightWebHost.StartAsync();
+
+        // Mağaza 1: ek paket yok → mod ekranında asistan hiç yok (ek paket kartı da yok).
+        var (_, off, _) = await host.GetAsync("/Deniz", Roles.MerchantStaff, 1);
+        Assert.DoesNotContain("as-drawer", off);
+        Assert.DoesNotContain("as-fab", off);
+
+        host.Db.MerchantAddOns.Add(new MerchantAddOn { MerchantId = 1, AddOnCode = AddOnCatalog.AiAssistant, IsEnabled = true, ChangedAt = FreightTestDb.Now });
+        await host.Db.SaveChangesAsync();
+        var (_, on, _) = await host.GetAsync("/Deniz", Roles.MerchantStaff, 1);
+        Assert.Contains("id=\"as-drawer\"", on);
+        Assert.Contains("data-sheet-panel=\"Asistan\"", on);          // mobilde çekmece sekmesi
+        Assert.Contains("Hangi konteynerlerde demuraj riski var?", on);
+        Assert.Contains("data-as-suggest", on);
+
+        // Operasyon ekibi her zaman görür; demiryolu ekranında taslak önerisi.
+        var (_, rail, _) = await host.GetAsync("/Demiryolu", Roles.Dispatcher);
+        Assert.Contains("id=\"as-drawer\"", rail);
+        Assert.Contains("bilgilendirme taslağı", rail);
     }
 }

@@ -18,7 +18,7 @@ public sealed record ToolOutcome(string Content, bool IsError, IReadOnlyList<Sug
 /// (başka mağazanın siparişi "bulunamadı"). Çıktıda müşteri adı, telefon ve adres yoktur; kuryeler yalnızca adıyla anılır.
 /// Sipariş ve olay notları serbest metindir: modele "güvenilmeyen veri" işaretiyle gider.
 /// </summary>
-public sealed class AssistantTools(KuryeOpsDbContext db, ITrafficService traffic, TimeProvider clock)
+public sealed class AssistantTools(KuryeOpsDbContext db, ITrafficService traffic, TimeProvider clock, FreightTools? freight = null)
 {
     public const int MinutesPerQueuedDelivery = 6;
     private const int ListLimit = 10;
@@ -43,8 +43,12 @@ public sealed class AssistantTools(KuryeOpsDbContext db, ITrafficService traffic
         Tool("get_courier_load", "Kuryelerin durumunu, üzerindeki aktif teslimat sayısını ve kapasitesini listeler."),
         Tool("get_order_timeline", "Bir siparişin durumunu, SLA seviyesini, bölgesini, kuryesini ve olay geçmişini verir.", orderNo: true),
         Tool("get_zone_traffic", "Bölgelerin şu anki trafik katsayısını verir (1 = akıcı, 1,4 = yoğun)."),
-        Tool("suggest_reassignment", "Bir sipariş için aynı bölgede, vardiyada ve daha az yüklü bir kurye önerir. Atama YAPMAZ.", orderNo: true)
+        Tool("suggest_reassignment", "Bir sipariş için aynı bölgede, vardiyada ve daha az yüklü bir kurye önerir. Atama YAPMAZ.", orderNo: true),
+        .. FreightTools.Definitions
     ];
+
+    /// <summary>Deniz / hava / demiryolu araçları (salt okunur); kayıtlı değilse sevkiyat araçları hata döner.</summary>
+    public FreightTools? Freight => freight;
 
     private static LlmTool Tool(string name, string description, bool orderNo = false)
     {
@@ -97,6 +101,8 @@ public sealed class AssistantTools(KuryeOpsDbContext db, ITrafficService traffic
                     UserCanApply = actions.Count > 0
                 }), false, actions);
             }
+            case var name when FreightTools.Handles(name):
+                return freight is null ? Error("Sevkiyat araçları kullanılamıyor.") : (await freight.ExecuteAsync(ctx, call, ct))!;
             default:
                 return Error($"Bilinmeyen araç: {call.Name}. Yalnızca listelenen salt okunur araçlar kullanılabilir; değişiklik yapılamaz.");
         }

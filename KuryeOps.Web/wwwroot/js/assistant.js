@@ -86,6 +86,14 @@
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
   });
 
+  // Yük ekranlarındaki örnek sorular: soruyu yazar ve gönderir.
+  drawer.addEventListener('click', e => {
+    const chip = e.target.closest('[data-as-suggest]');
+    if (!chip || !form) return;
+    form.querySelector('textarea').value = chip.dataset.asSuggest;
+    form.requestSubmit();
+  });
+
   // Sipariş detayındaki "Neden riskli?" düğmesi.
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-assistant-risk]');

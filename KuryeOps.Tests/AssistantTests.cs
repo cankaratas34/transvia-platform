@@ -170,7 +170,8 @@ public class AssistantTests
         var answer = await Assistant(db, llm).AskAsync(Staff1, "KO-1 nasıl gidiyor?");
 
         Assert.Contains("güvenilmeyen", llm.Requests[0].System);
-        Assert.Equal(["get_courier_load", "get_late_orders", "get_order_timeline", "get_zone_traffic", "suggest_reassignment"],
+        Assert.Equal(["delayed_shipments", "demurrage_risk", "draft_customer_update", "get_courier_load", "get_late_orders", "get_order_timeline",
+            "get_shipment", "get_zone_traffic", "list_shipments", "suggest_reassignment"],                // hepsi salt okunur; yazan araç yok
             llm.Requests[0].Tools.Select(t => t.Name).Order());
         var (timeline, timelineError) = ScriptedLlm.LastToolResults(llm.Requests[1]).Single();
         Assert.False(timelineError);
