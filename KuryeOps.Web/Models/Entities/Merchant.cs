@@ -31,6 +31,8 @@ public partial class Merchant
 
     public virtual SectorProfile? SectorProfile { get; set; }
 
+    public virtual ICollection<Shipment> Shipments { get; set; } = new List<Shipment>();
+
     public virtual Subscription? Subscription { get; set; }
 
     public virtual ICollection<UsageCounter> UsageCounters { get; set; } = new List<UsageCounter>();

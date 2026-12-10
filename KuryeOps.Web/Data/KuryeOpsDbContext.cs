@@ -16,6 +16,8 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<AuditLog> AuditLogs { get; set; }
 
+    public virtual DbSet<Carrier> Carriers { get; set; }
+
     public virtual DbSet<Cart> Carts { get; set; }
 
     public virtual DbSet<CartItem> CartItems { get; set; }
@@ -52,9 +54,13 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<Invoice> Invoices { get; set; }
 
+    public virtual DbSet<Location> Locations { get; set; }
+
     public virtual DbSet<Merchant> Merchants { get; set; }
 
     public virtual DbSet<MerchantAddOn> MerchantAddOns { get; set; }
+
+    public virtual DbSet<MilestoneTemplate> MilestoneTemplates { get; set; }
 
     public virtual DbSet<Notification> Notifications { get; set; }
 
@@ -74,6 +80,8 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<Plan> Plans { get; set; }
 
+    public virtual DbSet<PositionSnapshot> PositionSnapshots { get; set; }
+
     public virtual DbSet<PricingRule> PricingRules { get; set; }
 
     public virtual DbSet<Product> Products { get; set; }
@@ -92,11 +100,25 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<Shift> Shifts { get; set; }
 
+    public virtual DbSet<Shipment> Shipments { get; set; }
+
+    public virtual DbSet<ShipmentCharge> ShipmentCharges { get; set; }
+
+    public virtual DbSet<ShipmentDocument> ShipmentDocuments { get; set; }
+
+    public virtual DbSet<ShipmentEquipment> ShipmentEquipments { get; set; }
+
+    public virtual DbSet<ShipmentLeg> ShipmentLegs { get; set; }
+
+    public virtual DbSet<ShipmentMilestone> ShipmentMilestones { get; set; }
+
     public virtual DbSet<SlaPolicy> SlaPolicies { get; set; }
 
     public virtual DbSet<Subscription> Subscriptions { get; set; }
 
     public virtual DbSet<TrafficSnapshot> TrafficSnapshots { get; set; }
+
+    public virtual DbSet<TransportUnit> TransportUnits { get; set; }
 
     public virtual DbSet<UsageCounter> UsageCounters { get; set; }
 
@@ -141,6 +163,7 @@ public partial class KuryeOpsDbContext : DbContext
                 .IsUnicode(false);
             entity.Property(e => e.LastUsedAt).HasPrecision(0);
             entity.Property(e => e.Name).HasMaxLength(100);
+            entity.Property(e => e.Scopes).HasMaxLength(200);
 
             entity.HasOne(d => d.Merchant).WithMany(p => p.ApiKeys)
                 .HasForeignKey(d => d.MerchantId)
@@ -160,6 +183,17 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.EntityId).HasMaxLength(40);
             entity.Property(e => e.EntityName).HasMaxLength(60);
             entity.Property(e => e.UserId).HasMaxLength(450);
+        });
+
+        modelBuilder.Entity<Carrier>(entity =>
+        {
+            entity.HasIndex(e => e.Code, "UQ_Carriers_Code").IsUnique();
+
+            entity.Property(e => e.CarrierName).HasMaxLength(100);
+            entity.Property(e => e.Code).HasMaxLength(10);
+            entity.Property(e => e.Mode)
+                .HasMaxLength(4)
+                .IsUnicode(false);
         });
 
         modelBuilder.Entity<Cart>(entity =>
@@ -563,6 +597,22 @@ public partial class KuryeOpsDbContext : DbContext
                 .HasConstraintName("FK_Invoices_Orders");
         });
 
+        modelBuilder.Entity<Location>(entity =>
+        {
+            entity.HasIndex(e => e.Code, "UQ_Locations_Code").IsUnique();
+
+            entity.Property(e => e.Code).HasMaxLength(10);
+            entity.Property(e => e.Country)
+                .HasMaxLength(2)
+                .IsUnicode(false)
+                .IsFixedLength();
+            entity.Property(e => e.GeofenceKm).HasColumnType("decimal(6, 1)");
+            entity.Property(e => e.Kind).HasMaxLength(10);
+            entity.Property(e => e.Lat).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.LocationName).HasMaxLength(80);
+            entity.Property(e => e.Lon).HasColumnType("decimal(9, 6)");
+        });
+
         modelBuilder.Entity<Merchant>(entity =>
         {
             entity.HasIndex(e => e.ZoneId, "IX_Merchants_ZoneId");
@@ -598,6 +648,28 @@ public partial class KuryeOpsDbContext : DbContext
                 .HasForeignKey(d => d.MerchantId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_MerchantAddOns_Merchants");
+        });
+
+        modelBuilder.Entity<MilestoneTemplate>(entity =>
+        {
+            entity.HasIndex(e => new { e.Mode, e.Code }, "UQ_MilestoneTemplates_ModeCode").IsUnique();
+
+            entity.HasIndex(e => new { e.Mode, e.Seq }, "UQ_MilestoneTemplates_ModeSeq").IsUnique();
+
+            entity.Property(e => e.AutoLocationCode).HasMaxLength(10);
+            entity.Property(e => e.AutoRule).HasMaxLength(16);
+            entity.Property(e => e.ButtonTr).HasMaxLength(60);
+            entity.Property(e => e.Code)
+                .HasMaxLength(8)
+                .IsUnicode(false);
+            entity.Property(e => e.Effect)
+                .HasMaxLength(12)
+                .HasDefaultValue("None", "DF_MilestoneTemplates_Effect");
+            entity.Property(e => e.Mode)
+                .HasMaxLength(4)
+                .IsUnicode(false);
+            entity.Property(e => e.NameTr).HasMaxLength(80);
+            entity.Property(e => e.Source).HasMaxLength(8);
         });
 
         modelBuilder.Entity<Notification>(entity =>
@@ -819,6 +891,23 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.PlanName).HasMaxLength(60);
         });
 
+        modelBuilder.Entity<PositionSnapshot>(entity =>
+        {
+            entity.HasIndex(e => new { e.TransportUnitId, e.RecordedAt }, "IX_PositionSnapshots_Unit_Time").IsDescending(false, true);
+
+            entity.Property(e => e.Heading).HasColumnType("decimal(5, 1)");
+            entity.Property(e => e.Lat).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.Lon).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.RecordedAt).HasPrecision(0);
+            entity.Property(e => e.Source).HasMaxLength(4);
+            entity.Property(e => e.SpeedKmh).HasColumnType("decimal(7, 1)");
+
+            entity.HasOne(d => d.TransportUnit).WithMany(p => p.PositionSnapshots)
+                .HasForeignKey(d => d.TransportUnitId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PositionSnapshots_TransportUnits");
+        });
+
         modelBuilder.Entity<PricingRule>(entity =>
         {
             entity.HasIndex(e => e.ZoneId, "IX_PricingRules_ZoneId");
@@ -981,6 +1070,171 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.StartTime).HasPrecision(0);
         });
 
+        modelBuilder.Entity<Shipment>(entity =>
+        {
+            entity.HasIndex(e => new { e.MerchantId, e.Mode, e.Status }, "IX_Shipments_Merchant_Mode");
+
+            entity.HasIndex(e => e.ReferenceNo, "UQ_Shipments_ReferenceNo").IsUnique();
+
+            entity.HasIndex(e => e.TrackingToken, "UQ_Shipments_TrackingToken").IsUnique();
+
+            entity.Property(e => e.CargoDescription).HasMaxLength(200);
+            entity.Property(e => e.Consignee).HasMaxLength(120);
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_Shipments_CreatedAt");
+            entity.Property(e => e.ExternalRef).HasMaxLength(60);
+            entity.Property(e => e.InternalNote).HasMaxLength(500);
+            entity.Property(e => e.Mode)
+                .HasMaxLength(4)
+                .IsUnicode(false);
+            entity.Property(e => e.ReferenceNo).HasMaxLength(30);
+            entity.Property(e => e.RowVersion)
+                .IsRowVersion()
+                .IsConcurrencyToken();
+            entity.Property(e => e.Shipper).HasMaxLength(120);
+            entity.Property(e => e.Status)
+                .HasMaxLength(12)
+                .HasDefaultValue("Booked", "DF_Shipments_Status");
+            entity.Property(e => e.TrackingToken)
+                .HasMaxLength(64)
+                .IsUnicode(false);
+            entity.Property(e => e.WeightKg).HasColumnType("decimal(10, 2)");
+
+            entity.HasOne(d => d.Carrier).WithMany(p => p.Shipments)
+                .HasForeignKey(d => d.CarrierId)
+                .HasConstraintName("FK_Shipments_Carriers");
+
+            entity.HasOne(d => d.DestinationLocation).WithMany(p => p.ShipmentDestinationLocations)
+                .HasForeignKey(d => d.DestinationLocationId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Shipments_Destination");
+
+            entity.HasOne(d => d.Merchant).WithMany(p => p.Shipments)
+                .HasForeignKey(d => d.MerchantId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Shipments_Merchants");
+
+            entity.HasOne(d => d.OriginLocation).WithMany(p => p.ShipmentOriginLocations)
+                .HasForeignKey(d => d.OriginLocationId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Shipments_Origin");
+
+            entity.HasOne(d => d.TransportUnit).WithMany(p => p.Shipments)
+                .HasForeignKey(d => d.TransportUnitId)
+                .HasConstraintName("FK_Shipments_TransportUnits");
+        });
+
+        modelBuilder.Entity<ShipmentCharge>(entity =>
+        {
+            entity.Property(e => e.AccruedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_ShipmentCharges_AccruedAt");
+            entity.Property(e => e.Amount).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.Currency)
+                .HasMaxLength(3)
+                .IsUnicode(false)
+                .IsFixedLength()
+                .HasDefaultValue("USD", "DF_ShipmentCharges_Currency");
+            entity.Property(e => e.Kind).HasMaxLength(10);
+
+            entity.HasOne(d => d.Shipment).WithMany(p => p.ShipmentCharges)
+                .HasForeignKey(d => d.ShipmentId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ShipmentCharges_Shipments");
+        });
+
+        modelBuilder.Entity<ShipmentDocument>(entity =>
+        {
+            entity.Property(e => e.IssuedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_ShipmentDocuments_IssuedAt");
+            entity.Property(e => e.Kind).HasMaxLength(8);
+            entity.Property(e => e.Number).HasMaxLength(40);
+            entity.Property(e => e.SupersededAt).HasPrecision(0);
+
+            entity.HasOne(d => d.ShipmentEquipment).WithMany(p => p.ShipmentDocuments)
+                .HasForeignKey(d => d.ShipmentEquipmentId)
+                .HasConstraintName("FK_ShipmentDocuments_Equipment");
+
+            entity.HasOne(d => d.Shipment).WithMany(p => p.ShipmentDocuments)
+                .HasForeignKey(d => d.ShipmentId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ShipmentDocuments_Shipments");
+        });
+
+        modelBuilder.Entity<ShipmentEquipment>(entity =>
+        {
+            entity.ToTable("ShipmentEquipment");
+
+            entity.Property(e => e.Kind).HasMaxLength(16);
+            entity.Property(e => e.Number).HasMaxLength(30);
+            entity.Property(e => e.SealNo).HasMaxLength(30);
+            entity.Property(e => e.WeightKg).HasColumnType("decimal(10, 2)");
+
+            entity.HasOne(d => d.Shipment).WithMany(p => p.ShipmentEquipments)
+                .HasForeignKey(d => d.ShipmentId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ShipmentEquipment_Shipments");
+        });
+
+        modelBuilder.Entity<ShipmentLeg>(entity =>
+        {
+            entity.HasIndex(e => new { e.ShipmentId, e.Seq }, "UQ_ShipmentLegs_Seq").IsUnique();
+
+            entity.Property(e => e.ActualArrival).HasPrecision(0);
+            entity.Property(e => e.ActualDeparture).HasPrecision(0);
+            entity.Property(e => e.PlannedArrival).HasPrecision(0);
+            entity.Property(e => e.PlannedDeparture).HasPrecision(0);
+
+            entity.HasOne(d => d.FromLocation).WithMany(p => p.ShipmentLegFromLocations)
+                .HasForeignKey(d => d.FromLocationId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ShipmentLegs_From");
+
+            entity.HasOne(d => d.Shipment).WithMany(p => p.ShipmentLegs)
+                .HasForeignKey(d => d.ShipmentId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ShipmentLegs_Shipments");
+
+            entity.HasOne(d => d.ToLocation).WithMany(p => p.ShipmentLegToLocations)
+                .HasForeignKey(d => d.ToLocationId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ShipmentLegs_To");
+
+            entity.HasOne(d => d.TransportUnit).WithMany(p => p.ShipmentLegs)
+                .HasForeignKey(d => d.TransportUnitId)
+                .HasConstraintName("FK_ShipmentLegs_TransportUnits");
+        });
+
+        modelBuilder.Entity<ShipmentMilestone>(entity =>
+        {
+            entity.HasIndex(e => new { e.ShipmentId, e.MilestoneTemplateId }, "UQ_ShipmentMilestones_Template").IsUnique();
+
+            entity.Property(e => e.ActualAt).HasPrecision(0);
+            entity.Property(e => e.Note).HasMaxLength(300);
+            entity.Property(e => e.PlannedAt).HasPrecision(0);
+            entity.Property(e => e.RecordedByUserId).HasMaxLength(450);
+            entity.Property(e => e.Source).HasMaxLength(8);
+            entity.Property(e => e.Status)
+                .HasMaxLength(8)
+                .HasDefaultValue("Planned", "DF_ShipmentMilestones_Status");
+
+            entity.HasOne(d => d.Location).WithMany(p => p.ShipmentMilestones)
+                .HasForeignKey(d => d.LocationId)
+                .HasConstraintName("FK_ShipmentMilestones_Locations");
+
+            entity.HasOne(d => d.MilestoneTemplate).WithMany(p => p.ShipmentMilestones)
+                .HasForeignKey(d => d.MilestoneTemplateId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ShipmentMilestones_Templates");
+
+            entity.HasOne(d => d.Shipment).WithMany(p => p.ShipmentMilestones)
+                .HasForeignKey(d => d.ShipmentId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ShipmentMilestones_Shipments");
+        });
+
         modelBuilder.Entity<SlaPolicy>(entity =>
         {
             entity.HasIndex(e => e.PolicyName, "UQ_SlaPolicies_Name").IsUnique();
@@ -1025,6 +1279,24 @@ public partial class KuryeOpsDbContext : DbContext
                 .HasForeignKey(d => d.ZoneId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_TrafficSnapshots_Zones");
+        });
+
+        modelBuilder.Entity<TransportUnit>(entity =>
+        {
+            entity.HasIndex(e => e.Ref, "UQ_TransportUnits_Ref").IsUnique();
+
+            entity.Property(e => e.ExternalTrackId).HasMaxLength(40);
+            entity.Property(e => e.IsSimulated).HasDefaultValue(true, "DF_TransportUnits_IsSimulated");
+            entity.Property(e => e.Kind).HasMaxLength(10);
+            entity.Property(e => e.Mode)
+                .HasMaxLength(4)
+                .IsUnicode(false);
+            entity.Property(e => e.Ref).HasMaxLength(30);
+            entity.Property(e => e.UnitName).HasMaxLength(80);
+
+            entity.HasOne(d => d.Carrier).WithMany(p => p.TransportUnits)
+                .HasForeignKey(d => d.CarrierId)
+                .HasConstraintName("FK_TransportUnits_Carriers");
         });
 
         modelBuilder.Entity<UsageCounter>(entity =>

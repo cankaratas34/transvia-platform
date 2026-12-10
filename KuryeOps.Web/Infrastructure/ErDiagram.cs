@@ -19,7 +19,9 @@ public static class ErDiagram
             "PricingRules", "Coupons", "SectorProfiles"]),
         ("Paket ve abonelik", ["Plans", "Subscriptions", "MerchantAddOns", "UsageCounters"]),
         ("Konum ve trafik", ["Zones", "CourierLocations", "RoutePlans", "RouteStops", "TrafficSnapshots"]),
-        ("Entegrasyon ve denetim", ["ApiKeys", "WebhookEndpoints", "WebhookDeliveries", "AuditLogs"])
+        ("Entegrasyon ve denetim", ["ApiKeys", "WebhookEndpoints", "WebhookDeliveries", "AuditLogs"]),
+        ("Yük taşımacılığı (deniz, hava, demiryolu)", ["Shipments", "ShipmentLegs", "ShipmentEquipment", "ShipmentDocuments", "ShipmentMilestones",
+            "MilestoneTemplates", "ShipmentCharges", "Locations", "Carriers", "TransportUnits", "PositionSnapshots"])
     ];
 
     public static string? GroupOf(string table) => Groups.FirstOrDefault(g => g.Tables.Contains(table)).Title;

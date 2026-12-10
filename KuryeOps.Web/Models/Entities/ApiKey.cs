@@ -21,5 +21,7 @@ public partial class ApiKey
 
     public DateTime? LastUsedAt { get; set; }
 
+    public string? Scopes { get; set; }
+
     public virtual Merchant Merchant { get; set; } = null!;
 }
