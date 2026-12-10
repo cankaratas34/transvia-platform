@@ -1,0 +1,111 @@
+@model FreightBookingViewModel
+@{
+    Layout = "_ModeShell";
+    ViewData["Title"] = $"Yeni {Model.Label.ToLowerInvariant()} sevkiyatı";
+    var i = Model.Input;
+    var (title, originLabel, destLabel, docLabel, unitLabel) = Model.Mode switch
+    {
+        "sea" => ("Yeni booking", "Yükleme limanı", "Boşaltma limanı", "HBL (konşimento) no", "Gemi"),
+        "air" => ("Yeni hava kargo", "Kalkış havalimanı", "Varış havalimanı", "AWB no (boşsa üretilir)", "Uçuş"),
+        _ => ("Yeni demiryolu sevkiyatı", "Çıkış istasyonu", "Varış istasyonu", "Taşıma senedi (CIM) no", "Tren")
+    };
+    var back = Model.Mode switch { "sea" => "/Deniz", "air" => "/Hava", _ => "/Demiryolu" };
+}
+<section class="m-glass freight-form" aria-labelledby="form-h">
+    <a class="m-sm" href="@back">← @Model.Label ekranına dön</a>
+    <h1 id="form-h" class="m-head">@title</h1>
+    @if (Model.Error is not null)
+    {
+        <p class="m-alert" role="alert">@Model.Error</p>
+    }
+    <form method="post" action="@back/Yeni" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="m-alert"></div>
+        @if (Model.Merchants.Count > 0)
+        {
+            <label>Firma
+                <select name="MerchantId">
+                    <option value="">Seçin</option>
+                    @foreach (var m in Model.Merchants)
+                    {
+                        <option value="@m.Value" selected="@(i.MerchantId?.ToString() == m.Value)">@m.Text</option>
+                    }
+                </select>
+                @Html.ValidationMessage("MerchantId", new { @class = "m-err" })
+            </label>
+        }
+        <div class="form-grid">
+            <label>Gönderici <input name="Shipper" value="@i.Shipper" maxlength="200" required />@Html.ValidationMessage("Shipper", new { @class = "m-err" })</label>
+            <label>Alıcı <input name="Consignee" value="@i.Consignee" maxlength="200" required />@Html.ValidationMessage("Consignee", new { @class = "m-err" })</label>
+            <label>@originLabel
+                <select name="Origin" required>
+                    <option value="">Seçin</option>
+                    @foreach (var l in Model.Locations.Where(l => l.Kind != "Border"))
+                    {
+                        <option value="@l.Code" selected="@(i.Origin == l.Code)">@l.Name (@l.Code)</option>
+                    }
+                </select>@Html.ValidationMessage("Origin", new { @class = "m-err" })
+            </label>
+            <label>@destLabel
+                <select name="Destination" required>
+                    <option value="">Seçin</option>
+                    @foreach (var l in Model.Locations.Where(l => l.Kind != "Border"))
+                    {
+                        <option value="@l.Code" selected="@(i.Destination == l.Code)">@l.Name (@l.Code)</option>
+                    }
+                </select>@Html.ValidationMessage("Destination", new { @class = "m-err" })
+            </label>
+            @if (Model.Mode != "air")
+            {
+                <label>Ara duraklar (kod, virgülle)
+                    <input name="Via" value="@i.Via" placeholder="@(Model.Mode == "sea" ? "GRPIR, ESVLC" : "GEAHK")" />
+                </label>
+            }
+            <label>Yük tanımı <input name="Cargo" value="@i.Cargo" maxlength="300" required />@Html.ValidationMessage("Cargo", new { @class = "m-err" })</label>
+            <label>Parça <input name="Pieces" type="number" min="1" value="@i.Pieces" />@Html.ValidationMessage("Pieces", new { @class = "m-err" })</label>
+            <label>Ağırlık (kg) <input name="WeightKg" type="number" min="0" step="0.1" value="@(i.WeightKg == 0 ? "" : i.WeightKg.ToString(System.Globalization.CultureInfo.InvariantCulture))" />@Html.ValidationMessage("WeightKg", new { @class = "m-err" })</label>
+            @if (Model.Mode == "sea")
+            {
+                <label>Konteyner tipi
+                    <select name="EquipmentKind">
+                        <option value="Container40HC" selected="@(i.EquipmentKind != "Container20")">40' HC</option>
+                        <option value="Container20" selected="@(i.EquipmentKind == "Container20")">20'</option>
+                    </select>
+                </label>
+                <label>Konteyner no <input name="EquipmentNumber" value="@i.EquipmentNumber" maxlength="40" placeholder="TCNU 4826157" /></label>
+                <label>Serbest gün <input name="FreeDays" type="number" min="0" max="60" value="@i.FreeDays" />@Html.ValidationMessage("FreeDays", new { @class = "m-err" })</label>
+            }
+            else if (Model.Mode == "air")
+            {
+                <input type="hidden" name="EquipmentKind" value="ULD" />
+                <label>ULD no <input name="EquipmentNumber" value="@i.EquipmentNumber" maxlength="40" placeholder="AKE 12345 AK" /></label>
+                <input type="hidden" name="FreeDays" value="0" />
+            }
+            else
+            {
+                <input type="hidden" name="EquipmentKind" value="Wagon" />
+                <label class="span-2">Vagonlar (her satıra bir numara)
+                    <textarea name="Wagons" rows="3" placeholder="33 80 4572 118-4">@i.Wagons</textarea>
+                </label>
+                <label>Serbest gün <input name="FreeDays" type="number" min="0" max="60" value="@i.FreeDays" /></label>
+            }
+            @if (Model.Mode != "rail")
+            {
+                <label>@docLabel <input name="DocumentNumber" value="@i.DocumentNumber" maxlength="40" />@Html.ValidationMessage("DocumentNumber", new { @class = "m-err" })</label>
+            }
+            <label>@unitLabel
+                <select name="TransportRef">
+                    <option value="">Sonra atanacak</option>
+                    @foreach (var u in Model.Units)
+                    {
+                        <option value="@u.Value" selected="@(i.TransportRef == u.Value)">@u.Text (@u.Value)</option>
+                    }
+                </select>
+            </label>
+            <label>Planlanan kalkış (İstanbul saati) <input name="PlannedDeparture" type="datetime-local" value="@(i.PlannedDeparture?.ToString("yyyy-MM-ddTHH:mm"))" /></label>
+            <label class="span-2">İç not (yalnızca panelde görünür) <textarea name="InternalNote" rows="2" maxlength="500">@i.InternalNote</textarea>@Html.ValidationMessage("InternalNote", new { @class = "m-err" })</label>
+        </div>
+        <button type="submit" class="m-btn">Oluştur</button>
+        <p class="m-mut m-sm">Her sevkiyat paket kotanızda bir sipariş olarak sayılır.</p>
+    </form>
+</section>

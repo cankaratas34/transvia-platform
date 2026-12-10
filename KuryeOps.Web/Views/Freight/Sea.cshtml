@@ -1,0 +1,53 @@
+@model FreightIndexViewModel
+@{
+    Layout = "_ModeShell";
+    ViewData["Title"] = "Deniz";
+    var sel = Model.Selected?.Shipment.Reference;
+}
+@Html.AntiForgeryToken()
+<section class="m-glass freight-list" aria-labelledby="list-h" data-drawer="list">
+    <div class="list-head">
+        <h1 id="list-h">Sevkiyatlarım</h1>
+        @if (Model.CanBook)
+        {
+            <a class="m-btn2" href="/Deniz/Yeni">+ Yeni booking</a>
+        }
+    </div>
+    <form method="get" action="/Deniz" class="list-search" role="search">
+        <input type="search" name="q" value="@Model.Search" placeholder="Booking, konteyner, liman, alıcı" aria-label="Sevkiyat ara" />
+    </form>
+    @if (TempData["Flash"] is string flash)
+    {
+        <p class="m-flash" role="status">@flash</p>
+    }
+    <ul class="list-items" data-list>
+        @foreach (var s in Model.Shipments)
+        {
+            <li>
+                <a href="/Deniz?ref=@Uri.EscapeDataString(s.Reference)" data-ref="@s.Reference" aria-current="@(s.Reference == sel ? "true" : null)">
+                    <span class="m-mono">@s.Reference</span>
+                    <span class="m-sm">@s.Origin → @s.Destination</span>
+                    <span class="m-mut m-sm">@(s.NextMilestone ?? "Tamamlandı") · @s.Done/@s.Total@(Model.ShowMerchant ? " · " + s.MerchantName : "")</span>
+                </a>
+            </li>
+        }
+        @if (Model.Shipments.Count == 0)
+        {
+            <li class="m-mut m-sm empty">Henüz deniz sevkiyatı yok.</li>
+        }
+    </ul>
+</section>
+
+<div id="sel" data-selected="@sel" aria-live="polite">
+    @if (Model.Selected is not null)
+    {
+        <partial name="_SeaSelected" model="Model.Selected" />
+    }
+</div>
+<div class="m-toast" data-toast role="status" hidden></div>
+
+@section Scripts {
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    <script src="~/js/freight.js" asp-append-version="true"></script>
+    <script src="~/js/sea.js" asp-append-version="true"></script>
+}

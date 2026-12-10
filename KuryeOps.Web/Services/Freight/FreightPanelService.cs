@@ -1,0 +1,144 @@
+using KuryeOps.Web.Constants;
+using KuryeOps.Web.Data;
+using KuryeOps.Web.Services.Feeds;
+using KuryeOps.Web.Services.Orders;
+using Microsoft.EntityFrameworkCore;
+
+namespace KuryeOps.Web.Services.Freight;
+
+/// <summary>Çekmecedeki birincil eylem: sıradaki taş. Otomatik taşta düğme yerine "AIS / ADS-B ile işaretlenecek" notu.</summary>
+public sealed record PrimaryAction(string Code, string Label, bool IsAuto);
+
+/// <summary>Panel ekranındaki seçili sevkiyat: sevkiyat + konum + rota ilerlemesi + yetki.</summary>
+public sealed record FreightPanel(
+    ShipmentView Shipment, PositionFix? Position, string Badge, bool CanMark, PrimaryAction? Primary,
+    double RouteKm, double ProgressKm, IReadOnlyList<double[]> RoutePath, IReadOnlyList<StopProgress> Stops)
+{
+    public double RemainingKm => Math.Max(0, RouteKm - ProgressKm);
+    public double Progress => RouteKm <= 0 ? 0 : Math.Clamp(ProgressKm / RouteKm, 0, 1);
+}
+
+public sealed record StopProgress(string Code, string Name, double Km, bool Reached);
+
+/// <summary>Bağlanabilecek gerçek/simüle taşıt (canlı akıştan ya da simülasyondan).</summary>
+public sealed record TrackCandidate(string TrackId, string Label, double Lat, double Lon, bool Live);
+
+/// <summary>
+/// Deniz / hava / demiryolu ekranlarının ortak sunucu tarafı: liste, çekmece verisi, kilometre taşı işaretleme, gerçek taşıta bağlama.
+/// Kapsam OrderPanelService ile aynı: mağaza personeli yalnızca kendi sevkiyatlarını görür (başkasınınki yok sayılır, 404).
+/// </summary>
+public sealed class FreightPanelService(
+    KuryeOpsDbContext db, IShipmentQueries queries, IShipmentService shipments, IPositionLookup positions, IPositionCache cache, FeedStatus feeds)
+{
+    public static readonly string[] AutoTags = ["AIS", "ADS-B", "GPS"];
+
+    public static string AutoTag(string mode) => mode switch { TransportModes.Sea => "AIS", TransportModes.Air => "ADS-B", _ => "GPS" };
+
+    public Task<IReadOnlyList<ShipmentListItem>> ListAsync(string mode, PanelScope scope, string? search, CancellationToken ct) =>
+        queries.ListAsync(mode, scope.MerchantId, null, search, ct);
+
+    public async Task<FreightPanel?> GetAsync(string mode, string reference, PanelScope scope, CancellationToken ct)
+    {
+        var s = await queries.GetAsync(reference, scope.MerchantId, ct);
+        if (s is null || s.Mode != mode) return null;
+        var pos = s.Unit is { } u ? await positions.LatestAsync(u.Id, mode, ct) : null;
+
+        var (path, stopKm) = FreightRoutes.Build(mode, s.Stops.Select(x => new StopSpec(x.Code, x.Lat, x.Lon)).ToList());
+        var reachedIdx = ReachedStopIndex(s);
+        double progress;
+        if (s.Status is ShipmentStatuses.Arrived or ShipmentStatuses.Delivered) progress = path.LengthKm;
+        else if (pos is not null && s.Departed) progress = Math.Max(stopKm[reachedIdx], path.DistanceOf(pos.Lat, pos.Lon));
+        else progress = stopKm[reachedIdx];
+
+        var canMark = scope.ActorRole is Roles.Admin or Roles.Dispatcher;
+        var next = s.Next;
+        var primary = next is null ? null : new PrimaryAction(next.Code, next.IsAuto ? next.Name : next.Button ?? next.Name, next.IsAuto);
+        var stops = s.Stops.Select((x, i) => new StopProgress(x.Code, x.Name, Math.Round(stopKm[i]), i <= reachedIdx || progress >= stopKm[i] - 1)).ToList();
+        return new FreightPanel(s, pos, feeds.Badge(mode), canMark, primary, Math.Round(path.LengthKm), Math.Round(progress),
+            path.Points.Select(p => new[] { Math.Round(p.Lat, 4), Math.Round(p.Lon, 4) }).ToList(), stops);
+    }
+
+    /// <summary>İşaretlenmiş taşlara göre ulaşılan son durak (kalkış = 0).</summary>
+    private static int ReachedStopIndex(ShipmentView s)
+    {
+        var done = s.Milestones.Where(m => m.Status == MilestoneStatus.Actual).Select(m => m.Code).ToHashSet();
+        if (done.Contains("ARR") || done.Contains("DLV")) return s.Stops.Count - 1;
+        var idx = 0;
+        foreach (var t in MilestoneCatalog.For(s.Mode).Where(t => t.AutoLocationCode is not null && done.Contains(t.Code)))
+        {
+            var i = s.Stops.ToList().FindIndex(x => x.Code == t.AutoLocationCode);
+            if (i > idx) idx = i;
+        }
+        return idx;
+    }
+
+    public async Task<(MilestoneResult Result, string Message)> MarkAsync(string mode, string reference, string code, PanelScope scope,
+        string userId, string? note, CancellationToken ct)
+    {
+        if (scope.ActorRole is not (Roles.Admin or Roles.Dispatcher)) return (MilestoneResult.NotAllowed, "Kilometre taşını yalnızca operasyon işaretleyebilir.");
+        var s = await queries.GetAsync(reference, scope.MerchantId, ct);
+        if (s is null || s.Mode != mode) return (MilestoneResult.NotFound, "Sevkiyat bulunamadı.");
+        var result = await shipments.RecordMilestoneAsync(s.ShipmentId, code, MilestoneSource.Manual, scope.ActorRole, userId,
+            string.IsNullOrWhiteSpace(note) ? null : note.Trim(), null, ct);
+        return (result, Message(result, s.Milestones.FirstOrDefault(m => m.Code == code)?.Name ?? code));
+    }
+
+    public static string Message(MilestoneResult r, string name) => r switch
+    {
+        MilestoneResult.Recorded => $"\"{name}\" işaretlendi.",
+        MilestoneResult.AlreadyRecorded => $"\"{name}\" zaten işaretlenmiş. Ekran yenilendi.",
+        MilestoneResult.OutOfOrder => $"\"{name}\" şimdi işaretlenemez: önce sıradaki kilometre taşı tamamlanmalı.",
+        MilestoneResult.Conflict => "Bu sevkiyat aynı anda başka biri tarafından güncellendi. Ekran yenilendi; tekrar deneyin.",
+        MilestoneResult.NotAllowed => "Bu kilometre taşını işaretleme yetkiniz yok.",
+        MilestoneResult.UnknownCode => "Bilinmeyen kilometre taşı.",
+        _ => "Sevkiyat bulunamadı."
+    };
+
+    /// <summary>Bağlanabilecek taşıtlar: o moddaki canlı ya da simüle (arka plan) konumlar; bizim simüle taşıtlarımız hariç.</summary>
+    public IReadOnlyList<TrackCandidate> Candidates(string mode, string? search, int max = 40)
+    {
+        var term = search?.Trim();
+        return cache.Latest(mode, BoundingBox.World)
+            .Where(p => p.UnitId is null)
+            .Where(p => string.IsNullOrEmpty(term) || p.TrackId.Contains(term, StringComparison.OrdinalIgnoreCase)
+                        || (p.Label ?? "").Contains(term, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(p => p.Source == FeedKind.Live).ThenBy(p => p.Label)
+            .Take(max)
+            .Select(p => new TrackCandidate(p.TrackId, p.Label ?? p.TrackId, Math.Round(p.Lat, 4), Math.Round(p.Lon, 4), p.Source == FeedKind.Live))
+            .ToList();
+    }
+
+    /// <summary>Sevkiyatın taşıtını gerçek gemi/uçak/trene bağlar (ExternalTrackId). Boş değer bağlantıyı kaldırır.</summary>
+    public async Task<bool> LinkAsync(string mode, string reference, string? trackId, PanelScope scope, CancellationToken ct)
+    {
+        if (scope.ActorRole is not (Roles.Admin or Roles.Dispatcher)) return false;
+        var unitId = await db.Shipments.Where(s => s.ReferenceNo == reference && s.Mode == mode).Select(s => s.TransportUnitId).FirstOrDefaultAsync(ct);
+        if (unitId is null) return false;
+        var unit = await db.TransportUnits.FirstAsync(u => u.TransportUnitId == unitId, ct);
+        var value = string.IsNullOrWhiteSpace(trackId) ? null : trackId.Trim();
+        if (value is { Length: > 64 }) return false;
+        unit.ExternalTrackId = value;
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public Task<List<LocationOption>> LocationsAsync(string mode, CancellationToken ct)
+    {
+        string[] kinds = mode switch
+        {
+            TransportModes.Sea => ["Port"], TransportModes.Air => ["Airport"], _ => ["Station", "Border"]
+        };
+        return db.Locations.AsNoTracking().Where(l => kinds.Contains(l.Kind)).OrderBy(l => l.LocationName)
+            .Select(l => new LocationOption(l.Code, l.LocationName, l.Kind)).ToListAsync(ct);
+    }
+
+    public Task<List<UnitOption>> UnitsAsync(string mode, CancellationToken ct) =>
+        db.TransportUnits.AsNoTracking().Where(u => u.Mode == mode).OrderBy(u => u.UnitName)
+            .Select(u => new UnitOption(u.Ref, u.UnitName)).ToListAsync(ct);
+
+    public Task<List<UnitOption>> MerchantsAsync(CancellationToken ct) =>
+        db.Merchants.AsNoTracking().OrderBy(m => m.MerchantName).Select(m => new UnitOption(m.MerchantId.ToString(), m.MerchantName)).ToListAsync(ct);
+}
+
+public sealed record LocationOption(string Code, string Name, string Kind);
+public sealed record UnitOption(string Value, string Text);

@@ -188,6 +188,7 @@ builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentService, Kurye
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentQueries, KuryeOps.Web.Services.Freight.ShipmentQueries>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.DbPositionLookup>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IFreightModeAccess, KuryeOps.Web.Services.Freight.FreightModeAccess>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Freight.FreightPanelService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IPositionLookup, KuryeOps.Web.Services.Feeds.CachedPositionLookup>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentEvents, KuryeOps.Web.Services.Realtime.RealtimeShipmentEvents>();
 // Konum akışları: simülasyon (varsayılan), kayıttan oynatma ya da canlı (AIS, ADS-B, Digitraffic); SignalR /hubs/feed

@@ -1,12 +1,12 @@
-@model FreightScreenViewModel
+@model FreightIndexViewModel
 @{
     Layout = "_ModeShell";
-    ViewData["Title"] = Model.Label;
+    ViewData["Title"] = Model.Screen.Label;
 }
 @* Mod ekranının içeriği (çekmece, şerit, listeler) Task 6-8'de; şimdilik yalnızca harita. *@
-<div data-freight-screen data-mode="@Model.Mode" data-can-mark="@(Model.CanMark ? "true" : "false")"></div>
+<div data-freight-screen data-mode="@Model.Screen.Mode" data-can-mark="@(Model.Screen.CanMark ? "true" : "false")"></div>
 @section Scripts {
     <script>
-        window.addEventListener('DOMContentLoaded', () => { window.KoMap.create('mode-map', { mode: '@Model.Mode' }); });
+        window.addEventListener('DOMContentLoaded', () => { window.KoMap.create('mode-map', { mode: '@Model.Screen.Mode' }); });
     </script>
 }

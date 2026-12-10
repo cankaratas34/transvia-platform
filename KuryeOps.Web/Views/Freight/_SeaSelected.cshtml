@@ -1,0 +1,113 @@
+@using KuryeOps.Web.Services.Freight
+@model FreightPanel
+@{
+    // Deniz: sağ çekmece (seçili sevkiyat) + alt liman-liman şeridi. /yuk/sea/{ref}/panel ile yenilenir.
+    var s = Model.Shipment;
+    var hbl = s.Documents.FirstOrDefault(d => d.Kind == "HBL" && !d.Superseded) ?? s.Documents.FirstOrDefault();
+    var box = s.Equipment.FirstOrDefault();
+    var knots = Model.Position is { SpeedKmh: > 0 } p ? Math.Round(p.SpeedKmh / 1.852, 1) : (double?)null;
+    var next = s.Next;
+}
+<aside class="m-glass sea-drawer" aria-labelledby="sel-title" data-ref="@s.Reference" data-unit="@(s.Unit?.Id)" data-status="@s.Status">
+    <div class="sel-head">
+        <span class="m-tag">Booking</span> <span class="m-mono">@s.Reference</span>
+        <span class="m-tag st-@s.Status.ToLowerInvariant()">@s.StatusLabel</span>
+    </div>
+    <h2 id="sel-title" class="m-head">@(s.Unit?.Name ?? "Gemi atanmadı")</h2>
+    <p class="m-mut m-sm">@s.Origin.Name → @s.Destination.Name@(s.CarrierName is null ? "" : " · " + s.CarrierName)</p>
+
+    <div class="m-stats">
+        <div class="m-stat"><b data-live="remaining">@TrTime.Km(Model.RemainingKm)</b><span>kalan</span></div>
+        <div class="m-stat"><b data-live="speed">@(knots is { } k ? k.ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + " kn" : "—")</b><span>hız</span></div>
+        <div class="m-stat">
+            @if (s.FreeDaysLeft is { } left)
+            {
+                <b class="@(left <= 0 ? "is-bad" : left <= 2 ? "is-warn" : null)">@left</b><span>serbest gün kaldı</span>
+            }
+            else
+            {
+                <b>@s.FreeDays</b><span>serbest gün (boşaltmadan sonra)</span>
+            }
+        </div>
+    </div>
+    @if (s.DemurrageUsd > 0)
+    {
+        <p class="m-alert" role="status">Demuraj işliyor: <b>@s.DemurrageUsd.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) USD</b></p>
+    }
+
+    <dl class="m-facts">
+        <dt>HBL</dt><dd class="m-mono">@(hbl?.Number ?? "—")</dd>
+        <dt>Konteyner</dt><dd class="m-mono">@(box is null ? "—" : $"{box.Number} ({(box.Kind == "Container20" ? "20'" : "40' HC")})")</dd>
+        <dt>Gönderici</dt><dd>@s.Shipper</dd>
+        <dt>Alıcı</dt><dd>@s.Consignee</dd>
+        <dt>Yük</dt><dd>@s.Cargo · @s.Pieces parça · @s.WeightKg.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) kg</dd>
+        @if (Model.CanMark && s.Unit is not null)
+        {
+            <dt>AIS</dt><dd class="m-mono">@(s.Unit.ExternalTrackId ?? "bağlı değil (simülasyon)")</dd>
+        }
+        @if (!string.IsNullOrEmpty(s.InternalNote))
+        {
+            <dt>İç not</dt><dd>@s.InternalNote</dd>
+        }
+    </dl>
+
+    <h3 class="m-sub">Kilometre taşları</h3>
+    <ol class="m-milestones">
+        @foreach (var m in s.Milestones)
+        {
+            var cls = m.Status == "Actual" ? "d" : m.Status == "Skipped" ? "x" : next?.Code == m.Code ? "c" : "";
+            <li class="ms" data-ms="@m.Code" data-status="@m.Status">
+                <i class="dot @cls" aria-hidden="true"></i>
+                <span class="ms-name">@m.Name @if (m.IsAuto) {<span class="m-tag">AIS</span>}</span>
+                <span class="m-mut m-sm">@(m.Status == "Actual" ? TrTime.Short(m.ActualAt) : m.Status == "Skipped" ? "atlandı" : "")</span>
+            </li>
+        }
+    </ol>
+
+    @if (Model.Primary is { } a)
+    {
+        @if (a.IsAuto)
+        {
+            <p class="m-auto" role="note"><span class="m-tag">AIS</span> Sıradaki: <b>@a.Label</b>. Gemi liman çitine girince otomatik işaretlenir.</p>
+            @if (Model.CanMark)
+            {
+                <button type="button" class="m-btn2 m-wide" data-mark="@a.Code">Elle işaretle</button>
+            }
+        }
+        else if (Model.CanMark)
+        {
+            <button type="button" class="m-btn" data-mark="@a.Code">@a.Label</button>
+        }
+        else
+        {
+            <p class="m-mut m-sm">Sıradaki adım: <b>@s.Milestones.First(m => m.Code == a.Code).Name</b> (operasyon işaretler).</p>
+        }
+    }
+    else
+    {
+        <p class="m-done">Sevkiyat tamamlandı.</p>
+    }
+
+    @if (Model.CanMark && s.Unit is not null)
+    {
+        <div class="m-link">
+            <button type="button" class="m-btn2 m-wide" data-link-open>Gemiye bağla (canlı AIS)</button>
+            <div class="m-link-list" data-link-list hidden></div>
+        </div>
+    }
+</aside>
+
+<section class="m-glass sea-strip" aria-label="Liman-liman çizelge">
+    <div class="strip-line">
+        <i class="strip-fill" style="width:@((Model.Progress * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i>
+    </div>
+    <ol class="strip-ports">
+        @foreach (var st in Model.Stops)
+        {
+            var pos = Model.RouteKm > 0 ? st.Km / Model.RouteKm * 100 : 0;
+            <li class="@(st.Reached ? "is-reached" : null)" style="left:@(pos.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%">
+                <i aria-hidden="true"></i><b>@st.Name</b><span class="m-mut m-sm">@TrTime.Km(st.Km)</span>
+            </li>
+        }
+    </ol>
+</section>

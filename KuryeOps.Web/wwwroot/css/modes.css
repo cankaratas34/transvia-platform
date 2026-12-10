@@ -86,3 +86,93 @@ a { color: var(--m-ac); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- ortak ekran parçaları ---------- */
+.m-tag { display: inline-block; font-size: var(--fs-2xs); border: 1px solid var(--m-line); border-radius: 5px; padding: 1px 6px; color: var(--m-mut); vertical-align: middle; }
+.m-tag.st-intransit { color: var(--m-ac); border-color: var(--m-ac); }
+.m-tag.st-arrived, .m-tag.st-delivered { color: var(--m-ok); border-color: var(--m-ok); }
+.m-sub { font-size: var(--fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--m-mut); margin: var(--sp-4) 0 var(--sp-2); }
+.m-wide { width: 100%; }
+.m-stats { display: flex; gap: var(--sp-2); margin: var(--sp-3) 0; }
+.m-stat { flex: 1; background: rgba(255, 255, 255, .07); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); }
+.m-stat b { display: block; font-size: var(--fs-3xl); line-height: 1.15; color: var(--white); font-weight: 600; }
+.m-stat b.is-warn { color: var(--warn); }
+.m-stat b.is-bad { color: var(--bad-ink); }
+.m-stat span { font-size: var(--fs-2xs); color: var(--m-mut); }
+.m-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--sp-3); margin: var(--sp-3) 0; font-size: var(--fs-sm); }
+.m-facts dt { color: var(--m-mut); font-weight: 400; }
+.m-facts dd { margin: 0; overflow-wrap: anywhere; }
+.m-alert { background: var(--bad-14); border: 1px solid var(--bad-30); color: var(--bad-ink-soft); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); }
+.m-alert:empty { display: none; }
+.m-auto { font-size: var(--fs-sm); background: rgba(255, 255, 255, .05); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); }
+.m-done { color: var(--m-ok); font-weight: 600; }
+.m-flash { font-size: var(--fs-sm); color: var(--m-ok); margin: 0 var(--sp-4) var(--sp-2); }
+.m-err { display: block; color: var(--bad-ink); font-size: var(--fs-xs); margin-top: 2px; }
+.m-err:empty { display: none; }
+.m-toast {
+  position: absolute; left: 50%; top: var(--sp-4); transform: translateX(-50%); z-index: 1100; max-width: min(520px, 90vw);
+  padding: var(--sp-2) var(--sp-4); border-radius: var(--r-pill); background: var(--m-glass); border: 1px solid var(--m-ac);
+  -webkit-backdrop-filter: var(--m-blur); backdrop-filter: var(--m-blur); font-size: var(--fs-sm);
+}
+.m-toast.is-bad { border-color: var(--bad); }
+
+/* Kilometre taşları */
+.m-milestones { list-style: none; margin: 0; padding: 0; }
+.m-milestones .ms { display: flex; gap: var(--sp-2); align-items: center; padding: 5px 0; font-size: var(--fs-md); }
+.m-milestones .ms-name { flex: 1; }
+.dot { flex: 0 0 14px; width: 14px; height: 14px; border-radius: var(--r-round); border: 2px solid #5c7683; }
+.dot.d { background: var(--m-ac); border-color: var(--m-ac); }
+.dot.c { border: 3px solid var(--m-ac2); }
+.dot.x { border-style: dashed; opacity: .5; }
+.m-link { margin-top: var(--sp-3); }
+.m-link-list { margin-top: var(--sp-2); max-height: 220px; overflow: auto; border: 1px solid var(--m-line); border-radius: var(--r-sm); font-size: var(--fs-sm); padding: var(--sp-1); }
+.m-link-item { display: block; width: 100%; text-align: left; background: transparent; border: 0; color: var(--m-ink); padding: 6px var(--sp-2); border-radius: 6px; cursor: pointer; font: inherit; }
+.m-link-item:hover { background: rgba(255, 255, 255, .07); }
+
+/* Sevkiyat listesi (solda) */
+.freight-list { position: absolute; left: var(--sp-4); top: 76px; width: 300px; max-height: calc(100% - 180px); display: flex; flex-direction: column; overflow: hidden; }
+.freight-list .list-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-2); }
+.freight-list h1 { font-size: var(--fs-xl); margin: 0; color: var(--white); font-weight: 600; }
+.freight-list .m-btn2 { font-size: var(--fs-sm); text-decoration: none; white-space: nowrap; }
+.list-search { padding: 0 var(--sp-4) var(--sp-2); }
+.list-search input, .freight-form input, .freight-form select, .freight-form textarea {
+  width: 100%; background: rgba(255, 255, 255, .06); border: 1px solid var(--m-line); color: var(--m-ink); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); font: inherit;
+}
+.freight-form select option { background: var(--m-bg); }
+.list-items { list-style: none; margin: 0; padding: 0; overflow: auto; }
+.list-items a { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--m-line); color: var(--m-ink); text-decoration: none; }
+.list-items a:hover { background: rgba(255, 255, 255, .05); }
+.list-items a[aria-current="true"] { background: var(--m-ac2-soft); box-shadow: inset 3px 0 0 var(--m-ac2); }
+.list-items .empty { padding: var(--sp-3) var(--sp-4); }
+
+/* Deniz: sağ çekmece + alt liman-liman şeridi */
+.sea-drawer { position: absolute; right: var(--sp-4); top: 76px; bottom: 112px; width: 372px; overflow: auto; padding: var(--sp-5); }
+.sel-head { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; font-size: var(--fs-sm); }
+.sea-drawer h2 { margin: var(--sp-2) 0 2px; }
+.sea-drawer p { margin: 0 0 var(--sp-2); }
+.sea-strip { position: absolute; left: 332px; right: 404px; bottom: var(--sp-4); padding: var(--sp-3) var(--sp-6) 42px; }
+.strip-line { position: relative; height: 6px; background: rgba(255, 255, 255, .14); border-radius: 3px; margin: var(--sp-2) 0; }
+.strip-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--m-ac); border-radius: 3px; transition: width .6s ease; }
+.strip-ports { list-style: none; margin: 0; padding: 0; position: relative; height: 0; }
+.strip-ports li { position: absolute; top: -17px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; white-space: nowrap; font-size: var(--fs-sm); }
+.strip-ports li:first-child { transform: none; align-items: flex-start; }
+.strip-ports li:last-child { transform: translateX(-100%); align-items: flex-end; }
+.strip-ports i { width: 12px; height: 12px; border-radius: var(--r-round); background: var(--m-bg); border: 2.5px solid var(--m-mut); margin-bottom: 4px; }
+.strip-ports li.is-reached i { border-color: var(--m-ac); background: var(--m-ac); }
+.ko-stop-label { background: transparent; border: 0; box-shadow: none; color: var(--m-ink); font-weight: 600; text-shadow: 0 0 3px #000, 0 0 2px #000; }
+.ko-stop-label::before { display: none; }
+
+/* Booking formu */
+.freight-form { position: absolute; left: 50%; top: 76px; transform: translateX(-50%); width: min(760px, calc(100% - 32px)); max-height: calc(100% - 96px); overflow: auto; padding: var(--sp-6); }
+.freight-form h1 { margin: var(--sp-2) 0 var(--sp-4); }
+.freight-form .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4); }
+.freight-form label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--m-mut); }
+.freight-form .span-2 { grid-column: span 2; }
+
+@media (max-width: 900px) {
+  .freight-list { left: var(--sp-2); right: var(--sp-2); width: auto; top: 64px; max-height: 30%; }
+  .sea-drawer { left: var(--sp-2); right: var(--sp-2); width: auto; top: auto; bottom: var(--sp-2); max-height: 42%; }
+  .sea-strip { display: none; }
+  .freight-form .form-grid { grid-template-columns: 1fr; }
+  .freight-form .span-2 { grid-column: auto; }
+}
