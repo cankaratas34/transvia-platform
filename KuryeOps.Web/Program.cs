@@ -200,7 +200,15 @@ builder.Services.AddSingleton<KuryeOps.Web.Services.Feeds.FeedSubscriptions>();
 builder.Services.AddSingleton<KuryeOps.Web.Services.Feeds.IFeedSender, KuryeOps.Web.Services.Feeds.SignalRFeedSender>();
 builder.Services.AddSingleton<KuryeOps.Web.Services.Feeds.FeedBroadcaster>();
 builder.Services.AddSingleton<KuryeOps.Web.Services.Feeds.FeedStatus>();
-builder.Services.AddSingleton<KuryeOps.Web.Services.Feeds.ILiveFeedFactory, KuryeOps.Web.Services.Feeds.NoLiveFeeds>();
+// Canlı kaynaklar yalnızca Feeds:{Sea|Air|Rail}=Live seçilince kurulur; anahtarlar user-secrets'ta (docs/KANAL_KURULUMU.md).
+builder.Services.AddSingleton(builder.Configuration.GetSection(KuryeOps.Web.Services.Feeds.FeedOptions.Section).Get<KuryeOps.Web.Services.Feeds.LiveFeedOptions>() ?? new());
+builder.Services.AddHttpClient(KuryeOps.Web.Services.Feeds.LiveFeedFactory.HttpClientName, c =>
+    {
+        c.Timeout = TimeSpan.FromSeconds(20);
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("KuryeOps-Okul-Projesi/1.0");
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
+builder.Services.AddSingleton<KuryeOps.Web.Services.Feeds.ILiveFeedFactory, KuryeOps.Web.Services.Feeds.LiveFeedFactory>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Feeds.MilestoneAutoEvaluator>();
 builder.Services.AddHostedService<KuryeOps.Web.Services.Feeds.FeedHost>();
 builder.Services.AddHostedService<KuryeOps.Web.Services.Feeds.MilestoneAutoService>();

@@ -78,6 +78,11 @@ public sealed class SimulatedWorld
         lock (gate) { if (enabled) backgroundOff.Remove(mode); else backgroundOff.Add(mode); }
     }
 
+    public bool BackgroundEnabled(string mode)
+    {
+        lock (gate) return !backgroundOff.Contains(mode);
+    }
+
     public void Sync(IEnumerable<CargoSpec> specs)
     {
         lock (gate)

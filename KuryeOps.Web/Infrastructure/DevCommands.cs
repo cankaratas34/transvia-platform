@@ -10,7 +10,7 @@ namespace KuryeOps.Web.Infrastructure;
 /// </summary>
 public static partial class DevCommands
 {
-    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan"];
+    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan", "record-feeds"];
 
     public static async Task<bool> TryRunAsync(WebApplication app, string[] args)
     {
@@ -30,6 +30,10 @@ public static partial class DevCommands
             {
                 case "provision-demo-store":
                     await ProvisionDemoStoreAsync(scope.ServiceProvider, app.Environment.ContentRootPath);
+                    break;
+                case "record-feeds":
+                    // Canlı akıştan kayıt: `-- record-feeds <sea|air|rail> [dakika]` → data/replay/<mod>.json
+                    await RecordFeedsAsync(scope.ServiceProvider, app.Environment.ContentRootPath, args.SkipWhile(a => a != "record-feeds").Skip(1).ToArray());
                     break;
                 case "generate-er":
                     await GenerateErAsync(scope.ServiceProvider, app.Environment.ContentRootPath);
@@ -90,4 +94,18 @@ public static partial class DevCommands
 
     [GeneratedRegex("<UserSecretsId>([^<]+)</UserSecretsId>")]
     private static partial Regex UserSecretsIdRegex();
+
+    private static async Task RecordFeedsAsync(IServiceProvider sp, string root, string[] rest)
+    {
+        var mode = rest.FirstOrDefault() ?? throw new InvalidOperationException("Kullanım: record-feeds <sea|air|rail> [dakika]");
+        if (!KuryeOps.Web.Services.Freight.TransportModes.IsValid(mode)) throw new InvalidOperationException($"Bilinmeyen mod: {mode}");
+        var minutes = rest.Length > 1 && int.TryParse(rest[1], out var m) ? Math.Clamp(m, 1, 60) : 10;
+        var feed = sp.GetRequiredService<KuryeOps.Web.Services.Feeds.ILiveFeedFactory>().Create(mode)
+            ?? throw new InvalidOperationException($"{mode} için canlı kaynak kurulamadı (anahtar eksik olabilir; docs/KANAL_KURULUMU.md).");
+        var options = sp.GetRequiredService<KuryeOps.Web.Services.Feeds.FeedOptions>();
+        var path = Path.Combine(root, options.ReplayDirectory, mode + ".json");
+        Console.WriteLine($"{feed.Name} akışından {minutes} dakika kayıt alınıyor → {path}");
+        var count = await KuryeOps.Web.Services.Feeds.FeedRecorder.RecordAsync(feed, TimeSpan.FromMinutes(minutes), path, CancellationToken.None);
+        Console.WriteLine($"{count} konum yazıldı. Kullanmak için: Feeds:{char.ToUpperInvariant(mode[0])}{mode[1..]}=Replay");
+    }
 }

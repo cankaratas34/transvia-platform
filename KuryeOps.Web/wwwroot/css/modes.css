@@ -353,3 +353,7 @@ a { color: var(--m-ac); }
   .track-card .track-tags { display: none; }
   .track-card .track-title { font-size: var(--fs-xl); margin-top: 0; }
 }
+
+/* Canlı kaynak atfı (AISStream / OpenSky / Digitraffic) */
+.mode-attrib { position: absolute; right: var(--sp-4); top: 64px; z-index: 800; font-size: var(--fs-2xs); color: var(--m-mut); text-shadow: 0 1px 2px #000; }
+@media (max-width: 900px) { .mode-attrib { top: auto; bottom: calc(var(--sheet-closed) + 22px); left: var(--sp-2); right: auto; } }

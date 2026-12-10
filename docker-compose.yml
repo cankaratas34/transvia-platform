@@ -49,6 +49,12 @@ services:
       SeedDemo__Password: ${SEED_DEMO_PASSWORD:?SEED_DEMO_PASSWORD .env içinde tanımlanmalı}
       App__PublicBaseUrl: ${PUBLIC_BASE_URL:-http://localhost:5005}
       Ai__ApiKey: ${AI_API_KEY:-}
+      Feeds__Sea: ${FEEDS_SEA:-Simulated}
+      Feeds__Air: ${FEEDS_AIR:-Simulated}
+      Feeds__Rail: ${FEEDS_RAIL:-Simulated}
+      Feeds__AisStream__ApiKey: ${AISSTREAM_API_KEY:-}
+      Feeds__OpenSky__ClientId: ${OPENSKY_CLIENT_ID:-}
+      Feeds__OpenSky__ClientSecret: ${OPENSKY_CLIENT_SECRET:-}
     ports:
       - "5005:8080"
     volumes:

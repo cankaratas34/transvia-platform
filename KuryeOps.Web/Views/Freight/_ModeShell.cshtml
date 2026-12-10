@@ -61,6 +61,11 @@
             <i aria-hidden="true"></i><span>@badge@(live ? "" : " ×" + Feeds.SpeedFactor(mode).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")))</span>
         </div>
 
+        @if (!publicPage && Feeds.Attribution(mode) is { } attribution)
+        {
+            <div class="mode-attrib">@attribution</div>
+        }
+
         <main id="mode-main" class="mode-main">
             @RenderBody()
         </main>

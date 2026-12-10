@@ -98,6 +98,21 @@ public sealed class FeedStatus
 
     public double SpeedFactor(string mode) => SimulatedWorld.TimeFactor.TryGetValue(mode, out var f) ? f * Scale : Scale;
 
+    /// <summary>Canlı (ya da kayıttan) veri gösterilirken ekranda zorunlu kaynak atfı; simülasyonda null.</summary>
+    public string? Attribution(string mode)
+    {
+        var s = Get(mode);
+        if (s.Kind != FeedKind.Live) return null;
+        var source = s.Active switch
+        {
+            "AISStream" => "Gemi konumları: AISStream.io (beta, garantisiz)",
+            "OpenSky" => "Uçak konumları: The OpenSky Network (ticari olmayan kullanım)",
+            "Digitraffic" => "Tren konumları: Fintraffic / digitraffic.fi, CC BY 4.0",
+            _ => "Konumlar: kaydedilmiş canlı veri"
+        };
+        return s.Configured == "Replay" ? source + " (kayıt)" : source;
+    }
+
     /// <summary>Ekrandaki rozet: canlı akış çalışıyorsa "CANLI · AIS" / "CANLI · ADS-B", değilse "SİMÜLASYON".</summary>
     public string Badge(string mode)
     {

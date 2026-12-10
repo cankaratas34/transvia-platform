@@ -32,6 +32,79 @@ public sealed class NoLiveFeeds : ILiveFeedFactory
     public IPositionFeed? Create(string mode) => null;
 }
 
+/// <summary>Kaynak "şimdi değil, şu kadar sonra" dedi (429 / Retry-After, art arda bağlantı hatası).</summary>
+public sealed class FeedBackoffException(string reason, TimeSpan retryAfter, Exception? inner = null) : Exception(reason, inner)
+{
+    public TimeSpan RetryAfter { get; } = retryAfter;
+}
+
+/// <summary>
+/// Bir modun arka plan akışını seçer ve bir tur çalıştırır. Canlı kaynak yoksa (anahtar yok), hata verirse (ağ kesildi)
+/// ya da geri çekil derse (429) simülasyona düşer: arka plan simülasyonu geri açılır, rozet "SİMÜLASYON" olur,
+/// FeedStatus.Degraded nedeni yazar. Dönen süre kadar sonra yeniden denenir; null = yeniden deneme yok (Simulated seçili).
+/// </summary>
+public sealed class FeedSupervisor(
+    SimulatedWorld world, FeedStatus status, FeedOptions options, ILiveFeedFactory live, string replayDirectory, TimeProvider clock, ILogger logger)
+{
+    public static readonly TimeSpan RetryLive = TimeSpan.FromMinutes(2);
+
+    public async Task<TimeSpan?> RunOnceAsync(string mode, Func<IPositionFeed, CancellationToken, Task> pump, CancellationToken ct)
+    {
+        var configured = options.For(mode);
+        var replay = Path.Combine(replayDirectory, mode + ".json");
+        IPositionFeed? feed = configured switch
+        {
+            "Live" => live.Create(mode),
+            "Replay" => ReplayFeed.Load(replay) is not null ? new ReplayFeed(replay, mode, clock) : null,
+            _ => null
+        };
+        if (feed is null)
+        {
+            Fallback(mode, configured, configured switch
+            {
+                "Simulated" => null,
+                "Live" => "Canlı kaynak anahtarı ya da bağlantısı yok",
+                _ => "Kayıt dosyası yok"
+            });
+            return configured == "Simulated" ? null : RetryLive;
+        }
+
+        world.SetBackground(mode, false);
+        status.Set(mode, configured, feed.Name, feed.Kind, null, clock.GetUtcNow().UtcDateTime);
+        var wait = RetryLive;
+        string reason;
+        try
+        {
+            await pump(feed, ct);
+            logger.LogWarning("{Mode} akışı ({Feed}) bitti; simülasyona dönülüyor.", mode, feed.Name);
+            reason = $"{feed.Name} kesildi; yeniden denenecek";
+        }
+        catch (FeedBackoffException ex)
+        {
+            logger.LogWarning("{Mode} akışı ({Feed}) geri çekiliyor: {Reason}", mode, feed.Name, ex.Message);
+            wait = ex.RetryAfter > TimeSpan.Zero ? ex.RetryAfter : RetryLive;
+            reason = $"{feed.Name}: {ex.Message}";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "{Mode} akışı ({Feed}) hata verdi; simülasyona dönülüyor.", mode, feed.Name);
+            reason = $"{feed.Name} kesildi; yeniden denenecek";
+        }
+        finally
+        {
+            if (feed is IDisposable d) d.Dispose();
+        }
+        Fallback(mode, configured, reason);
+        return wait;
+    }
+
+    private void Fallback(string mode, string configured, string? reason)
+    {
+        world.SetBackground(mode, true);
+        status.Set(mode, configured, "Simülasyon", FeedKind.Sim, reason, clock.GetUtcNow().UtcDateTime);
+    }
+}
+
 /// <summary>
 /// Konum akışlarını çalıştıran arka plan servisi:
 /// 1) her 5 sn aktif sevkiyatların taşıtlarını simülasyon dünyasına eşitler (kilometre taşı durumu dahil),
@@ -54,7 +127,7 @@ public sealed class FeedHost(
 {
     public static readonly TimeSpan SyncInterval = TimeSpan.FromSeconds(5);
     public static readonly TimeSpan PersistInterval = TimeSpan.FromSeconds(60);
-    public static readonly TimeSpan RetryLive = TimeSpan.FromMinutes(2);
+    private readonly FeedSupervisor supervisor = new(world, status, options, live, Path.Combine(env.ContentRootPath, options.ReplayDirectory), clock, logger);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -92,44 +165,15 @@ public sealed class FeedHost(
         }
     }
 
-    /// <summary>Bir mod: bizim taşıtlarımızın simülasyonu her zaman; arka plan trafiği seçili akıştan.</summary>
+    /// <summary>Bir mod: bizim taşıtlarımızın simülasyonu her zaman; arka plan trafiği seçili akıştan (FeedSupervisor).</summary>
     private async Task RunModeAsync(string mode, CancellationToken ct)
     {
         var sim = Task.Run(() => PumpAsync(new SimulatedFeed(world, mode, clock), ct), ct);
-        var configured = options.For(mode);
         while (!ct.IsCancellationRequested)
         {
-            IPositionFeed? feed = configured switch
-            {
-                "Live" => live.Create(mode),
-                "Replay" => ReplayFeed.Load(ReplayPath(mode)) is not null ? new ReplayFeed(ReplayPath(mode), mode, clock) : null,
-                _ => null
-            };
-            if (feed is null)
-            {
-                world.SetBackground(mode, true);
-                status.Set(mode, configured, "Simülasyon", FeedKind.Sim,
-                    configured == "Simulated" ? null : configured == "Live" ? "Canlı kaynak anahtarı ya da bağlantısı yok" : "Kayıt dosyası yok",
-                    clock.GetUtcNow().UtcDateTime);
-                if (configured == "Simulated") break;
-            }
-            else
-            {
-                world.SetBackground(mode, false);
-                status.Set(mode, configured, feed.Name, feed.Kind, null, clock.GetUtcNow().UtcDateTime);
-                try
-                {
-                    await PumpAsync(feed, ct);
-                    logger.LogWarning("{Mode} akışı ({Feed}) bitti; simülasyona dönülüyor.", mode, feed.Name);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    logger.LogWarning(ex, "{Mode} akışı ({Feed}) hata verdi; simülasyona dönülüyor.", mode, feed.Name);
-                }
-                world.SetBackground(mode, true);
-                status.Set(mode, configured, "Simülasyon", FeedKind.Sim, $"{feed.Name} kesildi; yeniden denenecek", clock.GetUtcNow().UtcDateTime);
-            }
-            try { await Task.Delay(RetryLive, clock, ct); }
+            var wait = await supervisor.RunOnceAsync(mode, PumpAsync, ct);
+            if (wait is null) break;
+            try { await Task.Delay(wait.Value, clock, ct); }
             catch (OperationCanceledException) { break; }
         }
         try { await sim; } catch (OperationCanceledException) { }
@@ -139,8 +183,6 @@ public sealed class FeedHost(
     {
         await foreach (var p in feed.StreamAsync(new FeedFilter(), ct)) cache.Upsert(p);
     }
-
-    private string ReplayPath(string mode) => Path.Combine(env.ContentRootPath, options.ReplayDirectory, mode + ".json");
 
     /// <summary>Aktif sevkiyatların taşıtlarını dünyaya verir. Bir taşıt birden çok sevkiyat taşıyorsa en eskisi yön verir.</summary>
     private async Task SyncAsync(CancellationToken ct)
