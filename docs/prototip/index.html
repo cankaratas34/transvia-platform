@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KuryeOps: deniz, hava ve demiryolu takibi</title>
+<meta name="claude:search" content="Lojistik operasyon paneli prototipi. Gerçek dünya haritası üzerinde gemi, uçak ve tren hareketlerini simüle eder; deniz, hava ve demiryolu için ayrı ekranlar ve firma tarafından işaretlenen kilometre taşları içerir. Yarı saydan cam paneller, Flightradar ve gemi takip sitelerine benzer görünüm.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Overpass:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<style>
+:root{--ac:#35D0BA;--ac2:#F2B84B;--tx:#E6EEF2;--mu:#9DB2BD;--gl:rgba(7,20,32,.55);--ln:rgba(255,255,255,.16);--ok:#5BD99B}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#06141F;color:var(--tx);overflow:hidden}
+body{font-family:'Barlow',sans-serif;font-size:15px}
+body.m-air{--ac:#FFB000;--ac2:#7FD6FF;--gl:rgba(14,15,19,.58);font-family:'B612',sans-serif;font-size:14px}
+body.m-rail{--ac:#FF5A6E;--ac2:#5AA9FF;--gl:rgba(10,17,24,.58);font-family:'Overpass',sans-serif}
+#app{position:relative;height:100%;min-height:620px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.g{background:var(--gl);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);border:1px solid var(--ln);border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.38)}
+.p{position:absolute}
+.hd{font-weight:600;font-size:26px;line-height:1.1;color:#fff}
+body.m-sea .hd{font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:30px}
+.mu{color:var(--mu)}.sm{font-size:13px}
+.mono{font-family:'B612 Mono',monospace}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;padding:12px;border-radius:10px;border:0;background:var(--ac);color:#06141F;font-weight:700}
+.btn:disabled{background:rgba(255,255,255,.1);color:var(--mu);cursor:default}
+.btn2{padding:10px;border-radius:10px;border:1px solid var(--ln);background:rgba(255,255,255,.06);color:var(--tx)}
+.row{display:flex;gap:10px;align-items:center}
+.ms{display:flex;gap:10px;align-items:center;padding:5px 0}
+.dot{flex:0 0 14px;width:14px;height:14px;border-radius:50%;border:2px solid #5C7683}
+.dot.d{background:var(--ac);border-color:var(--ac)}
+.dot.c{border:3px solid var(--ac2)}
+.tag{font-size:11px;border:1px solid var(--ln);border-radius:5px;padding:1px 6px;color:var(--mu)}
+.chip{background:rgba(255,255,255,.07);border:1px solid var(--ln);border-radius:999px;padding:6px 12px;color:var(--tx);font-size:13px}
+.sw{display:flex;gap:4px;padding:5px;border-radius:12px}
+.sw button{border:0;background:transparent;color:var(--mu);padding:8px 14px;border-radius:8px;font-weight:600}
+.sw button.on{background:var(--ac);color:#06141F}
+.stat{flex:1;background:rgba(255,255,255,.07);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:26px;line-height:1.1;color:#fff}
+.mode{display:none}
+body.m-sea .sea,body.m-air .air,body.m-rail .rail{display:block}
+#tip{position:absolute;pointer-events:none;padding:8px 12px;border-radius:10px;font-size:13px;display:none;max-width:240px}
+.zoom{right:16px;bottom:16px;display:flex;flex-direction:column;overflow:hidden}
+body.m-sea .zoom{right:404px;bottom:96px}body.m-rail .zoom{right:412px;bottom:auto;top:250px}
+.zoom button{width:40px;height:40px;border:0;background:transparent;color:#fff;font-size:20px}
+.list>div{padding:10px 12px;border-bottom:1px solid var(--ln);cursor:pointer}
+.list>div:last-child{border-bottom:0}
+.list>div.sel{background:rgba(255,176,0,.14)}
+.pbar{height:6px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--ac)}
+table{border-collapse:collapse;width:100%}td,th{padding:8px 10px;text-align:left;border-bottom:1px solid var(--ln)}th{color:var(--mu);font-weight:600;font-size:13px}
+@media (max-width:900px){.p.wide{left:8px!important;right:8px!important;width:auto!important}.p.low{top:auto!important;bottom:8px!important;max-height:42%;overflow:auto}.p.hi{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="m-sea">
+<div id="app">
+<canvas id="map" aria-label="Dünya haritası"></canvas>
+
+<div class="p g sw" style="left:16px;top:16px;align-items:center;z-index:5">
+<span style="font-weight:700;padding:0 10px 0 8px;color:#fff;font-size:17px">KuryeOps</span>
+<button data-m="sea">Deniz</button><button data-m="air">Hava</button><button data-m="rail">Demiryolu</button>
+</div>
+<div class="p chip g hi" style="right:16px;top:16px;z-index:5" id="simchip"></div>
+
+<!-- DENİZ -->
+<div class="mode sea">
+<div class="p g wide low" style="right:16px;top:70px;bottom:76px;width:372px;overflow:auto;padding:20px;z-index:4" id="sea-drawer"></div>
+<div class="p g wide hi" style="left:16px;right:404px;bottom:16px;padding:14px 20px;z-index:4" id="sea-strip"></div>
+</div>
+
+<!-- HAVA -->
+<div class="mode air">
+<div class="p g wide hi" style="left:50%;transform:translateX(-50%);top:16px;width:min(420px,32vw);padding:4px;z-index:5"><input aria-label="Ara" placeholder="Uçuş, AWB veya havalimanı ara" style="width:100%;background:transparent;border:0;color:#fff;padding:10px 14px;font:inherit;outline:none"></div>
+<div class="p g wide low" style="left:16px;top:70px;width:350px;padding:18px;z-index:4;max-height:calc(100% - 90px);overflow:auto" id="air-card"></div>
+<div class="p g wide hi" style="right:16px;top:70px;width:330px;z-index:4;overflow:hidden" id="air-board"></div>
+</div>
+
+<!-- DEMİRYOLU -->
+<div class="mode rail">
+<div class="p g wide" style="left:16px;right:16px;top:70px;padding:14px 20px 10px;z-index:4" id="rail-strip"></div>
+<div class="p g wide hi" style="left:16px;bottom:16px;width:min(560px,46vw);overflow:hidden;z-index:4" id="rail-wag"></div>
+<div class="p g wide low" style="right:16px;bottom:16px;width:380px;padding:18px;z-index:4;max-height:calc(100% - 230px);overflow:auto" id="rail-note"></div>
+</div>
+
+<div class="p g zoom hi" style="z-index:4"><button id="zi" aria-label="Yakınlaştır">+</button><button id="zo" aria-label="Uzaklaştır">−</button></div>
+<div class="p sm mu" style="left:16px;bottom:2px;z-index:3" id="attr">Harita verisi: Natural Earth · Gemi, uçak ve tren konumları simülasyondur</div>
+<div id="tip" class="g"></div>
+</div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const cv=$('#map'),ctx=cv.getContext('2d'),bg=document.createElement('canvas'),bx=bg.getContext('2d');
+let w=0,h=0,dpr=1,dirty=true,mode='sea',data={};
+const MODES={sea:{lon:16,lat:41,z:4.3},air:{lon:22,lat:45,z:4.0},rail:{lon:39.5,lat:38.8,z:5.2}};
+let view={...MODES.sea},tgt={...MODES.sea};
+const TA={sea:1800,air:120,rail:900};
+const R=Math.PI/180;
+const mx=l=>(l+180)/360,my=l=>{const s=Math.sin(Math.max(-85,Math.min(85,l))*R);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+const proj=(lo,la)=>{const S=256*2**view.z;return[(mx(lo)-mx(view.lon))*S+w/2,(my(la)-my(view.lat))*S+h/2]};
+const inv=(x,y)=>{const S=256*2**view.z,X=(x-w/2)/S+mx(view.lon),Y=(y-h/2)/S+my(view.lat);return[X*360-180,(2*Math.atan(Math.exp((.5-Y)*2*Math.PI))-Math.PI/2)/R]};
+const hav=(a,b)=>{const dl=(b[0]-a[0])*R,dp=(b[1]-a[1])*R,x=Math.sin(dp/2)**2+Math.cos(a[1]*R)*Math.cos(b[1]*R)*Math.sin(dl/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+function mkPath(pts){const c=[0];for(let i=1;i<pts.length;i++)c.push(c[i-1]+hav(pts[i-1],pts[i]));return{pts,c,L:c[c.length-1]}}
+function at(P,d){d=Math.max(0,Math.min(P.L,d));let i=1;while(i<P.c.length-1&&P.c[i]<d)i++;const a=P.pts[i-1],b=P.pts[i],t=(d-P.c[i-1])/((P.c[i]-P.c[i-1])||1);return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
+const idxDist=(P,pt)=>{let b=0,bd=1e9;P.pts.forEach((q,i)=>{const e=hav(q,pt);if(e<bd){bd=e;b=i}});return P.c[b]};
+const hhmm=()=>new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+const fmt=n=>Math.round(n).toLocaleString('tr-TR');
+
+/* ---------- veri ---------- */
+const SEA_ROUTE=mkPath([[28.98,41.0],[28.3,40.85],[27.4,40.6],[26.7,40.3],[26.1,39.9],[25.6,38.9],[24.7,37.8],[23.64,37.94],[23.4,37.3],[22.9,36.2],[21,36.3],[17,36.2],[15,35.4],[12.2,36.4],[11.4,37.6],[10,38.2],[8,38.0],[5,38.5],[2.2,38.7],[0.6,39.2],[-0.32,39.44],[0.5,38.5],[-0.3,37.3],[-1.5,36.5],[-2.6,36.2],[-4.6,36.0],[-5.6,35.95],[-7,36.0],[-9.6,36.6],[-10.2,38.5],[-10.1,41.0],[-10,43.0],[-8,44.2],[-5.5,44.3],[-3,44.7],[-2.2,46.0],[-4.8,47.8],[-5.6,48.6],[-3,49.7],[0,50.1],[1.5,50.9],[2.6,51.5],[3.95,51.97]]);
+const SEA_PORTS=[{n:'Ambarlı',d:0},{n:'Pire',d:idxDist(SEA_ROUTE,[23.64,37.94])},{n:'Valencia',d:idxDist(SEA_ROUTE,[-0.32,39.44])},{n:'Rotterdam',d:SEA_ROUTE.L}];
+const LANES=[SEA_ROUTE,
+mkPath([[29.2,41.2],[29.9,42.4],[29.3,43.8],[28.8,44.2]]),
+mkPath([[34.4,36.6],[32,35.0],[28,35.2],[24,34.8],[18,35.6],[15,35.4],[12.2,36.4],[10,38.2],[8,38.0]]),
+mkPath([[13.5,45.5],[14.6,43.9],[16.6,42.4],[18.8,40.2],[19.2,39.0],[17,36.2]]),
+mkPath([[29.9,31.4],[26,33.5],[22,35.4],[17,36.2]]),
+mkPath([[8.9,44.2],[8.3,43.0],[7.6,40.2],[7.4,38.8],[5,38.5]]),
+mkPath([[27.1,38.4],[25.8,37.4],[24.5,36.3],[22.9,36.2]])];
+const SNAMES=['Aegean Spirit','Bosphorus Trader','Anadolu Star','Ege Pioneer','Marmara Express','Levant Carrier','Atlas Voyager','Kızılırmak','Adriatic Pearl','Karadeniz','Tuzla Bay','Mersin Queen','Piri Reis','Cyprus Wave','Sirocco','Galata Bridge','Euxine','Meltem'];
+const FLAGS=['TR','MT','PA','LR','GR','MH'];
+let ships=[];
+const AIRPORTS={IST:[28.75,41.26,'İstanbul'],SAW:[29.31,40.9,'Sabiha Gökçen'],ESB:[32.99,40.12,'Ankara'],ADB:[27.15,38.29,'İzmir'],AYT:[30.8,36.9,'Antalya'],FRA:[8.57,50.03,'Frankfurt'],LHR:[-0.45,51.47,'Londra'],CDG:[2.55,49.01,'Paris'],AMS:[4.76,52.31,'Amsterdam'],MUC:[11.79,48.35,'Münih'],FCO:[12.25,41.8,'Roma'],MAD:[-3.57,40.47,'Madrid'],ATH:[23.95,37.94,'Atina'],DXB:[55.36,25.25,'Dubai'],DOH:[51.61,25.27,'Doha'],TBS:[44.96,41.67,'Tiflis'],GYD:[50.05,40.47,'Bakü'],CAI:[31.41,30.12,'Kahire'],VIE:[16.57,48.11,'Viyana'],WAW:[20.97,52.17,'Varşova'],BEY:[35.49,33.82,'Beyrut'],SVO:[37.41,55.97,'Moskova']};
+const AK=Object.keys(AIRPORTS);const PRE=['TK','PC','LH','BA','AF','KL','EK','QR','AZ','IB','OS','A3'];
+let planes=[];
+const RAIL_ROUTE=mkPath([[34.64,36.8],[35.32,37.0],[34.48,37.55],[32.48,37.87],[32.85,39.93],[37.02,39.75],[41.27,39.9],[43.09,40.6],[43.49,41.4],[44.8,41.72],[46.36,40.68],[49.87,40.4]]);
+const STN=[['Mersin',0],['Konya',idxDist(RAIL_ROUTE,[32.48,37.87])],['Ankara',idxDist(RAIL_ROUTE,[32.85,39.93])],['Sivas',idxDist(RAIL_ROUTE,[37.02,39.75])],['Kars',idxDist(RAIL_ROUTE,[43.09,40.6])],['Ahılkelek',idxDist(RAIL_ROUTE,[43.49,41.4])],['Tiflis',idxDist(RAIL_ROUTE,[44.8,41.72])],['Bakü',RAIL_ROUTE.L]];
+const BORDER=STN[5][1];
+let trains=[];
+
+/* ---------- sevkiyat durumları ---------- */
+const S={
+sea:{d:0,ms:[
+{t:'Booking onaylandı',done:'08 Ara'},{t:'Boş konteyner çıkışı',done:'09 Ara'},{t:'Limana giriş (gate-in)',done:'10 Ara'},{t:'Gemiye yüklendi',done:'10 Ara'},
+{t:'Gemi kalkışı',btn:'Gemi kalktı olarak işaretle'},
+{t:'Pire limanı çağrısı',auto:s=>s.d>=SEA_PORTS[1].d},{t:'Valencia limanı çağrısı',auto:s=>s.d>=SEA_PORTS[2].d},{t:'Rotterdam varış',auto:s=>s.d>=SEA_ROUTE.L-1},
+{t:'Boşaltma tamam',btn:'Boşaltıldı olarak işaretle'},{t:'Gümrük serbest',btn:'Gümrük serbest işaretle'},{t:'Teslim edildi',btn:'Teslim edildi işaretle'}],go:4},
+air:{d:0,ms:[
+{t:'Belge ve rezervasyon',c:'FWB',done:'08:10'},{t:'Kargo kabul edildi',c:'RCS',done:'09:35'},
+{t:'Manifesto hazır',c:'MAN',btn:'Manifestoyu onayla (MAN)'},{t:'Uçak kalktı',c:'DEP',btn:'Uçak kalktı (DEP) işaretle'},
+{t:'Varış havalimanına indi',c:'ARR',auto:s=>s.d>=AIR.L-2},{t:'Uçaktan teslim alındı',c:'RCF',btn:'Uçaktan alındı (RCF)'},{t:'Alıcıya bildirim',c:'NFD',btn:'Alıcıya bildir (NFD)'},{t:'Teslim edildi',c:'DLV',btn:'Teslim edildi (DLV)'}],go:3},
+rail:{d:0,ms:[
+{t:'Taşıma senedi düzenlendi',done:'09 Ara'},{t:'Vagonlar teslim alındı',done:'10 Ara'},
+{t:'İstasyondan hareket',btn:'Tren hareket etti işaretle'},{t:'Sınıra ulaştı: Ahılkelek',auto:s=>s.d>=BORDER-1},
+{t:'Yeniden konsinye: CIM → SMGS',btn:'Yeniden konsinye yap'},{t:'Gümrük serbest',btn:'Gümrük serbest işaretle'},
+{t:'Bakü varış',auto:s=>s.d>=RAIL_ROUTE.L-1},{t:'Alıcıya teslim',btn:'Teslim edildi işaretle'}],go:2}};
+const nextIdx=k=>S[k].ms.findIndex(m=>!m.done);
+function mark(k){const i=nextIdx(k);if(i<0||!S[k].ms[i].btn)return;S[k].ms[i].done=hhmm();render()}
+function moving(k){const s=S[k];if(!s.ms[s.go].done)return false;if(k==='rail'&&s.d>=BORDER-1&&!s.ms[5].done)return false;return true}
+
+/* ---------- üretim ---------- */
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function seed(){
+LANES.forEach((P,i)=>{const n=i===0?9:7;for(let j=0;j<n;j++)ships.push({P,d:rnd(0,P.L),dir:Math.random()<.5?1:-1,v:rnd(15,34),name:SNAMES[(i*7+j*3)%SNAMES.length],fl:FLAGS[(i+j)%6],mmsi:'271'+String(Math.floor(rnd(1e5,1e6))).padStart(6,'0'),ty:['Konteyner','Tanker','Dökme yük','Ro-Ro'][j%4]})});
+for(let i=0;i<80;i++){const a=AK[Math.floor(Math.random()*AK.length)];let b=AK[Math.floor(Math.random()*AK.length)];if(a===b||(a==='IST'&&b==='FRA'))b='AMS';const f=newFlight(a,b);f.p=Math.random();planes.push(f)}
+data.rail.filter(l=>l.length>8).forEach(l=>{const P=mkPath(l);if(P.L>180&&P.L<1500&&l.some(p=>p[0]>26&&p[0]<46&&p[1]>36&&p[1]<42.5)&&trains.length<28)trains.push({P,d:rnd(0,P.L),dir:Math.random()<.5?1:-1,v:rnd(50,110),no:'BT-'+Math.floor(rnd(1000,9999))})});
+}
+let AIR=null;
+function newFlight(a,b){const A=AIRPORTS[a],B=AIRPORTS[b];const itp=d3.geoInterpolate(A,B);const L=hav(A,B);return{a,b,itp,L,p:0,v:rnd(780,880),cs:PRE[Math.floor(Math.random()*PRE.length)]+Math.floor(rnd(100,9999))}}
+const OURS=newFlight('IST','FRA');OURS.cs='TK6652';OURS.ours=true;OURS.v=850;AIR=OURS;
+let selAir=OURS;
+
+/* ---------- çizim ---------- */
+function resize(){dpr=Math.min(2,devicePixelRatio||1);w=cv.clientWidth;h=cv.clientHeight;[cv,bg].forEach(c=>{c.width=w*dpr;c.height=h*dpr});dirty=true}
+const PAL={sea:{w:'#06202F',l:'#123347',s:'#1E4D6B',b:'rgba(255,255,255,.07)'},air:{w:'#0B0C10',l:'#181A20',s:'#2A2D36',b:'#242731'},rail:{w:'#09121A',l:'#131B24',s:'#223040',b:'#1C2733'}};
+let landG,bordG;
+const gp=()=>d3.geoPath(d3.geoTransform({point(x,y){const p=proj(x,y);this.stream.point(p[0],p[1])}}));
+function paintBG(){const c=PAL[mode];bx.setTransform(dpr,0,0,dpr,0,0);bx.fillStyle=c.w;bx.fillRect(0,0,w,h);
+const g=gp().context(bx);bx.beginPath();g(landG);bx.fillStyle=c.l;bx.fill();bx.strokeStyle=c.s;bx.lineWidth=1;bx.stroke();
+bx.beginPath();g(bordG);bx.strokeStyle=c.b;bx.lineWidth=1;bx.stroke();
+if(mode==='rail'||mode==='air'){bx.beginPath();const al=mode==='rail'?1:.35;data.rail.forEach(l=>{const q=l.map(p=>proj(p[0],p[1]));let o=true;for(const p of q)if(p[0]>-50&&p[0]<w+50&&p[1]>-50&&p[1]<h+50){o=false;break}if(o)return;bx.moveTo(q[0][0],q[0][1]);for(let i=1;i<q.length;i++)bx.lineTo(q[i][0],q[i][1])});bx.strokeStyle=mode==='rail'?'rgba(255,90,110,.6)':'rgba(255,255,255,.05)';bx.lineWidth=mode==='rail'?1.2:1;bx.stroke()}
+if(mode==='sea'){bx.setLineDash([2,7]);LANES.forEach(P=>{bx.beginPath();P.pts.forEach((p,i)=>{const q=proj(p[0],p[1]);i?bx.lineTo(q[0],q[1]):bx.moveTo(q[0],q[1])});bx.strokeStyle='rgba(53,208,186,.22)';bx.lineWidth=1.4;bx.stroke()});bx.setLineDash([])}
+dirty=false}
+function ang(a,b){const p=proj(a[0],a[1]),q=proj(b[0],b[1]);return Math.atan2(q[0]-p[0],-(q[1]-p[1]))}
+function tri(x,y,a,s,col,stroke){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.moveTo(0,-s*1.4);ctx.lineTo(s*.85,s);ctx.lineTo(0,s*.5);ctx.lineTo(-s*.85,s);ctx.closePath();ctx.fillStyle=col;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}ctx.restore()}
+const PLANE=new Path2D('M0,-10 L1.8,-3.5 L10,2 L10,4 L1.8,2 L1.4,7 L4,9 L4,10 L0,9 L-4,10 L-4,9 L-1.4,7 L-1.8,2 L-10,4 L-10,2 L-1.8,-3.5 Z');
+function plane(x,y,a,sc,col,ring){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(sc,sc);if(ring){ctx.beginPath();ctx.arc(0,0,15,0,7);ctx.strokeStyle=col;ctx.lineWidth=1.5/sc;ctx.stroke()}ctx.fillStyle=col;ctx.fill(PLANE);ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=.8/sc;ctx.stroke(PLANE);ctx.restore()}
+function label(t,x,y,col,al){ctx.font='600 12px '+getComputedStyle(document.body).fontFamily;ctx.textAlign=al||'left';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.65)';ctx.strokeText(t,x,y);ctx.fillStyle=col||'#fff';ctx.fillText(t,x,y)}
+function routeLine(P,d,col){ctx.beginPath();P.pts.forEach((p,i)=>{const q=proj(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.setLineDash([3,8]);ctx.strokeStyle=col;ctx.globalAlpha=.8;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+ctx.beginPath();let first=true;for(let i=0;i<P.pts.length;i++){if(P.c[i]>d)break;const q=proj(P.pts[i][0],P.pts[i][1]);first?ctx.moveTo(q[0],q[1]):ctx.lineTo(q[0],q[1]);first=false}const e=at(P,d),qe=proj(e[0],e[1]);ctx.lineTo(qe[0],qe[1]);ctx.strokeStyle=col;ctx.lineWidth=4;ctx.stroke()}
+const hits=[];
+function draw(){hits.length=0;if(dirty)paintBG();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(bg,0,0);ctx.setTransform(dpr,0,0,dpr,0,0);
+const cs=getComputedStyle(document.body),ac=cs.getPropertyValue('--ac').trim(),ac2=cs.getPropertyValue('--ac2').trim();
+if(mode==='sea'){
+routeLine(SEA_ROUTE,S.sea.d,ac);
+SEA_PORTS.forEach(p=>{const l=at(SEA_ROUTE,p.d),q=proj(l[0],l[1]);ctx.beginPath();ctx.arc(q[0],q[1],6,0,7);ctx.fillStyle='#06202F';ctx.fill();ctx.strokeStyle=ac;ctx.lineWidth=2.5;ctx.stroke();label(p.n,q[0]+10,q[1]+4)});
+ships.forEach(s=>{const d0=s.d,l=at(s.P,d0),n=at(s.P,d0+s.dir*20),q=proj(l[0],l[1]);if(q[0]<-20||q[0]>w+20||q[1]<-20||q[1]>h+20)return;tri(q[0],q[1],ang(l,n),5,'#8FD3C9');hits.push({x:q[0],y:q[1],t:'ship',o:s})});
+const l=at(SEA_ROUTE,S.sea.d),n=at(SEA_ROUTE,S.sea.d+15),q=proj(l[0],l[1]);ctx.beginPath();ctx.arc(q[0],q[1],17,0,7);ctx.fillStyle='rgba(242,184,75,.15)';ctx.fill();tri(q[0],q[1],ang(l,n),8,'#F2B84B','#fff');label('MV Marmara Star',q[0]+16,q[1]-14,'#F2B84B');hits.push({x:q[0],y:q[1],t:'ours'})}
+if(mode==='air'){
+Object.entries(AIRPORTS).forEach(([c,a])=>{const q=proj(a[0],a[1]);if(view.z<3.6&&!['IST','FRA'].includes(c))return;ctx.beginPath();ctx.arc(q[0],q[1],3,0,7);ctx.fillStyle='#7B7F8C';ctx.fill();label(c,q[0]+6,q[1]-6,'#B8BCC8')});
+const sa=selAir;if(sa){ctx.beginPath();const A=AIRPORTS[sa.a],B=AIRPORTS[sa.b];for(let i=0;i<=60;i++){const p=proj(...sa.itp(i/60));i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}ctx.setLineDash([4,6]);ctx.strokeStyle='rgba(255,176,0,.6)';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);ctx.beginPath();for(let i=0;i<=60;i++){if(i/60>sa.p)break;const p=proj(...sa.itp(i/60));i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}const pe=proj(...sa.itp(sa.p));ctx.lineTo(pe[0],pe[1]);ctx.strokeStyle=ac;ctx.lineWidth=3.5;ctx.stroke()}
+[...planes,OURS].forEach(f=>{const l=f.itp(f.p),n=f.itp(Math.min(1,f.p+.004)),q=proj(l[0],l[1]);if(q[0]<-20||q[0]>w+20||q[1]<-20||q[1]>h+20)return;const sel=f===selAir;plane(q[0],q[1],ang(l,n),sel?1.25:.8,f.ours?'#fff':(sel?'#fff':'#FFB000'),sel);if(f.ours)label('TK6652',q[0]+16,q[1]-12,'#FFB000');else if(sel)label(f.cs,q[0]+16,q[1]-12,'#fff');hits.push({x:q[0],y:q[1],t:'plane',o:f})})}
+if(mode==='rail'){
+routeLine(RAIL_ROUTE,S.rail.d,ac2);
+STN.forEach(([n,d])=>{const l=at(RAIL_ROUTE,d),q=proj(l[0],l[1]);ctx.beginPath();ctx.arc(q[0],q[1],5,0,7);ctx.fillStyle='#09121A';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();label(n,q[0]+9,q[1]-8)});
+trains.forEach(t=>{const l=at(t.P,t.d),n=at(t.P,t.d+t.dir*10),q=proj(l[0],l[1]);if(q[0]<-20||q[0]>w+20||q[1]<-20||q[1]>h+20)return;tri(q[0],q[1],ang(l,n),4.5,'#FFD0D6');hits.push({x:q[0],y:q[1],t:'train',o:t})});
+const l=at(RAIL_ROUTE,S.rail.d),n=at(RAIL_ROUTE,S.rail.d+10),q=proj(l[0],l[1]);ctx.beginPath();ctx.arc(q[0],q[1],17,0,7);ctx.fillStyle='rgba(90,169,255,.2)';ctx.fill();tri(q[0],q[1],ang(l,n),8,'#5AA9FF','#fff');label('BT-5521',q[0]+16,q[1]-14,'#9CC8FF');hits.push({x:q[0],y:q[1],t:'ours'})}}
+
+/* ---------- simülasyon ---------- */
+let last=performance.now(),simT=0,uiT=0;
+function tick(now){const dt=Math.min(.1,(now-last)/1000);last=now;simT+=dt;
+const k=mode,ta=TA[k];
+ships.forEach(s=>{s.d+=s.dir*s.v*dt*ta/3600;if(s.d>s.P.L){s.d=s.P.L;s.dir=-1}if(s.d<0){s.d=0;s.dir=1}});
+if(moving('sea')){S.sea.d=Math.min(SEA_ROUTE.L,S.sea.d+27*dt*TA.sea/3600)}
+planes.forEach(f=>{f.p+=f.v*dt*TA.air/3600/f.L;if(f.p>=1){const n=newFlight(f.b,AK[Math.floor(Math.random()*AK.length)]);if(n.b===n.a)n.b='AMS';Object.assign(f,n)}});
+if(moving('air')){OURS.p=Math.min(1,OURS.p+OURS.v*dt*TA.air/3600/OURS.L);S.air.d=OURS.p*OURS.L}
+trains.forEach(t=>{t.d+=t.dir*t.v*dt*TA.rail/3600;if(t.d>t.P.L){t.d=t.P.L;t.dir=-1}if(t.d<0){t.d=0;t.dir=1}});
+if(moving('rail')){const cap=S.rail.ms[5].done?RAIL_ROUTE.L:BORDER;S.rail.d=Math.min(cap,S.rail.d+62*dt*TA.rail/3600)}
+['sea','air','rail'].forEach(key=>{const i=nextIdx(key);if(i>=0&&S[key].ms[i].auto&&S[key].ms[i].auto(S[key])){S[key].ms[i].done=hhmm();if(key===mode)render()}});
+if(dirty)paintBG();draw();uiT+=dt;if(uiT>.5){uiT=0;live()}requestAnimationFrame(tick)}
+
+/* ---------- arayüz ---------- */
+function mlist(k){return S[k].ms.map((m,i)=>{const n=nextIdx(k),c=i===n;return `<div class="ms"><span class="dot ${m.done?'d':c?'c':''}"></span><span style="${m.done?'':c?'color:#fff;font-weight:600':'color:var(--mu)'}">${m.c?`<span class="mono" style="color:${m.done||c?'var(--ac)':'var(--mu)'};margin-right:8px">${m.c}</span>`:''}${m.t}</span>${m.auto?`<span class="tag" style="margin-left:6px">${k==='sea'?'AIS':k==='air'?'ADS-B':'istasyon'}</span>`:''}<span class="sm mu" style="margin-left:auto">${m.done||''}</span></div>`}).join('')}
+function action(k){const i=nextIdx(k);if(i<0)return '<button class="btn" disabled>Sevkiyat tamamlandı</button>';const m=S[k].ms[i];return m.btn?`<button class="btn" data-mark="${k}">${m.btn}</button>`:`<button class="btn" disabled>Sıradaki adım otomatik: ${m.t}</button>`}
+function render(){
+$('#simchip').textContent='Simülasyon '+TA[mode]+'×';
+if(mode==='sea'){const rem=SEA_ROUTE.L-S.sea.d;
+$('#sea-drawer').innerHTML=`<div class="sm mu">Booking BKG-24-08817</div><div class="hd" style="margin:4px 0 6px">Moda Kitabevi → Rotterdam</div><div class="mu">HBL KO-2641-0093 · 40 ft HC · TCNU 4826157</div>
+<div class="row" style="margin:16px 0"><div class="stat"><span class="sm mu">Serbest gün</span><b style="color:var(--ac2)">3 / 7</b></div><div class="stat"><span class="sm mu">Kalan mesafe</span><b id="s-rem">${fmt(rem)} km</b></div></div>
+<div class="sm mu" style="margin-bottom:6px">Gemi: MV Marmara Star · AIS ile eşleşti</div>${mlist('sea')}<div style="margin:16px 0 10px">${action('sea')}</div><div class="row"><button class="btn2" style="flex:1">Gecikme ekle</button><button class="btn2" style="flex:1">Belge yükle</button></div>`;
+$('#sea-strip').innerHTML=`<div class="row" style="align-items:flex-start;gap:0">${SEA_PORTS.map((p,i)=>{const done=S.sea.d>=p.d-1&&(i>0||S.sea.ms[4].done);return `<div style="flex:1;position:relative;padding-top:16px"><span style="position:absolute;top:0;left:0;right:${i<3?0:'100%'};height:4px;margin-top:3px;background:${S.sea.d>(SEA_PORTS[i+1]||{d:1e9}).d-1?'var(--ac)':'rgba(255,255,255,.18)'};${i===3?'display:none':''}"></span><span style="position:absolute;top:-2px;left:0;width:14px;height:14px;border-radius:50%;background:${done?'var(--ac)':'#06202F'};border:3px solid var(--ac)"></span><div style="font-weight:600;color:#fff;margin-top:6px">${p.n}</div><div class="sm mu">${i===0?'Kalkış':'Varış'} · ${['12 Ara','14 Ara','18 Ara','24 Ara'][i]}</div></div>`}).join('')}</div>`}
+if(mode==='air'){const f=selAir;
+let card;if(f.ours){card=`<div class="mono" style="color:var(--ac);font-size:13px">AWB 235-4417 8821</div><div class="hd" style="margin:4px 0">TK6652</div><div class="mu">${AIRPORTS.IST[2]} IST → ${AIRPORTS.FRA[2]} FRA</div><div class="row" style="margin:14px 0"><div class="stat"><span class="sm mu">İrtifa</span><b id="a-alt" class="mono" style="font-size:20px">0 ft</b></div><div class="stat"><span class="sm mu">Hız</span><b id="a-spd" class="mono" style="font-size:20px">0 km/sa</b></div></div><div class="pbar"><i id="a-bar" style="width:0"></i></div><div class="sm mu" style="margin:6px 0 12px">Moda Kitabevi · 12 koli · 184 kg</div>${mlist('air')}<div style="margin-top:14px">${action('air')}</div>`}
+else card=`<div class="mono" style="color:var(--ac);font-size:13px">${f.cs}</div><div class="hd" style="margin:4px 0">${f.a} → ${f.b}</div><div class="mu">${AIRPORTS[f.a][2]} – ${AIRPORTS[f.b][2]}</div><div class="row" style="margin:14px 0"><div class="stat"><span class="sm mu">İrtifa</span><b id="a-alt" class="mono" style="font-size:20px">0 ft</b></div><div class="stat"><span class="sm mu">Hız</span><b id="a-spd" class="mono" style="font-size:20px">0 km/sa</b></div></div><div class="pbar"><i id="a-bar" style="width:0"></i></div><div class="sm mu" style="margin-top:10px">Bu uçuşta firmamıza ait kargo yok. Kargolu uçuşu sağdaki listeden seç.</div>`;
+$('#air-card').innerHTML=card;
+const L=[['235-4417 8821','TK6652','IST → FRA'],['235-4417 8794','TK6710','IST → LHR'],['235-4417 8762','TK6540','IST → DXB'],['235-4417 8730','TK6614','IST → CDG']];
+$('#air-board').innerHTML=`<div style="padding:14px 16px;font-weight:700;color:#fff">Kargo uçuşları</div><div class="list">${L.map((r,i)=>`<div class="${i===0&&selAir.ours?'sel':''}" data-ours="${i}"><div class="mono" style="color:var(--ac)">${r[0]}</div><div class="row" style="justify-content:space-between"><span>${r[1]} · ${r[2]}</span><span class="tag">${i===0?(S.air.ms[3].done?'havada':'yerde'):['havada','kabul','gecikme'][i-1]}</span></div></div>`).join('')}</div>`}
+if(mode==='rail'){const p=S.rail.d;
+$('#rail-strip').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px;flex-wrap:wrap"><div><span class="sm mu">Blok tren BT-5521</span><div class="hd">Mersin → Bakü</div></div><span class="chip">İstasyon olayları simüle · katman: demiryolu</span></div>
+<div style="display:flex;margin:0 8px 14px;gap:6px"><div style="flex:${STN[5][1]/RAIL_ROUTE.L};border-top:3px solid var(--ac2);padding-top:5px;color:var(--ac2);font-weight:700" class="sm">CIM (COTIF)</div><div style="flex:${1-STN[5][1]/RAIL_ROUTE.L};border-top:3px solid var(--ac);padding-top:5px;color:var(--ac);font-weight:700" class="sm">SMGS</div></div>
+<div style="position:relative;height:44px;margin:0 8px"><div style="position:absolute;left:0;right:0;top:7px;height:6px;border-radius:3px;background:rgba(255,255,255,.18)"></div><div id="r-prog" style="position:absolute;left:0;top:7px;height:6px;border-radius:3px;background:var(--ac2);width:${p/RAIL_ROUTE.L*100}%"></div>${STN.map(([n,d])=>`<div style="position:absolute;left:${d/RAIL_ROUTE.L*100}%;top:0;transform:translateX(-50%);text-align:center"><div style="width:20px;height:20px;border-radius:${n==='Ahılkelek'?'4px':'50%'};background:${p>=d-1?'var(--ac2)':'#09121A'};border:3px solid ${n==='Ahılkelek'?'#fff':'var(--ac2)'};margin:0 auto"></div><div class="sm" style="margin-top:3px;white-space:nowrap">${n}</div></div>`).join('')}</div>`;
+$('#rail-wag').innerHTML=`<table><tr><th>Vagon</th><th>Tip</th><th>Senet</th><th>Durum</th></tr>${[['33 80 4572 118-4','Kapalı Hbbillns','CIM 0412-01'],['33 80 4572 119-2','Kapalı Hbbillns','CIM 0412-02'],['33 80 4572 120-0','Kapalı Hbbillns','CIM 0412-03'],['31 80 3350 004-7','Konteyner platformu','CIM 0412-04']].map((r,i)=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${S.rail.ms[4].done?r[2].replace('CIM','SMGS'):r[2]}</td><td style="color:var(--ok);font-weight:600">${S.rail.ms[2].done?'Yolda':'Kabul'}</td></tr>`).join('')}</table>`;
+$('#rail-note').innerHTML=`<div class="sm mu">Taşıma senedi</div><div class="hd" style="margin:2px 0 10px;font-size:22px">${S.rail.ms[4].done?'SMGS senedi':'CIM senedi'}</div><div class="sm mu" style="margin-bottom:8px">Gönderici Moda Kitabevi A.Ş. · Alıcı Bakü Kitap Dağıtım</div>${mlist('rail')}<div style="margin-top:12px">${action('rail')}</div>`}}
+function live(){if(mode==='sea'){const e=$('#s-rem');if(e)e.textContent=fmt(SEA_ROUTE.L-S.sea.d)+' km'}
+if(mode==='air'){const f=selAir,fr=Math.min(f.p/.08,(1-f.p)/.08,1),a=f.ours&&!S.air.ms[3].done?0:Math.max(0,fr)*36000;const al=$('#a-alt');if(al){al.textContent=fmt(a)+' ft';$('#a-spd').textContent=fmt(a?f.v:0)+' km/sa';$('#a-bar').style.width=f.p*100+'%'}}
+if(mode==='rail'){const e=$('#r-prog');if(e)e.style.width=S.rail.d/RAIL_ROUTE.L*100+'%'}}
+function setMode(m){mode=m;document.body.className='m-'+m;tgt={...MODES[m]};document.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));try{history.replaceState(null,'','#'+({sea:'deniz',air:'hava',rail:'demiryolu'}[m]))}catch(e){}dirty=true;render()}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b)return setMode(b.dataset.m);const k=e.target.closest('[data-mark]');if(k)return mark(k.dataset.mark);const o=e.target.closest('[data-ours]');if(o){selAir=OURS;render()}});
+$('#zi').onclick=()=>{tgt.z=Math.min(9,view.z+.7)};$('#zo').onclick=()=>{tgt.z=Math.max(2.4,view.z-.7)};
+
+/* ---------- harita etkileşimi ---------- */
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);if(drag.m>4){const c=inv(w/2-dx,h/2-dy);view.lon=tgt.lon=c[0];view.lat=tgt.lat=c[1];drag.x=e.clientX;drag.y=e.clientY;dirty=true}}
+const hv=near(e.clientX-r.left,e.clientY-r.top);cv.style.cursor=hv?'pointer':'grab';tipShow(hv,e.clientX-r.left,e.clientY-r.top)});
+cv.addEventListener('pointerup',e=>{const r=cv.getBoundingClientRect();if(drag&&drag.m<5){const hv=near(e.clientX-r.left,e.clientY-r.top);if(hv&&hv.t==='plane'){selAir=hv.o;render()}}drag=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,b=inv(x,y);view.z=tgt.z=Math.max(2.4,Math.min(9,view.z-e.deltaY*.0015));const a=inv(x,y);view.lon=tgt.lon=view.lon+(b[0]-a[0]);view.lat=tgt.lat=view.lat+(b[1]-a[1]);dirty=true},{passive:false});
+function near(x,y){let b=null,bd=14;for(const q of hits){const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;b=q}}return b}
+function tipShow(hv,x,y){const t=$('#tip');if(!hv){t.style.display='none';return}const o=hv.o;let s='';
+if(hv.t==='ship')s=`<b>${o.name}</b><br>${o.ty} · bayrak ${o.fl}<br><span class="mu">MMSI ${o.mmsi} · ${Math.round(o.v/1.852)} kn</span>`;
+if(hv.t==='plane')s=`<b>${o.cs}</b><br>${o.a} → ${o.b}<br><span class="mu">${fmt(o.v)} km/sa</span>`;
+if(hv.t==='train')s=`<b>${o.no}</b><br>Yük treni<br><span class="mu">${Math.round(o.v)} km/sa</span>`;
+if(hv.t==='ours')s=mode==='sea'?'<b>MV Marmara Star</b><br>Kargomuz bu gemide':'<b>BT-5521</b><br>Kargomuz bu trende';
+t.innerHTML=s;t.style.display='block';t.style.left=Math.min(w-250,x+14)+'px';t.style.top=(y+14)+'px'}
+
+/* ---------- başlat ---------- */
+Promise.all(['land.json','countries.json','rail.json'].map(u=>fetch(u).then(r=>r.json()))).then(([l,c,r])=>{
+landG=topojson.feature(l,l.objects.land);bordG=topojson.mesh(c,c.objects.countries,(a,b)=>a!==b);data.rail=r;
+seed();resize();addEventListener('resize',resize);
+const m={deniz:'sea',hava:'air',demiryolu:'rail'}[location.hash.slice(1)]||'sea';view={...MODES[m]};setMode(m);
+(function ease(){for(const k of['lon','lat','z']){const d=tgt[k]-view[k];if(Math.abs(d)>1e-4){view[k]+=d*.12;dirty=true}}requestAnimationFrame(ease)})();
+requestAnimationFrame(tick)});
+addEventListener('hashchange',()=>{const m={deniz:'sea',hava:'air',demiryolu:'rail'}[location.hash.slice(1)];if(m&&m!==mode)setMode(m)});
+</script>
+</body>
+</html>

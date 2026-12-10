@@ -20,3 +20,9 @@ appsettings.*.local.json
 
 # Yüklenen kurye belgeleri (wwwroot dışı)
 KuryeOps.Web/App_Data/
+
+# Veritabanı yedekleri
+backups/
+
+# Prototip zip'i (açılmış hali docs/prototip altında)
+docs/prototip/*.zip
