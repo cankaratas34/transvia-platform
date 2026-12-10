@@ -202,3 +202,43 @@ a { color: var(--m-ac); }
   .air-card, .air-plane { left: var(--sp-2); right: var(--sp-2); width: auto; top: auto; bottom: var(--sp-2); max-height: 42%; }
   .air-board { display: none; }
 }
+
+/* ---------- Demiryolu: üstte hat şeması, altta vagonlar, sağda taşıma senedi ---------- */
+.rail-pick { position: absolute; left: 50%; top: var(--sp-4); transform: translateX(-50%); z-index: 1000; display: flex; gap: var(--sp-2); align-items: center; padding: 5px; }
+.rail-pick select { background: transparent; color: var(--m-ink); border: 0; font: inherit; padding: 6px var(--sp-2); max-width: 46vw; }
+.rail-pick select option { background: var(--m-bg); }
+.rail-pick .m-btn2 { text-decoration: none; font-size: var(--fs-sm); }
+.rail-strip { position: absolute; left: var(--sp-4); right: var(--sp-4); top: 70px; padding: 14px var(--sp-5) 38px; }
+.rail-head { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; font-size: var(--fs-sm); margin-bottom: var(--sp-4); }
+.rail-head b { color: var(--white); font-size: var(--fs-xl); }
+.rail-rem { margin-left: auto; }
+.rail-line { position: relative; height: 22px; margin: 0 var(--sp-4); }
+.rail-line .band { position: absolute; top: 7px; height: 8px; border-radius: 4px; }
+.rail-line .band.cim { background: rgba(255, 90, 110, .28); }
+.rail-line .band.smgs { background: rgba(90, 169, 255, .28); }
+.rail-line .band span { position: absolute; top: -18px; left: 6px; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .08em; color: var(--m-mut); }
+.rail-line .band.smgs span { left: auto; right: 6px; }
+.rail-done { position: absolute; left: 0; top: 9px; height: 4px; background: var(--m-ac); border-radius: 2px; transition: width .6s ease; }
+.rail-line .node { position: absolute; top: 4px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font-size: var(--fs-2xs); color: var(--m-mut); white-space: nowrap; }
+.rail-line .node i { width: 10px; height: 10px; margin-top: 2px; border-radius: var(--r-round); background: var(--m-bg); border: 2px solid var(--m-mut); }
+.rail-line .node.stop { color: var(--m-ink); font-size: var(--fs-xs); }
+.rail-line .node.stop i { width: 14px; height: 14px; margin-top: 0; border-color: var(--white); }
+.rail-line .node[data-border] i { border-radius: 2px; border-color: var(--warn); }
+.rail-line .node.is-reached i { background: var(--m-ac); border-color: var(--m-ac); }
+.rail-line .node b { font-weight: 600; margin-top: 6px; }
+.rail-line .train { position: absolute; top: 1px; width: 20px; height: 20px; margin-left: -10px; border-radius: var(--r-round); background: var(--m-ac2); border: 3px solid var(--white); box-shadow: 0 0 0 6px var(--m-ac2-soft); transition: left .6s ease; }
+.rail-wagons { position: absolute; left: var(--sp-4); bottom: var(--sp-4); width: min(560px, 46vw); max-height: 34%; overflow: auto; padding: 0 0 var(--sp-2); }
+.rail-wagons .m-sub { margin: var(--sp-3) var(--sp-4) var(--sp-2); }
+.rail-wagons table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
+.rail-wagons th, .rail-wagons td { padding: 7px var(--sp-3); text-align: left; border-bottom: 1px solid var(--m-line); }
+.rail-wagons th { color: var(--m-mut); font-weight: 600; }
+.rail-note { position: absolute; right: var(--sp-4); bottom: var(--sp-4); width: 380px; max-height: calc(100% - 250px); overflow: auto; padding: 18px; }
+.rail-note h2 { margin: var(--sp-2) 0; }
+
+@media (max-width: 900px) {
+  .rail-pick { left: var(--sp-2); right: var(--sp-2); transform: none; top: 56px; }
+  .rail-strip { left: var(--sp-2); right: var(--sp-2); top: 108px; padding: var(--sp-2) var(--sp-3) 32px; }
+  .rail-line .node:not(.stop) b { display: none; }
+  .rail-wagons { display: none; }
+  .rail-note { left: var(--sp-2); right: var(--sp-2); width: auto; max-height: 42%; }
+}

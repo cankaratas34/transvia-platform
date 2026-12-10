@@ -62,7 +62,7 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
 
     private static string ViewFor(string mode) => mode switch
     {
-        TransportModes.Sea => "Sea", TransportModes.Air => "Air", _ => "Screen"
+        TransportModes.Sea => "Sea", TransportModes.Air => "Air", _ => "Rail"
     };
 
     private FreightScreenViewModel Screen(string mode)
@@ -142,7 +142,7 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
 
     private static string DrawerFor(string mode) => mode switch
     {
-        TransportModes.Air => "_AirSelected", _ => "_SeaSelected"
+        TransportModes.Air => "_AirSelected", TransportModes.Rail => "_RailSelected", _ => "_SeaSelected"
     };
 
     /// <summary>Haritada tıklanan uçağın kartı (JSON): irtifa, hız, ilerleme. Kamuya açık konum verisi; sevkiyat ayrıntısı içermez.</summary>

@@ -1,0 +1,83 @@
+@using KuryeOps.Web.Services.Freight
+@model FreightPanel
+@{
+    // Demiryolu: üstte hat şeması (CIM | SMGS bantları, istasyonlar, sınır kare düğüm, tren), solda altta vagon tablosu,
+    // sağda taşıma senedi kartı + kilometre taşları. /yuk/rail/{ref}/panel ile yenilenir.
+    var s = Model.Shipment;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var line = Model.Line ?? [];
+    var total = Math.Max(1, Model.RouteKm);
+    string Pct(double km) => (Math.Clamp(km / total, 0, 1) * 100).ToString("0.##", inv);
+    var border = Model.BorderKm;
+    var reconsigned = s.Documents.Any(d => d.Kind == "SMGS" && !d.Superseded);
+    var regime = reconsigned ? "SMGS" : "CIM";
+    var current = s.Documents.Where(d => !d.Superseded).ToList();
+    var history = s.Documents.Where(d => d.Superseded).ToList();
+}
+<section class="m-glass rail-strip" aria-label="Hat şeması" data-ref="@s.Reference" data-unit="@(s.Unit?.Id)" data-regime="@regime">
+    <div class="rail-head">
+        <span class="m-tag">Tren</span> <b class="m-mono">@(s.Unit?.Ref ?? "—")</b>
+        <span class="m-mut m-sm">@s.Origin.Name → @s.Destination.Name</span>
+        <span class="m-tag st-@s.Status.ToLowerInvariant()">@s.StatusLabel</span>
+        <span class="m-mut m-sm rail-rem" data-live="remaining">@TrTime.Km(Model.RemainingKm) kaldı</span>
+    </div>
+    <div class="rail-line">
+        @if (border is { } b)
+        {
+            <i class="band cim" style="left:0;width:@Pct(b)%"><span>CIM</span></i>
+            <i class="band smgs" style="left:@Pct(b)%;right:0"><span>SMGS</span></i>
+        }
+        else
+        {
+            <i class="band cim" style="left:0;right:0"><span>CIM</span></i>
+        }
+        <i class="rail-done" data-live="progress" style="width:@Pct(Model.ProgressKm)%"></i>
+        @foreach (var n in line)
+        {
+            <span class="node @(n.IsStop ? "stop" : null) @(n.Reached ? "is-reached" : null)" style="left:@Pct(n.Km)%" @(n.IsBorder ? "data-border" : null)>
+                <i aria-hidden="true"></i><b>@n.Name</b>
+            </span>
+        }
+        <span class="train" data-live="train" style="left:@Pct(Model.ProgressKm)%" aria-label="Trenin konumu" role="img"></span>
+    </div>
+</section>
+
+<section class="m-glass rail-wagons" aria-labelledby="wag-h">
+    <h2 id="wag-h" class="m-sub">Vagonlar ve senetler</h2>
+    <table>
+        <thead><tr><th>#</th><th>Vagon</th><th>Senet</th><th>Rejim</th></tr></thead>
+        <tbody>
+            @{ var i = 0; }
+            @foreach (var w in s.Equipment)
+            {
+                i++;
+                var doc = current.FirstOrDefault(d => d.EquipmentNumber == w.Number);
+                <tr data-wagon="@w.Number"><td>@i</td><td class="m-mono">@w.Number</td><td class="m-mono">@(doc?.Number ?? "—")</td><td><span class="m-tag">@(doc?.Kind ?? "—")</span></td></tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<aside class="m-glass rail-note" aria-labelledby="sel-title">
+    <div class="sel-head"><span class="m-tag">Taşıma senedi</span> <span class="m-tag">@regime</span></div>
+    <h2 id="sel-title" class="m-head m-mono">@s.Reference</h2>
+    <dl class="m-facts">
+        <dt>Gönderici</dt><dd>@s.Shipper</dd>
+        <dt>Alıcı</dt><dd>@s.Consignee</dd>
+        <dt>Yük</dt><dd>@s.Cargo · @s.Equipment.Count vagon · @s.WeightKg.ToString("N0", tr) kg</dd>
+        @if (s.CarrierName is not null)
+        {
+            <dt>Taşıyıcı</dt><dd>@s.CarrierName</dd>
+        }
+        @if (history.Count > 0)
+        {
+            <dt>Tarihçe</dt><dd class="m-mono m-sm"><s>@string.Join(", ", history.Select(h => h.Number))</s> (yeniden konsinye)</dd>
+        }
+        @if (!string.IsNullOrEmpty(s.InternalNote))
+        {
+            <dt>İç not</dt><dd>@s.InternalNote</dd>
+        }
+    </dl>
+    <partial name="_FreightMilestones" model="Model" />
+</aside>

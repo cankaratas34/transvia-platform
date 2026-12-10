@@ -151,6 +151,13 @@ public static class FreightRoutes
         ("BEY", 33.82, 35.49), ("SVO", 55.97, 37.41)
     ];
 
+    /// <summary>Hat şemasında gösterilen ara istasyonlar (prototipteki STN); rotaya 25 km'den yakın olanlar şemaya girer.</summary>
+    public static readonly (string Name, double Lat, double Lon)[] RailStations =
+    [
+        ("Mersin", 36.8, 34.64), ("Adana", 37.0, 35.32), ("Konya", 37.87, 32.48), ("Ankara", 39.93, 32.85), ("Sivas", 39.75, 37.02),
+        ("Erzurum", 39.9, 41.27), ("Kars", 40.6, 43.09), ("Ahılkelek", 41.4, 43.49), ("Tiflis", 41.72, 44.8), ("Gence", 40.68, 46.36), ("Bakü", 40.4, 49.87)
+    ];
+
     /// <summary>Duraklar arası birleşik rota ve her durağın rotadaki km'si.</summary>
     public static (SimPath Path, double[] StopKm) Build(string mode, IReadOnlyList<StopSpec> stops)
     {

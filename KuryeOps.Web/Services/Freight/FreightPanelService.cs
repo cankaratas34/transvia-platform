@@ -12,13 +12,19 @@ public sealed record PrimaryAction(string Code, string Label, bool IsAuto);
 /// <summary>Panel ekranındaki seçili sevkiyat: sevkiyat + konum + rota ilerlemesi + yetki.</summary>
 public sealed record FreightPanel(
     ShipmentView Shipment, PositionFix? Position, string Badge, bool CanMark, PrimaryAction? Primary,
-    double RouteKm, double ProgressKm, IReadOnlyList<double[]> RoutePath, IReadOnlyList<StopProgress> Stops)
+    double RouteKm, double ProgressKm, IReadOnlyList<double[]> RoutePath, IReadOnlyList<StopProgress> Stops,
+    IReadOnlyList<LineNode>? Line = null)
 {
+    /// <summary>Demiryolu: sınır düğümünün km'si (CIM bandı burada biter, SMGS başlar); sınır yoksa null.</summary>
+    public double? BorderKm => Line?.FirstOrDefault(n => n.IsBorder)?.Km;
     public double RemainingKm => Math.Max(0, RouteKm - ProgressKm);
     public double Progress => RouteKm <= 0 ? 0 : Math.Clamp(ProgressKm / RouteKm, 0, 1);
 }
 
 public sealed record StopProgress(string Code, string Name, double Km, bool Reached);
+
+/// <summary>Hat şeması düğümü: sevkiyatın durakları + güzergâhtaki ara istasyonlar.</summary>
+public sealed record LineNode(string Name, double Km, bool IsStop, bool IsBorder, bool Reached);
 
 /// <summary>Bağlanabilecek gerçek/simüle taşıt (canlı akıştan ya da simülasyondan).</summary>
 public sealed record TrackCandidate(string TrackId, string Label, double Lat, double Lon, bool Live);
@@ -54,8 +60,22 @@ public sealed class FreightPanelService(
         var next = s.Next;
         var primary = next is null ? null : new PrimaryAction(next.Code, next.IsAuto ? next.Name : next.Button ?? next.Name, next.IsAuto);
         var stops = s.Stops.Select((x, i) => new StopProgress(x.Code, x.Name, Math.Round(stopKm[i]), i <= reachedIdx || progress >= stopKm[i] - 1)).ToList();
+        IReadOnlyList<LineNode>? line = null;
+        if (mode == TransportModes.Rail)
+        {
+            var nodes = s.Stops.Select((x, i) => new LineNode(x.Name, Math.Round(stopKm[i]), true, x.Kind == "Border", stops[i].Reached)).ToList();
+            foreach (var st in FreightRoutes.RailStations)
+            {
+                if (s.Stops.Any(x => Geo.DistanceKm(x.Lat, x.Lon, st.Lat, st.Lon) < 25)) continue;
+                var km = path.DistanceOf(st.Lat, st.Lon);
+                var (lat, lon) = path.At(km);
+                if (Geo.DistanceKm(lat, lon, st.Lat, st.Lon) > 25) continue;
+                nodes.Add(new LineNode(st.Name, Math.Round(km), false, false, progress >= km));
+            }
+            line = nodes.OrderBy(n => n.Km).ToList();
+        }
         return new FreightPanel(s, pos, feeds.Badge(mode), canMark, primary, Math.Round(path.LengthKm), Math.Round(progress),
-            path.Points.Select(p => new[] { Math.Round(p.Lat, 4), Math.Round(p.Lon, 4) }).ToList(), stops);
+            path.Points.Select(p => new[] { Math.Round(p.Lat, 4), Math.Round(p.Lon, 4) }).ToList(), stops, line);
     }
 
     /// <summary>İşaretlenmiş taşlara göre ulaşılan son durak (kalkış = 0).</summary>

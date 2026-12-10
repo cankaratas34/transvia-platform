@@ -1,0 +1,42 @@
+@model FreightIndexViewModel
+@{
+    Layout = "_ModeShell";
+    ViewData["Title"] = "Demiryolu";
+    var sel = Model.Selected?.Shipment.Reference;
+}
+@Html.AntiForgeryToken()
+<form method="get" action="/Demiryolu" class="m-glass rail-pick" aria-label="Sevkiyat seç">
+    <label class="visually-hidden-focusable" for="rail-ref">Sevkiyat</label>
+    <select id="rail-ref" name="ref" data-list data-autosubmit>
+        @foreach (var s in Model.Shipments)
+        {
+            <option value="@s.Reference" data-ref="@s.Reference" selected="@(s.Reference == sel)">@s.Reference · @s.Origin → @s.Destination@(Model.ShowMerchant ? " · " + s.MerchantName : "")</option>
+        }
+        @if (Model.Shipments.Count == 0)
+        {
+            <option value="">Henüz demiryolu sevkiyatı yok</option>
+        }
+    </select>
+    <noscript><button type="submit" class="m-btn2">Aç</button></noscript>
+    @if (Model.CanBook)
+    {
+        <a class="m-btn2" href="/Demiryolu/Yeni">+ Yeni</a>
+    }
+</form>
+@if (TempData["Flash"] is string flash)
+{
+    <p class="m-toast" role="status">@flash</p>
+}
+<div id="sel" data-selected="@sel" aria-live="polite">
+    @if (Model.Selected is not null)
+    {
+        <partial name="_RailSelected" model="Model.Selected" />
+    }
+</div>
+<div class="m-toast" data-toast role="status" hidden></div>
+
+@section Scripts {
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    <script src="~/js/freight.js" asp-append-version="true"></script>
+    <script src="~/js/rail.js" asp-append-version="true"></script>
+}
