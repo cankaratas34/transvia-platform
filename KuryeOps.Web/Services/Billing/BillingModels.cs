@@ -1,4 +1,4 @@
-namespace KuryeOps.Web.Services.Billing;
+﻿namespace KuryeOps.Web.Services.Billing;
 
 /// <summary>Paket özellik kodları (Plans.FeaturesJson anahtarları) ve ek paket özelliği.</summary>
 public static class Features
@@ -9,8 +9,15 @@ public static class Features
     public const string PriorityAssignment = "priority_assignment";
     /// <summary>Paketten bağımsız ek paket (MerchantAddOns.AI_ASSISTANT).</summary>
     public const string AiAssistant = "ai_assistant";
+    /// <summary>Yük taşımacılığı modları: Starter yalnızca kurye, Growth + deniz + hava, Scale tüm modlar.</summary>
+    public const string ModeSea = "mode_sea";
+    public const string ModeAir = "mode_air";
+    public const string ModeRail = "mode_rail";
 
-    public static readonly string[] All = [Webhooks, Reports, Sla, PriorityAssignment, AiAssistant];
+    public static readonly string[] All = [Webhooks, Reports, Sla, PriorityAssignment, ModeSea, ModeAir, ModeRail, AiAssistant];
+
+    /// <summary>Taşıma modunun (sea/air/rail) paket özellik kodu.</summary>
+    public static string ForMode(string mode) => "mode_" + mode;
 
     public static string Label(string code) => code switch
     {
@@ -18,6 +25,9 @@ public static class Features
         Reports => "Raporlar",
         Sla => "SLA izleme",
         PriorityAssignment => "Öncelikli kurye atama",
+        ModeSea => "Deniz yükü (konteyner)",
+        ModeAir => "Hava kargo (AWB)",
+        ModeRail => "Demiryolu (CIM/SMGS)",
         AiAssistant => "Yapay zeka asistanı",
         _ => code
     };

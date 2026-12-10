@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using KuryeOps.Web.Data;
@@ -63,6 +63,9 @@ public sealed class FeatureGate(KuryeOpsDbContext db, IPlanService plans) : IFea
     public static string UpgradeMessage(string featureCode) => featureCode switch
     {
         Features.PriorityAssignment => "Bu özellik Scale paketinde kullanılabilir.",
+        Features.ModeRail => "Demiryolu taşımacılığı Scale paketinde kullanılabilir.",
+        Features.ModeSea => "Deniz yükü Growth paketinden itibaren kullanılabilir.",
+        Features.ModeAir => "Hava kargo Growth paketinden itibaren kullanılabilir.",
         Features.AiAssistant => $"Yapay zeka asistanı ek pakettir (+${AddOnCatalog.AiAssistantMonthlyUsd:0}/ay).",
         _ => "Bu özellik Growth paketinden itibaren kullanılabilir."
     };

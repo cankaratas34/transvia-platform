@@ -1,4 +1,4 @@
-using KuryeOps.Web.Models.Entities;
+﻿using KuryeOps.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace KuryeOps.Web.Data;
@@ -12,6 +12,10 @@ public partial class KuryeOpsDbContext
         // aynı geçişi denerse ikincisinin güncellemesi 0 satır etkiler ve DbUpdateConcurrencyException alır.
         // (RowVersion da belirteçtir; bu ek koşul bellek içi test sağlayıcısında da aynı davranışı verir.)
         modelBuilder.Entity<Order>().Property(o => o.OrderStatusId).IsConcurrencyToken();
+
+        // Kilometre taşı yazımı: iki sekme aynı taşı aynı anda işaretlerse biri kazanır, diğeri DbUpdateConcurrencyException (409).
+        modelBuilder.Entity<Shipment>().Property(s => s.CurrentMilestoneSeq).IsConcurrencyToken();
+        modelBuilder.Entity<ShipmentMilestone>().Property(m => m.Status).IsConcurrencyToken();
 
         // Abonelik geçmişi: mağaza başına çok satır, yalnızca biri "Active" (veritabanında filtreli tekil indeks).
         // Scaffold bunu bire-bir kurduğu için yeniden bire-çok tanımlanır (Merchant.Custom.cs).

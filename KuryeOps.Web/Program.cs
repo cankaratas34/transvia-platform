@@ -1,4 +1,4 @@
-using KuryeOps.Web.Services.Admin;
+﻿using KuryeOps.Web.Services.Admin;
 using KuryeOps.Web.Services.Couriers;
 using KuryeOps.Web.Infrastructure;
 using KuryeOps.Web.Api;
@@ -183,6 +183,8 @@ builder.Services.AddScoped<KuryeOps.Web.Services.Sla.SlaMonitor>();
 builder.Services.AddHostedService<KuryeOps.Web.Services.Sla.SlaMonitorService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
+// Yük taşımacılığı (deniz, hava, demiryolu)
+builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentService, KuryeOps.Web.Services.Freight.ShipmentService>();
 builder.Services.AddHttpClient(WebhookSenderService.HttpClientName, c => c.Timeout = WebhookSenderService.Timeout)
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<WebhookSenderService>();
