@@ -7,7 +7,7 @@
 @section Head {
     <partial name="_LeafletHead" />
 }
-<div class="cr-page" data-cargo-page data-map-url="/Kargo/harita" data-route='@System.Text.Json.JsonSerializer.Serialize(Model.Select(s => new { s.Seq, s.TrackingNo, s.Lat, s.Lon }))'>
+<div class="cr-page" data-cargo-page data-map-url="/Kargo/harita" data-route='@System.Text.Json.JsonSerializer.Serialize(Model.Select(s => new { s.Seq, s.TrackingNo, s.Lat, s.Lon }), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))'>
     <partial name="_Flash" />
     <h1 class="cr-h">Kargolarım <span>@Model.Count</span></h1>
     @if (Model.Count == 0)

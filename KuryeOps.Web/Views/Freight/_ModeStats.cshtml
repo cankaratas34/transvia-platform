@@ -1,0 +1,11 @@
+@model FreightIndexViewModel
+@using KuryeOps.Web.Services.Freight
+@{
+    // İlk ekranın üç özet sayısı (listedeki sevkiyatlardan; iptaller sayılmaz).
+    var list = Model.Shipments.Where(s => s.Status != ShipmentStatuses.Cancelled).ToList();
+}
+<dl class="mode-stats" aria-label="Özet">
+    <div><dt>Aktif</dt><dd>@list.Count(s => s.Status != ShipmentStatuses.Delivered)</dd></div>
+    <div><dt>Yolda</dt><dd>@list.Count(s => s.Status == ShipmentStatuses.InTransit)</dd></div>
+    <div><dt>Varışta</dt><dd>@list.Count(s => s.Status == ShipmentStatuses.Arrived)</dd></div>
+</dl>

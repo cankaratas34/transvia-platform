@@ -17,6 +17,7 @@
             <a class="m-btn2" href="/Deniz/Yeni">+ Yeni booking</a>
         }
     </div>
+    <partial name="_ModeStats" model="Model" />
     <form method="get" action="/Deniz" class="list-search" role="search">
         <input type="search" name="q" value="@Model.Search" placeholder="Booking, konteyner, liman, alıcı" aria-label="Sevkiyat ara" />
     </form>
@@ -37,20 +38,24 @@
         }
         @if (Model.Shipments.Count == 0)
         {
-            <li class="m-mut m-sm empty">Henüz deniz sevkiyatı yok.</li>
+            <li class="m-mut m-sm empty" data-empty>@(Model.Search is not null ? "Aramayla eşleşen sevkiyat yok. Aramayı temizleyip tüm listeyi görün."
+                : Model.CanBook ? "Henüz deniz sevkiyatı yok. Üstteki “+ Yeni booking” ile ilk sevkiyatınızı oluşturun." : "Henüz deniz sevkiyatı yok. Firmanız booking oluşturduğunda burada görünür.")</li>
         }
     </ul>
 </section>
 
 <div class="m-glass sea-tools" data-corridors="@corridors">
-    <label class="m-sm" for="port-select">Liman paneli</label>
-    <select id="port-select" data-port-select>
-        <option value="">Liman seçin</option>
-        @foreach (var p in portOptions)
-        {
-            <option value="@p.Code">@p.Name</option>
-        }
-    </select>
+    <details class="m-more">
+        <summary>Daha fazla</summary>
+        <label class="m-sm" for="port-select">Liman paneli</label>
+        <select id="port-select" data-port-select>
+            <option value="">Liman seçin</option>
+            @foreach (var p in portOptions)
+            {
+                <option value="@p.Code">@p.Name</option>
+            }
+        </select>
+    </details>
     <ul class="vk-legend m-sm" aria-label="Gemi türleri">
         <li><i class="vk-container" aria-hidden="true"></i>Konteyner</li>
         <li><i class="vk-tanker" aria-hidden="true"></i>Tanker</li>

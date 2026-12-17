@@ -22,21 +22,30 @@ public static class RealtimeEvents
 }
 
 /// <summary>
-/// Panel hub'ı. Admin ve Dispatcher "ops" grubunda her şeyi alır; mağaza personeli yalnızca kendi mağazasının grubunda.
+/// Panel hub'ı. Admin ve Dispatcher "ops" grubunda kurye siparişlerini alır; mağaza personeli yalnızca kendi mağazasının grubunda.
+/// Mod operatörleri (deniz/hava/demiryolu) yalnızca kendi modunun "mode:{mod}" grubunda sevkiyat dürtüsü alır; Admin tüm mod gruplarında.
 /// İstemcinin çağırabileceği yöntem yok: grup, oturumdaki rol ve "merchant_id" talebinden belirlenir.
 /// </summary>
-[Authorize(Roles = Roles.Admin + "," + Roles.Dispatcher + "," + Roles.MerchantStaff)]
+[Authorize(Roles = Roles.Admin + "," + Roles.Dispatcher + "," + Roles.MerchantStaff + "," + Roles.SeaOperator + "," + Roles.AirOperator + "," + Roles.RailOperator)]
 public sealed class OpsHub : Hub
 {
     public const string Path = "/hubs/ops";
     public const string OpsGroup = "ops";
     public static string MerchantGroup(int merchantId) => $"merchant:{merchantId}";
+    public static string ModeGroup(string mode) => $"mode:{mode}";
 
     public override async Task OnConnectedAsync()
     {
         var user = Context.User!;
-        if (user.IsInRole(Roles.Admin) || user.IsInRole(Roles.Dispatcher))
+        if (user.IsInRole(Roles.Admin))
+        {
             await Groups.AddToGroupAsync(Context.ConnectionId, OpsGroup);
+            foreach (var m in KuryeOps.Web.Services.Freight.TransportModes.All) await Groups.AddToGroupAsync(Context.ConnectionId, ModeGroup(m));
+        }
+        else if (user.IsInRole(Roles.Dispatcher))
+            await Groups.AddToGroupAsync(Context.ConnectionId, OpsGroup);
+        else if (KuryeOps.Web.Services.Freight.TransportModes.All.Where(m => KuryeOps.Web.Services.Modes.ModeRoles.IsOperator(user, m)).ToList() is { Count: > 0 } modes)
+            foreach (var m in modes) await Groups.AddToGroupAsync(Context.ConnectionId, ModeGroup(m));
         else if (int.TryParse(user.FindFirst(AppClaims.MerchantId)?.Value, out var merchantId))
             await Groups.AddToGroupAsync(Context.ConnectionId, MerchantGroup(merchantId));
         else
@@ -140,7 +149,7 @@ public sealed class RealtimeShipmentEvents(IHubContext<OpsHub> ops, IHubContext<
         try
         {
             var payload = new { mode = shipment.Mode, reference = shipment.ReferenceNo };
-            await ops.Clients.Group(OpsHub.OpsGroup).SendAsync(ShipmentChanged, payload, ct);
+            await ops.Clients.Group(OpsHub.ModeGroup(shipment.Mode)).SendAsync(ShipmentChanged, payload, ct);
             await ops.Clients.Group(OpsHub.MerchantGroup(shipment.MerchantId)).SendAsync(ShipmentChanged, payload, ct);
             await track.Clients.Group(TrackHub.Group(shipment.TrackingToken)).SendAsync(RealtimeEvents.TrackingChanged, new { status = shipment.Status }, ct);
         }

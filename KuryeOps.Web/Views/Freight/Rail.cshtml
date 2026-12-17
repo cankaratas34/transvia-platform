@@ -27,7 +27,16 @@
     {
         <a class="m-btn2" href="/Demiryolu/Yeni">+ Yeni</a>
     }
+    <partial name="_ModeStats" model="Model" />
+    <details class="m-more">
+        <summary>Daha fazla</summary>
+        <label class="m-sm"><input type="checkbox" data-rail-net checked /> Hat ağını ve istasyonları göster</label>
+    </details>
 </form>
+@if (Model.Shipments.Count == 0)
+{
+    <p class="m-glass rail-empty m-sm" data-empty>@(Model.CanBook ? "Henüz demiryolu sevkiyatı yok. “+ Yeni” ile ilk seferinizi oluşturun; vagonlar ve CIM/SMGS senetleri burada görünür." : "Henüz demiryolu sevkiyatı yok. Firmanız sevkiyat oluşturduğunda burada görünür.")</p>
+}
 @if (TempData["Flash"] is string flash)
 {
     <p class="m-toast" role="status">@flash</p>

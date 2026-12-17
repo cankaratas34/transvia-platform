@@ -157,6 +157,35 @@ public class RealtimeTests
         Assert.False(await Arrives(otherMoves.Task));   // kurye konumu yalnızca operasyona
     }
 
+    [Fact]
+    public async Task Mode_Operators_Get_Only_Their_Modes_Shipments()
+    {
+        await using var server = await StartAsync();
+        await using var sea = await server.ConnectAsync(OpsHub.Path, Roles.SeaOperator);
+        await using var air = await server.ConnectAsync(OpsHub.Path, Roles.AirOperator);
+        await using var dispatcher = await server.ConnectAsync(OpsHub.Path, Roles.Dispatcher);
+        await using var admin = await server.ConnectAsync(OpsHub.Path, Roles.Admin);
+        var seaGot = Listen(sea, RealtimeShipmentEvents.ShipmentChanged);
+        var airGot = Listen(air, RealtimeShipmentEvents.ShipmentChanged);
+        var dispatcherGot = Listen(dispatcher, RealtimeShipmentEvents.ShipmentChanged);
+        var adminGot = Listen(admin, RealtimeShipmentEvents.ShipmentChanged);
+        var seaOrders = Listen(sea, RealtimeEvents.OrderChanged);
+
+        var events = new RealtimeShipmentEvents(server.App.Services.GetRequiredService<IHubContext<OpsHub>>(),
+            server.App.Services.GetRequiredService<IHubContext<TrackHub>>(), NullLogger<RealtimeShipmentEvents>.Instance);
+        await events.ShipmentChangedAsync(new KuryeOps.Web.Models.Entities.Shipment
+        {
+            Mode = "sea", ReferenceNo = "S-1", MerchantId = 1, TrackingToken = TokenA, Status = "Booked"
+        });
+        await server.Publisher.OrderChangedAsync(1, "KO-1", "Packed", TokenA);
+
+        Assert.True(await Arrives(seaGot.Task));
+        Assert.True(await Arrives(adminGot.Task));
+        Assert.False(await Arrives(airGot.Task));          // başka mod
+        Assert.False(await Arrives(dispatcherGot.Task));   // kurye operasyonu yük görmez
+        Assert.False(await Arrives(seaOrders.Task));       // deniz operatörü kurye siparişi görmez
+    }
+
     [Theory]
     [InlineData(null)]                    // anonim
     [InlineData(Roles.Courier)]

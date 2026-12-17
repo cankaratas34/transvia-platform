@@ -236,7 +236,8 @@ a { color: var(--m-ac); }
 .rail-note h2 { margin: var(--sp-2) 0; }
 
 @media (max-width: 900px) {
-  .rail-pick { left: var(--sp-2); right: var(--sp-2); transform: none; top: 56px; }
+  .rail-pick { left: var(--sp-2); right: var(--sp-2); transform: none; top: 56px; flex-wrap: wrap; }
+  .rail-pick .mode-stats { flex: 1 1 100%; min-width: 0; padding: 0 var(--sp-2); }
   .rail-strip { left: var(--sp-2); right: var(--sp-2); top: 108px; padding: var(--sp-2) var(--sp-3) 32px; }
   .rail-line .node:not(.stop) b { display: none; }
   .rail-wagons { display: none; }
@@ -303,6 +304,7 @@ a { color: var(--m-ac); }
   /* Haritanın üstünde kalan hat şeması: tek satır, yatay kaydırma, yalnızca geçerli/sonraki/sınır etiketi */
   .m-sheet-top { position: absolute; left: var(--sp-2); right: var(--sp-2); top: 100px; }
   .m-sheet-top .rail-strip { position: static; padding: var(--sp-2) var(--sp-3) var(--sp-1); }
+  [data-mode="rail"] .m-sheet-top { top: 164px; }
   .rail-head { margin-bottom: var(--sp-3); }
   .rail-head .m-mut:not(.rail-rem) { display: none; }
   .rail-line { min-width: 640px; height: 40px; }
@@ -403,7 +405,7 @@ a { color: var(--m-ac); }
 .port-list .warn, .port-list .risk { color: var(--m-ac2); }
 .port-list .bad { color: var(--m-vk-tanker); }
 @media (max-width: 900px) {
-  .sea-tools { left: var(--sp-2); right: var(--sp-2); width: auto; bottom: auto; top: calc(64px + 30% + var(--sp-2)); }
+  .sea-tools { left: var(--sp-2); right: var(--sp-2); width: auto; bottom: auto; top: 64px; padding: var(--sp-2) var(--sp-3); }
   #port-panel { left: var(--sp-2); right: var(--sp-2); width: auto; top: 64px; bottom: var(--sp-2); }
   .port-cols { grid-template-columns: 1fr; }
 }
@@ -428,7 +430,7 @@ a { color: var(--m-ac); }
 .manifest th, .manifest td { text-align: left; padding: 2px var(--sp-1); border-bottom: 1px solid var(--m-line); }
 .manifest th { color: var(--m-mut); font-weight: 500; }
 @media (max-width: 900px) {
-  .air-tools { left: var(--sp-2); right: var(--sp-2); width: auto; bottom: auto; top: 64px; }
+  .air-tools { left: var(--sp-2); right: var(--sp-2); width: auto; bottom: auto; top: 124px; padding: var(--sp-2) var(--sp-3); }
   .airport-box { right: var(--sp-2) !important; left: var(--sp-2) !important; }
 }
 
@@ -437,3 +439,14 @@ a { color: var(--m-ac); }
 .rail-stops th, .rail-stops td { text-align: left; padding: 2px var(--sp-1); border-bottom: 1px solid var(--m-line); }
 .rail-stops th { color: var(--m-mut); font-weight: 500; }
 .rail-stops tr.is-waiting td { color: var(--m-ac); }
+
+/* Sade ilk ekran: üç özet sayı, "Daha fazla", boş durum */
+.mode-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); margin: 0; padding: 0 var(--sp-4) var(--sp-2); }
+.mode-stats dt { font-size: var(--fs-xs); color: var(--m-mut); }
+.mode-stats dd { margin: 0; font-size: var(--fs-2xl); font-weight: 300; color: var(--white); font-variant-numeric: tabular-nums; }
+.rail-pick .mode-stats { padding: 0; min-width: 210px; }
+.m-more summary { cursor: pointer; color: var(--m-mut); font-size: var(--fs-sm); padding: var(--sp-1) 0; }
+.m-more[open] summary { color: var(--m-ink); }
+.m-more > :not(summary) { margin-top: var(--sp-2); }
+.m-more select { width: 100%; }
+.rail-empty { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); max-width: 420px; padding: var(--sp-4); text-align: center; z-index: 900; }

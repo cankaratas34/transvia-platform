@@ -17,14 +17,17 @@
 
 <div class="m-glass air-tools">
     <label class="air-cargo-only m-sm"><input type="checkbox" data-cargo-only /> Yalnız kargo uçuşları</label>
-    <label class="m-sm" for="apt-select">Havalimanı paneli</label>
-    <select id="apt-select" data-airport-select>
-        <option value="">Havalimanı seçin</option>
-        @foreach (var a in airportOptions)
-        {
-            <option value="@a.Code">@a.Name (@a.Code)</option>
-        }
-    </select>
+    <details class="m-more">
+        <summary>Daha fazla</summary>
+        <label class="m-sm" for="apt-select">Havalimanı paneli</label>
+        <select id="apt-select" data-airport-select>
+            <option value="">Havalimanı seçin</option>
+            @foreach (var a in airportOptions)
+            {
+                <option value="@a.Code">@a.Name (@a.Code)</option>
+            }
+        </select>
+    </details>
 </div>
 <div id="port-panel" class="airport-box" data-airport-panel aria-live="polite" hidden></div>
 
@@ -48,6 +51,7 @@
             <a class="m-btn2" href="/Hava/Yeni">+ Yeni AWB</a>
         }
     </div>
+    <partial name="_ModeStats" model="Model" />
     @if (TempData["Flash"] is string flash)
     {
         <p class="m-flash" role="status">@flash</p>
@@ -65,7 +69,8 @@
         }
         @if (Model.Shipments.Count == 0)
         {
-            <li class="m-mut m-sm empty">@(Model.Search is null ? "Henüz hava kargo sevkiyatı yok." : "Aramayla eşleşen kargo uçuşu yok.")</li>
+            <li class="m-mut m-sm empty" data-empty>@(Model.Search is not null ? "Aramayla eşleşen kargo uçuşu yok. Aramayı temizleyip tüm listeyi görün."
+                : Model.CanBook ? "Henüz hava kargo sevkiyatı yok. “+ Yeni AWB” ile ilk gönderinizi oluşturun." : "Henüz hava kargo sevkiyatı yok. Firmanız AWB oluşturduğunda burada görünür.")</li>
         }
     </ul>
 </section>

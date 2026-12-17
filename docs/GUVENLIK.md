@@ -125,7 +125,7 @@ Hub'lar denetleyici değildir; yetki matrisi testinin dışında kalırlar, kend
 
 | Hub | Kim bağlanır | Ne alır |
 |---|---|---|
-| `/hubs/ops` | Admin, Dispatcher (`ops` grubu); MerchantStaff yalnızca `merchant:{oturumdaki merchant_id}` grubu. Anonim 401; mağazasız personel ve kurye bağlantısı kapatılır. | `orderChanged` (sipariş no + durum), `courierMoved` ve `slaChanged` yalnızca operasyona |
+| `/hubs/ops` | Admin (`ops` + tüm `mode:{mod}` grupları), Dispatcher (`ops`); Sea/Air/RailOperator yalnızca kendi `mode:{mod}` grubu; MerchantStaff yalnızca `merchant:{oturumdaki merchant_id}` grubu. Anonim 401; mağazasız personel ve kurye bağlantısı kapatılır; kargo rollerine 403. | `orderChanged` (sipariş no + durum), `courierMoved` ve `slaChanged` yalnızca `ops`'a; `shipmentChanged` (mod + referans) yalnızca o modun grubuna ve firmanın grubuna |
 | `/hubs/track?token=…` | Girişsiz; token biçimi ve varlığı bağlanırken doğrulanır, bilinmeyen ya da bozuk token'da bağlantı kapatılır. | Yalnızca kendi token grubunun `trackingChanged` / `courierMoved` dürtüsü |
 
 - İstemcinin çağırabileceği hub yöntemi yoktur: grup üyeliği sunucuda, oturumdan ya da bağlanırken verilen token'dan belirlenir; bağlantı sonradan başka gruba abone olamaz.

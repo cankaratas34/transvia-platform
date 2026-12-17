@@ -39,6 +39,10 @@
       }
       map.on('zoomend', drawStations);
       drawStations();
+      const toggle = document.querySelector('[data-rail-net]');
+      if (toggle) toggle.addEventListener('change', () => {
+        for (const g of [lines, names]) toggle.checked ? g.addTo(map) : g.remove();
+      });
     }
   });
 })();
