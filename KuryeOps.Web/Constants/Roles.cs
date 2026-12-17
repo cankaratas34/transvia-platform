@@ -11,6 +11,15 @@ public static class Roles
     /// <summary>Mağaza yetkilisi: yalnızca kendi mağazasının siparişlerini görür ve hazırlar.</summary>
     public const string MerchantStaff = "MerchantStaff";
 
+    /// <summary>Kargo operatörü (şube/aktarma): kargo kabul eder, durumları işler. Yalnızca Kargo modu.</summary>
+    public const string CargoOperator = "CargoOperator";
+    /// <summary>Kargocu (dağıtım): yalnızca kendi bölgesindeki kargolar; dağıtıma çıktı / teslim / teslim edilemedi.</summary>
+    public const string CargoCourier = "CargoCourier";
+    /// <summary>Deniz, hava ve demiryolu operasyon personeli: yalnızca kendi modu, kilometre taşı işaretler.</summary>
+    public const string SeaOperator = "SeaOperator";
+    public const string AirOperator = "AirOperator";
+    public const string RailOperator = "RailOperator";
+
     /// <summary>
     /// Identity rolü değildir; sistemin kendi yaptığı geçişler (ör. otomatik kurye atama)
     /// OrderStatusTransitions.AllowedRole içinde bu adla tanımlıdır.
@@ -20,5 +29,8 @@ public static class Roles
     /// <summary>Operasyon paneline erişebilen roller.</summary>
     public const string Operations = Admin + "," + Dispatcher;
 
-    public static readonly string[] All = [Admin, Dispatcher, Courier, Customer, MerchantStaff];
+    /// <summary>Yük modlarında kilometre taşı işaretleyebilen roller (mod ayrımı ayrıca ModeRoles ile).</summary>
+    public const string FreightOperators = Admin + "," + SeaOperator + "," + AirOperator + "," + RailOperator;
+
+    public static readonly string[] All = [Admin, Dispatcher, Courier, Customer, MerchantStaff, CargoOperator, CargoCourier, SeaOperator, AirOperator, RailOperator];
 }

@@ -18,7 +18,7 @@ public class MobileMarkupTests
         var req = mode switch { "sea" => FreightTestDb.SeaRequest(), "air" => FreightTestDb.AirRequest(), _ => FreightTestDb.RailRequest() };
         var s = await svc.CreateAsync(req, 1);
         foreach (var c in done) await svc.RecordMilestoneAsync(s.ShipmentId, c, MilestoneSource.Manual, Roles.Dispatcher, "u", null, null);
-        return (await host.GetAsync(path, Roles.Dispatcher)).Html;
+        return (await host.GetAsync(path, Roles.Admin)).Html;
     }
 
     [Theory]

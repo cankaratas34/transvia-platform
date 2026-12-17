@@ -1,5 +1,5 @@
-﻿@* Üst sekmeler ve dar ekran çekmecesi için ana bağlantılar. *@
-@inject KuryeOps.Web.Services.Freight.IFreightModeAccess FreightAccess
+@* Üst sekmeler ve dar ekran çekmecesi için ana bağlantılar. *@
+@inject KuryeOps.Web.Services.Modes.IModeAccess ModeAccess
 @{
     var profile = Sector.Current;
     var controller = ViewContext.RouteData.Values["controller"] as string;
@@ -23,16 +23,16 @@
     <a asp-controller="Notifications" asp-action="Index" aria-current="@Current("Notifications")">Bildirimler</a>
 }
 @{
-    // Yük taşımacılığı ekranları: yalnızca paketteki modlar (Admin/Dispatcher hepsi).
-    var freight = isPanel ? await FreightAccess.EntitledAsync(User, Context.RequestAborted) : [];
-    var freightPaths = new Dictionary<string, (string Path, string Label)>
-    {
-        ["sea"] = ("/Deniz", "Deniz"), ["air"] = ("/Hava", "Hava"), ["rail"] = ("/Demiryolu", "Demiryolu")
-    };
+    // Mod izolasyonu: yalnızca kullanıcının izinli modları (rol ∩ firma paketi; Admin hepsi) menüde çizilir.
+    var allowed = await ModeAccess.AllowedAsync(User, Context.RequestAborted);
 }
-@foreach (var m in freight)
+@if (allowed.Contains(KuryeOps.Web.Services.Modes.OpsModes.Cargo))
 {
-    <a href="@freightPaths[m].Path">@freightPaths[m].Label</a>
+    <a href="/Kargo" aria-current="@Current("Cargo")">Kargo</a>
+}
+@foreach (var m in allowed.Where(KuryeOps.Web.Services.Freight.TransportModes.IsValid))
+{
+    <a href="@KuryeOps.Web.Services.Modes.OpsModes.PathOf(m)">@KuryeOps.Web.Services.Modes.OpsModes.Label(m)</a>
 }
 @if (User.IsInRole(Roles.MerchantStaff))
 {

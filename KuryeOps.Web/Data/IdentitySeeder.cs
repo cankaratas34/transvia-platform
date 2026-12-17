@@ -68,7 +68,7 @@ public static class IdentitySeeder
         var password = config["SeedDemo:Password"];
         if (string.IsNullOrWhiteSpace(password))
         {
-            logger.LogInformation("SeedDemo:Password tanımlı değil; demo kullanıcıları (magaza@, kargo@, kurye1@, kurye2@) oluşturulmadı.");
+            logger.LogInformation("SeedDemo:Password tanımlı değil; demo kullanıcıları (magaza@, kargo@, kurye1@, kurye2@, sube@, kargocu1@, kargocu2@, deniz@, hava@, demiryolu@) oluşturulmadı.");
             return;
         }
         var merchantId = config["SeedDemo:MerchantId"] ?? "1";
@@ -81,6 +81,18 @@ public static class IdentitySeeder
             EnsureSucceeded(await userManager.AddClaimAsync(shop, new Claim(AppClaims.MerchantId, merchantId)), "Mağaza claim'i");
 
         await EnsureUserAsync(userManager, "kargo@kuryeops.local", "Kargo Operasyon", password, Roles.Dispatcher, logger);
+
+        // Mod operatörleri: her biri yalnızca kendi taşıma modunu görür (Services/Modes/ModeRoles).
+        foreach (var (email, name, role) in new[]
+                 {
+                     ("sube@kuryeops.local", "Kargo Şube Operatörü", Roles.CargoOperator),
+                     ("kargocu1@kuryeops.local", "Murat Aydın", Roles.CargoCourier),
+                     ("kargocu2@kuryeops.local", "Elif Şahin", Roles.CargoCourier),
+                     ("deniz@kuryeops.local", "Deniz Operasyon", Roles.SeaOperator),
+                     ("hava@kuryeops.local", "Hava Kargo Operasyon", Roles.AirOperator),
+                     ("demiryolu@kuryeops.local", "Demiryolu Operasyon", Roles.RailOperator),
+                 })
+            await EnsureUserAsync(userManager, email, name, password, role, logger);
 
         // Kurye telefon ekranı için iki hesap; aynı adlı kurye kaydına bağlanır.
         foreach (var (email, name) in new[] { ("kurye1@kuryeops.local", "Emre Kaya"), ("kurye2@kuryeops.local", "Seda Tunç") })

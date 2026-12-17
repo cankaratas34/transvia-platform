@@ -47,7 +47,7 @@ public sealed class FreightPanelService(
     {
         var s = await queries.GetAsync(reference, scope.MerchantId, ct);
         if (s is null || s.Mode != mode) return null;
-        return await BuildAsync(s, scope.ActorRole is Roles.Admin or Roles.Dispatcher, ct);
+        return await BuildAsync(s, MilestoneEngine.CanMarkInPanel(scope.ActorRole), ct);
     }
 
     /// <summary>Müşteri takip bağlantısı (/t/{token}); iptal edilmiş ya da bilinmeyen token null. Hiçbir zaman işaretleme yetkisi vermez.</summary>
@@ -107,7 +107,7 @@ public sealed class FreightPanelService(
     public async Task<(MilestoneResult Result, string Message)> MarkAsync(string mode, string reference, string code, PanelScope scope,
         string userId, string? note, CancellationToken ct)
     {
-        if (scope.ActorRole is not (Roles.Admin or Roles.Dispatcher)) return (MilestoneResult.NotAllowed, "Kilometre taşını yalnızca operasyon işaretleyebilir.");
+        if (!MilestoneEngine.CanMarkInPanel(scope.ActorRole)) return (MilestoneResult.NotAllowed, "Kilometre taşını yalnızca operasyon işaretleyebilir.");
         var s = await queries.GetAsync(reference, scope.MerchantId, ct);
         if (s is null || s.Mode != mode) return (MilestoneResult.NotFound, "Sevkiyat bulunamadı.");
         var result = await shipments.RecordMilestoneAsync(s.ShipmentId, code, MilestoneSource.Manual, scope.ActorRole, userId,
@@ -143,7 +143,7 @@ public sealed class FreightPanelService(
     /// <summary>Sevkiyatın taşıtını gerçek gemi/uçak/trene bağlar (ExternalTrackId). Boş değer bağlantıyı kaldırır.</summary>
     public async Task<bool> LinkAsync(string mode, string reference, string? trackId, PanelScope scope, CancellationToken ct)
     {
-        if (scope.ActorRole is not (Roles.Admin or Roles.Dispatcher)) return false;
+        if (!MilestoneEngine.CanMarkInPanel(scope.ActorRole)) return false;
         var unitId = await db.Shipments.Where(s => s.ReferenceNo == reference && s.Mode == mode).Select(s => s.TransportUnitId).FirstOrDefaultAsync(ct);
         if (unitId is null) return false;
         var unit = await db.TransportUnits.FirstAsync(u => u.TransportUnitId == unitId, ct);

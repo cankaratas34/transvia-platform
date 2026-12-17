@@ -17,6 +17,10 @@ public sealed record PanelScope(string ActorRole, int? MerchantId)
     {
         if (user.IsInRole(Roles.Admin)) return new(Roles.Admin, null);
         if (user.IsInRole(Roles.Dispatcher)) return new(Roles.Dispatcher, null);
+        // Yük ve kargo operatörleri platform düzeyinde (firmaya bağlı değilse) tüm firmaların kayıtlarını görür; mod ayrımı ModeAccess'te.
+        foreach (var op in new[] { Roles.SeaOperator, Roles.AirOperator, Roles.RailOperator, Roles.CargoOperator })
+            if (user.IsInRole(op))
+                return new(op, int.TryParse(user.FindFirst(AppClaims.MerchantId)?.Value, out var mid) ? mid : null);
         if (user.IsInRole(Roles.MerchantStaff))
             return new(Roles.MerchantStaff, int.TryParse(user.FindFirst(AppClaims.MerchantId)?.Value, out var id) ? id : 0);
         return null;

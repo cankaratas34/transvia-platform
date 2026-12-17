@@ -22,7 +22,7 @@ public class SeaPageTests
     public async Task Dispatcher_sees_milestone_buttons_MerchantStaff_does_not()
     {
         var (host, reference) = await WithLoadedVessel();
-        var (status, ops, _) = await host.GetAsync($"/Deniz?ref={Uri.EscapeDataString(reference)}", Roles.Dispatcher);
+        var (status, ops, _) = await host.GetAsync($"/Deniz?ref={Uri.EscapeDataString(reference)}", Roles.SeaOperator);
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains(reference, ops);
         Assert.Contains("data-mark=\"DEP\"", ops);
@@ -46,14 +46,14 @@ public class SeaPageTests
         var page = $"/Deniz?ref={Uri.EscapeDataString(reference)}";
         var post = $"/yuk/sea/{Uri.EscapeDataString(reference)}/tas";
 
-        var (status, html, _) = await host.PostFormAsync(page, post, Roles.Dispatcher, null, new() { ["Code"] = "DEP" });
+        var (status, html, _) = await host.PostFormAsync(page, post, Roles.SeaOperator, null, new() { ["Code"] = "DEP" });
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains("data-ms=\"DEP\" data-status=\"Actual\"", html);
         Assert.Contains("Pire", html);                  // sıradaki: otomatik liman çağrısı
         Assert.Contains("AIS", html);
         Assert.Equal(ShipmentStatuses.InTransit, (await host.Db.Shipments.AsNoTracking().SingleAsync(s => s.ReferenceNo == reference)).Status);
 
-        (status, html, _) = await host.PostFormAsync(page, post, Roles.Dispatcher, null, new() { ["Code"] = "DEP" });
+        (status, html, _) = await host.PostFormAsync(page, post, Roles.SeaOperator, null, new() { ["Code"] = "DEP" });
         Assert.Equal(HttpStatusCode.Conflict, status);
         Assert.Contains("zaten", html);
 
@@ -96,10 +96,10 @@ public class SeaPageTests
         host.Cache.Upsert(new KuryeOps.Web.Services.Feeds.PositionUpdate("271044000", "sea", 40.9, 28.9, 20, 90, null, "GERCEK GEMI", host.Clock.Utc,
             KuryeOps.Web.Services.Feeds.FeedKind.Live));
         var page = $"/Deniz?ref={Uri.EscapeDataString(reference)}";
-        var (_, list, _) = await host.GetAsync("/yuk/sea/tasitlar", Roles.Dispatcher);
+        var (_, list, _) = await host.GetAsync("/yuk/sea/tasitlar", Roles.SeaOperator);
         Assert.Contains("271044000", list);
 
-        var (status, _, _) = await host.PostFormAsync(page, $"/yuk/sea/{Uri.EscapeDataString(reference)}/tasit", Roles.Dispatcher, null,
+        var (status, _, _) = await host.PostFormAsync(page, $"/yuk/sea/{Uri.EscapeDataString(reference)}/tasit", Roles.SeaOperator, null,
             new() { ["TrackId"] = "271044000" });
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal("271044000", (await host.Db.TransportUnits.AsNoTracking().SingleAsync(u => u.TransportUnitId == 1)).ExternalTrackId);

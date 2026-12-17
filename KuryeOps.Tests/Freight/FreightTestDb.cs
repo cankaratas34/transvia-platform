@@ -13,9 +13,9 @@ public static class FreightTestDb
 {
     public static readonly DateTime Now = new(2026, 12, 10, 9, 0, 0, DateTimeKind.Utc);
 
-    public const string StarterFeatures = """{"webhooks":false,"reports":false,"sla":false,"priority_assignment":false,"mode_sea":false,"mode_air":false,"mode_rail":false}""";
-    public const string GrowthFeatures = """{"webhooks":true,"reports":true,"sla":true,"priority_assignment":false,"mode_sea":true,"mode_air":true,"mode_rail":false}""";
-    public const string ScaleFeatures = """{"webhooks":true,"reports":true,"sla":true,"priority_assignment":true,"mode_sea":true,"mode_air":true,"mode_rail":true}""";
+    public const string StarterFeatures = """{"webhooks":false,"reports":false,"sla":false,"priority_assignment":false,"mode_cargo":false,"mode_sea":false,"mode_air":false,"mode_rail":false}""";
+    public const string GrowthFeatures = """{"webhooks":true,"reports":true,"sla":true,"priority_assignment":false,"mode_cargo":true,"mode_sea":true,"mode_air":true,"mode_rail":false}""";
+    public const string ScaleFeatures = """{"webhooks":true,"reports":true,"sla":true,"priority_assignment":true,"mode_cargo":true,"mode_sea":true,"mode_air":true,"mode_rail":true}""";
 
     /// <summary>Mağaza 1 = verilen paket (Moda Kitabevi), mağaza 2 = Scale (başka firma).</summary>
     public static KuryeOpsDbContext Create(string plan = "scale", string? name = null)

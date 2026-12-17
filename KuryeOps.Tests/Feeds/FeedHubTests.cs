@@ -28,7 +28,7 @@ public class FeedHubTests
     {
         var db = FreightTestDb.Create(plan);
         var subs = new FeedSubscriptions();
-        return (new FeedHub(subs, new FeatureGate(db, FreightTestDb.Plans(db))) { Context = new Ctx(user) }, subs);
+        return (new FeedHub(subs, new KuryeOps.Web.Services.Modes.ModeAccess(new FeatureGate(db, FreightTestDb.Plans(db)))) { Context = new Ctx(user) }, subs);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class FeedHubTests
     {
         var (hub, subs) = Hub("scale", User(Roles.MerchantStaff));
         Assert.False(await hub.Subscribe("sea", 30, 0, 50, 40));
-        var (ops, _) = Hub("starter", User(Roles.Dispatcher));
+        var (ops, _) = Hub("starter", User(Roles.Admin));
         Assert.False(await ops.Subscribe("space", 30, 0, 50, 40));
         Assert.True(await ops.Subscribe("rail", double.NaN, 0, 50, 40));   // bozuk kutu → tüm dünya
         Assert.Equal(0, subs.Count);

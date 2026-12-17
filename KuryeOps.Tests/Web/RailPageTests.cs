@@ -24,11 +24,11 @@ public class RailPageTests
     public async Task Reconsignment_changes_document_kind_from_CIM_to_SMGS()
     {
         var (host, r, id) = await WithTrain("CNT", "WGN", "DEP", "BRD");
-        var (_, before, _) = await host.GetAsync(Page(r), Roles.Dispatcher);
+        var (_, before, _) = await host.GetAsync(Page(r), Roles.RailOperator);
         Assert.Contains("data-mark=\"RCN\"", before);
         Assert.Contains($"CIM {r}-01", before);
 
-        var (status, html, _) = await host.PostFormAsync(Page(r), Mark(r), Roles.Dispatcher, null, new() { ["Code"] = "RCN" });
+        var (status, html, _) = await host.PostFormAsync(Page(r), Mark(r), Roles.RailOperator, null, new() { ["Code"] = "RCN" });
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains($"SMGS {r}-01", html);
         Assert.Contains("data-regime=\"SMGS\"", html);
@@ -42,7 +42,7 @@ public class RailPageTests
     public async Task Customs_release_before_reconsignment_is_rejected()
     {
         var (host, r, id) = await WithTrain("CNT", "WGN", "DEP", "BRD");
-        var (status, html, _) = await host.PostFormAsync(Page(r), Mark(r), Roles.Dispatcher, null, new() { ["Code"] = "CUS" });
+        var (status, html, _) = await host.PostFormAsync(Page(r), Mark(r), Roles.RailOperator, null, new() { ["Code"] = "CUS" });
         Assert.Equal(HttpStatusCode.Conflict, status);
         Assert.Contains("önce sıradaki", html);
         var cus = await host.Db.ShipmentMilestones.AsNoTracking().SingleAsync(m => m.ShipmentId == id && m.MilestoneTemplate.Code == "CUS");

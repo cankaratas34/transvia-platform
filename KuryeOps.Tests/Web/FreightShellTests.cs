@@ -55,7 +55,7 @@ public class FreightShellTests
     public async Task Operations_see_every_mode_and_courier_is_refused()
     {
         var c = await Client("starter");
-        var (status, html) = await Get(c, "/Demiryolu", Roles.Dispatcher);
+        var (status, html) = await Get(c, "/Demiryolu", Roles.Admin);
         Assert.Equal(HttpStatusCode.OK, status);
         foreach (var href in new[] { "/Deniz", "/Hava", "/Demiryolu" }) Assert.Contains($"href=\"{href}\"", html);
         (status, _) = await Get(c, "/Deniz", Roles.Courier);
@@ -80,8 +80,8 @@ public class FreightShellTests
         Assert.Contains("Hangi konteynerlerde demuraj riski var?", on);
         Assert.Contains("data-as-suggest", on);
 
-        // Operasyon ekibi her zaman görür; demiryolu ekranında taslak önerisi.
-        var (_, rail, _) = await host.GetAsync("/Demiryolu", Roles.Dispatcher);
+        // Admin her zaman görür; demiryolu ekranında taslak önerisi. (Mod operatörlerine asistan açılmaz: araçları modlar arası.)
+        var (_, rail, _) = await host.GetAsync("/Demiryolu", Roles.Admin);
         Assert.Contains("id=\"as-drawer\"", rail);
         Assert.Contains("bilgilendirme taslağı", rail);
     }

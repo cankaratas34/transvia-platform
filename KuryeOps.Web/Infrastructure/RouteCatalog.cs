@@ -52,6 +52,13 @@ public static class RouteCatalog
             var set = a.Roles!.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             roles = roles is null ? set : roles.Intersect(set).ToArray();
         }
+        // "Mode:{mod}" politikası: yalnızca o modu kapsayan roller (Services/Modes/ModeRoles).
+        foreach (var a in authorizes)
+            if (KuryeOps.Web.Services.Modes.ModePolicy.ModeOf(a.Policy) is { } mode)
+            {
+                var set = KuryeOps.Web.Services.Modes.ModeRoles.RolesFor(mode);
+                roles = roles is null ? set.ToArray() : roles.Intersect(set).ToArray();
+            }
         var validates = action.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>(true) is not null
             || controller.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>(true) is not null;
         var ignores = action.GetCustomAttribute<IgnoreAntiforgeryTokenAttribute>(true) is not null

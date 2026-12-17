@@ -38,7 +38,7 @@ public class AirPageTests
         Assert.InRange(progress, 0.35, 0.65);
         Assert.Equal("SİMÜLASYON", r.GetProperty("badge").GetString());
 
-        (status, _, _) = await host.GetAsync("/yuk/air/ucak/yok", Roles.Dispatcher);
+        (status, _, _) = await host.GetAsync("/yuk/air/ucak/yok", Roles.AirOperator);
         Assert.Equal(HttpStatusCode.NotFound, status);
     }
 
@@ -64,9 +64,9 @@ public class AirPageTests
     {
         var (host, awb) = await WithFlight("FWB", "RCS", "MAN");
         var page = $"/Hava?ref={Uri.EscapeDataString(awb)}";
-        var (_, before, _) = await host.GetAsync(page, Roles.Dispatcher);
+        var (_, before, _) = await host.GetAsync(page, Roles.AirOperator);
         Assert.Contains("data-mark=\"DEP\"", before);
-        var (status, html, _) = await host.PostFormAsync(page, $"/yuk/air/{Uri.EscapeDataString(awb)}/tas", Roles.Dispatcher, null, new() { ["Code"] = "DEP" });
+        var (status, html, _) = await host.PostFormAsync(page, $"/yuk/air/{Uri.EscapeDataString(awb)}/tas", Roles.AirOperator, null, new() { ["Code"] = "DEP" });
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains("data-ms=\"DEP\" data-status=\"Actual\"", html);
         Assert.Contains("ADS-B", html);                                   // sıradaki ARR otomatik
@@ -77,11 +77,11 @@ public class AirPageTests
     public async Task Search_finds_by_flight_number_and_airport_code()
     {
         var (host, awb) = await WithFlight();
-        var (_, byFlight, _) = await host.GetAsync("/Hava?q=TK6652", Roles.Dispatcher);
+        var (_, byFlight, _) = await host.GetAsync("/Hava?q=TK6652", Roles.AirOperator);
         Assert.Contains(awb, byFlight);
-        var (_, byAirport, _) = await host.GetAsync("/Hava?q=fra", Roles.Dispatcher);
+        var (_, byAirport, _) = await host.GetAsync("/Hava?q=fra", Roles.AirOperator);
         Assert.Contains(awb, byAirport);
-        var (_, none, _) = await host.GetAsync("/Hava?q=LHR", Roles.Dispatcher);
+        var (_, none, _) = await host.GetAsync("/Hava?q=LHR", Roles.AirOperator);
         Assert.DoesNotContain($"data-ref=\"{awb}\"", none);
     }
 }

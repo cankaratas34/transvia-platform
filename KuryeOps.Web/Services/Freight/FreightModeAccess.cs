@@ -1,12 +1,11 @@
 using System.Security.Claims;
-using KuryeOps.Web.Constants;
-using KuryeOps.Web.Services.Billing;
+using KuryeOps.Web.Services.Modes;
 
 namespace KuryeOps.Web.Services.Freight;
 
 /// <summary>
-/// Kullanıcının hangi taşıma modu ekranlarını görebileceği: Admin ve Dispatcher hepsini; mağaza personeli yalnızca
-/// mağazasının paketindeki modları (Starter: hiçbiri, Growth: deniz + hava, Scale: hepsi). Menü ve ekran kapısı bunu kullanır.
+/// Kullanıcının hangi yük modu ekranlarını (deniz, hava, demiryolu) görebileceği. Kaynak <see cref="IModeAccess"/>:
+/// Admin hepsini; mod operatörü yalnızca kendi modunu; mağaza personeli paketindeki modları. Menü ve ekran kapısı bunu kullanır.
 /// </summary>
 public interface IFreightModeAccess
 {
@@ -14,22 +13,11 @@ public interface IFreightModeAccess
     Task<bool> CanAccessAsync(ClaimsPrincipal user, string mode, CancellationToken ct = default);
 }
 
-public sealed class FreightModeAccess(IFeatureGate features) : IFreightModeAccess
+public sealed class FreightModeAccess(IModeAccess modes) : IFreightModeAccess
 {
-    private IReadOnlyList<string>? cached;
-
-    public async Task<IReadOnlyList<string>> EntitledAsync(ClaimsPrincipal user, CancellationToken ct = default)
-    {
-        if (cached is not null) return cached;
-        if (user.IsInRole(Roles.Admin) || user.IsInRole(Roles.Dispatcher)) return cached = TransportModes.All;
-        if (!user.IsInRole(Roles.MerchantStaff) || !int.TryParse(user.FindFirst(AppClaims.MerchantId)?.Value, out var merchantId))
-            return cached = [];
-        var list = new List<string>();
-        foreach (var m in TransportModes.All)
-            if (await features.IsEnabledAsync(merchantId, Features.ForMode(m), ct)) list.Add(m);
-        return cached = list;
-    }
+    public async Task<IReadOnlyList<string>> EntitledAsync(ClaimsPrincipal user, CancellationToken ct = default) =>
+        (await modes.AllowedAsync(user, ct)).Where(TransportModes.IsValid).ToList();
 
     public async Task<bool> CanAccessAsync(ClaimsPrincipal user, string mode, CancellationToken ct = default) =>
-        (await EntitledAsync(user, ct)).Contains(mode);
+        TransportModes.IsValid(mode) && await modes.CanAccessAsync(user, mode, ct);
 }

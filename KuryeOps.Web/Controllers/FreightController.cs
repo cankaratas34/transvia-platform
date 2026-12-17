@@ -4,6 +4,7 @@ using KuryeOps.Web.Models.ViewModels;
 using KuryeOps.Web.Services.Billing;
 using KuryeOps.Web.Services.Feeds;
 using KuryeOps.Web.Services.Freight;
+using KuryeOps.Web.Services.Modes;
 using KuryeOps.Web.Services.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,10 +17,10 @@ namespace KuryeOps.Web.Controllers;
 /// mağaza personeli yalnızca paketindeki modlarda kendi sevkiyatlarını görür ve booking açar.
 /// Paket dışı mod: ekranda 403 + yükseltme mesajı; uç noktalarda 403.
 /// </summary>
-[Authorize(Roles = Roles.Admin + "," + Roles.Dispatcher + "," + Roles.MerchantStaff)]
+[Authorize(Roles = Roles.Admin + "," + Roles.MerchantStaff + "," + Roles.SeaOperator + "," + Roles.AirOperator + "," + Roles.RailOperator)]
 public sealed class FreightController(IFreightModeAccess access, FeedStatus feeds, FreightPanelService panel, IShipmentService shipments) : Controller
 {
-    private const string Ops = Roles.Admin + "," + Roles.Dispatcher;
+    private const string Ops = Roles.FreightOperators;
     private PanelScope Scope => PanelScope.For(User)!;
     private string UserId => User.Identity?.Name ?? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "panel";
 
@@ -30,13 +31,13 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
 
     // ---------- ekranlar ----------
 
-    [HttpGet("/Deniz")]
+    [HttpGet("/Deniz"), Authorize(Policy = ModePolicy.Sea)]
     public Task<IActionResult> Sea(string? @ref, string? q, CancellationToken ct) => ScreenAsync(TransportModes.Sea, @ref, q, ct);
 
-    [HttpGet("/Hava")]
+    [HttpGet("/Hava"), Authorize(Policy = ModePolicy.Air)]
     public Task<IActionResult> Air(string? @ref, string? q, CancellationToken ct) => ScreenAsync(TransportModes.Air, @ref, q, ct);
 
-    [HttpGet("/Demiryolu")]
+    [HttpGet("/Demiryolu"), Authorize(Policy = ModePolicy.Rail)]
     public Task<IActionResult> Rail(string? @ref, string? q, CancellationToken ct) => ScreenAsync(TransportModes.Rail, @ref, q, ct);
 
     private async Task<IActionResult> ScreenAsync(string mode, string? reference, string? search, CancellationToken ct)
@@ -69,7 +70,7 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
     {
         var state = feeds.Get(mode);
         return new FreightScreenViewModel(mode, TransportModes.Label(mode), feeds.Badge(mode), state.Degraded,
-            User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Dispatcher));
+            ModeRoles.IsOperator(User, mode));
     }
 
     // ---------- ortak uç noktalar (ekran JS'i) ----------
@@ -121,6 +122,7 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
     public async Task<IActionResult> Mark(string mode, string reference, MarkInput input, CancellationToken ct)
     {
         if (await DenyAsync(mode, ct) is { } deny) return deny;
+        if (!ModeRoles.IsOperator(User, mode)) return Forbid();
         if (string.IsNullOrWhiteSpace(input.Code)) return BadRequest("Kilometre taşı seçilmedi.");
         var (result, message) = await panel.MarkAsync(mode, reference, input.Code.Trim().ToUpperInvariant(), Scope, UserId, input.Note, ct);
         Response.Headers["X-Freight-Message"] = Uri.EscapeDataString(message);
@@ -146,7 +148,7 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
     };
 
     /// <summary>Haritada tıklanan uçağın kartı (JSON): irtifa, hız, ilerleme. Kamuya açık konum verisi; sevkiyat ayrıntısı içermez.</summary>
-    [HttpGet("/yuk/air/ucak/{trackId}")]
+    [HttpGet("/yuk/air/ucak/{trackId}"), Authorize(Policy = ModePolicy.Air)]
     public async Task<IActionResult> Plane(string trackId, CancellationToken ct)
     {
         if (await DenyAsync(TransportModes.Air, ct) is { } deny) return deny;
@@ -155,8 +157,11 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
 
     /// <summary>Bağlanabilecek taşıtlar (canlı ya da simüle).</summary>
     [HttpGet("/yuk/{mode}/tasitlar"), Authorize(Roles = Ops)]
-    public IActionResult Candidates(string mode, string? q) =>
-        TransportModes.IsValid(mode) ? Json(panel.Candidates(mode, q)) : NotFound();
+    public async Task<IActionResult> Candidates(string mode, string? q, CancellationToken ct)
+    {
+        if (await DenyAsync(mode, ct) is { } deny) return deny;
+        return ModeRoles.IsOperator(User, mode) ? Json(panel.Candidates(mode, q)) : Forbid();
+    }
 
     public sealed class LinkInput
     {
@@ -167,7 +172,8 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
     [HttpPost("/yuk/{mode}/{reference}/tasit"), ValidateAntiForgeryToken, Authorize(Roles = Ops)]
     public async Task<IActionResult> Link(string mode, string reference, LinkInput input, CancellationToken ct)
     {
-        if (!TransportModes.IsValid(mode)) return NotFound();
+        if (await DenyAsync(mode, ct) is { } deny) return deny;
+        if (!ModeRoles.IsOperator(User, mode)) return Forbid();
         return await panel.LinkAsync(mode, reference, input.TrackId, Scope, ct)
             ? Ok(new { ok = true, trackId = string.IsNullOrWhiteSpace(input.TrackId) ? null : input.TrackId.Trim() })
             : NotFound();
@@ -175,22 +181,22 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
 
     // ---------- booking ----------
 
-    [HttpGet("/Deniz/Yeni")]
+    [HttpGet("/Deniz/Yeni"), Authorize(Policy = ModePolicy.Sea)]
     public Task<IActionResult> NewSea(CancellationToken ct) => NewAsync(TransportModes.Sea, null, ct);
 
-    [HttpGet("/Hava/Yeni")]
+    [HttpGet("/Hava/Yeni"), Authorize(Policy = ModePolicy.Air)]
     public Task<IActionResult> NewAir(CancellationToken ct) => NewAsync(TransportModes.Air, null, ct);
 
-    [HttpGet("/Demiryolu/Yeni")]
+    [HttpGet("/Demiryolu/Yeni"), Authorize(Policy = ModePolicy.Rail)]
     public Task<IActionResult> NewRail(CancellationToken ct) => NewAsync(TransportModes.Rail, null, ct);
 
-    [HttpPost("/Deniz/Yeni"), ValidateAntiForgeryToken]
+    [HttpPost("/Deniz/Yeni"), ValidateAntiForgeryToken, Authorize(Policy = ModePolicy.Sea)]
     public Task<IActionResult> CreateSea(FreightBookingInput input, CancellationToken ct) => CreateAsync(TransportModes.Sea, input, ct);
 
-    [HttpPost("/Hava/Yeni"), ValidateAntiForgeryToken]
+    [HttpPost("/Hava/Yeni"), ValidateAntiForgeryToken, Authorize(Policy = ModePolicy.Air)]
     public Task<IActionResult> CreateAir(FreightBookingInput input, CancellationToken ct) => CreateAsync(TransportModes.Air, input, ct);
 
-    [HttpPost("/Demiryolu/Yeni"), ValidateAntiForgeryToken]
+    [HttpPost("/Demiryolu/Yeni"), ValidateAntiForgeryToken, Authorize(Policy = ModePolicy.Rail)]
     public Task<IActionResult> CreateRail(FreightBookingInput input, CancellationToken ct) => CreateAsync(TransportModes.Rail, input, ct);
 
     private async Task<IActionResult> NewAsync(string mode, FreightBookingInput? input, CancellationToken ct, string? error = null)

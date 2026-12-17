@@ -79,8 +79,11 @@ public class FreightToolsTests
         foreach (var name in new[] { "delayed_shipments", "demurrage_risk" })
             Assert.DoesNotContain("OTHER-SEA", (await tools.ExecuteAsync(Staff1, Call(name, new { daysAhead = 30 }), default))!.Content);
 
-        // Operasyon ekibi hepsini görür.
-        Assert.Contains("OTHER-SEA", (await tools.ExecuteAsync(Dispatcher, Call("list_shipments", new { mode = "sea" }), default))!.Content);
+        // Admin hepsini görür; Dispatcher kurye modundadır, yük sevkiyatlarını asistan üzerinden de göremez (mod izolasyonu).
+        Assert.Contains("OTHER-SEA", (await tools.ExecuteAsync(new AssistantContext("adm-1", Roles.Admin, null), Call("list_shipments", new { mode = "sea" }), default))!.Content);
+        var leak = await tools.ExecuteAsync(Dispatcher, Call("list_shipments", new { mode = "sea" }), default);
+        Assert.True(leak!.IsError);
+        Assert.DoesNotContain("OTHER-SEA", leak.Content);
         // Sevkiyat aracı değilse null: AssistantTools kendi araçlarına bakar.
         Assert.Null(await tools.ExecuteAsync(Staff1, Call("get_late_orders"), default));
     }

@@ -12,8 +12,8 @@ namespace KuryeOps.Web.Services.Feeds;
 /// Mağaza personeli paketinde olmayan moda abone olamaz. Konumlar kamuya açık türdendir (gemi/uçak/tren);
 /// sevkiyat ayrıntısı bu kanaldan gitmez, sayfa onu yetkili uç noktadan çeker.
 /// </summary>
-[Authorize(Roles = Roles.Admin + "," + Roles.Dispatcher + "," + Roles.MerchantStaff)]
-public sealed class FeedHub(FeedSubscriptions subscriptions, IFeatureGate features) : Hub
+[Authorize(Roles = Roles.Admin + "," + Roles.MerchantStaff + "," + Roles.SeaOperator + "," + Roles.AirOperator + "," + Roles.RailOperator)]
+public sealed class FeedHub(FeedSubscriptions subscriptions, KuryeOps.Web.Services.Modes.IModeAccess modes) : Hub
 {
     public const string Path = "/hubs/feed";
     public const string PositionsMessage = "positions";
@@ -22,12 +22,8 @@ public sealed class FeedHub(FeedSubscriptions subscriptions, IFeatureGate featur
     {
         if (!FeedModes.IsValid(mode)) return false;
         var user = Context.User!;
-        if (!user.IsInRole(Roles.Admin) && !user.IsInRole(Roles.Dispatcher))
-        {
-            if (!int.TryParse(user.FindFirst(AppClaims.MerchantId)?.Value, out var merchantId)
-                || !await features.IsEnabledAsync(merchantId, Features.ForMode(mode), Context.ConnectionAborted))
-                return false;
-        }
+        // Yalnızca kullanıcının izinli modu (rol ∩ firma paketi); Admin hepsi.
+        if (!await modes.CanAccessAsync(user, mode, Context.ConnectionAborted)) return false;
         subscriptions.Set(Context.ConnectionId, mode, BoundingBox.Sanitize(south, west, north, east));
         return true;
     }

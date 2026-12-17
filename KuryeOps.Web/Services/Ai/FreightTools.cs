@@ -59,6 +59,9 @@ public sealed partial class FreightTools(IShipmentQueries queries, TimeProvider 
     public async Task<ToolOutcome?> ExecuteAsync(AssistantContext ctx, LlmToolCall call, CancellationToken ct)
     {
         if (!Handles(call.Name)) return null;
+        // Mod izolasyonu: rolü hiçbir yük modunu kapsamıyorsa (ör. Dispatcher = kurye modu) sevkiyat verisi verilmez.
+        if (!KuryeOps.Web.Services.Modes.ModeRoles.ModesOf([ctx.Role]).Any(TransportModes.IsValid))
+            return Error("Yük sevkiyatları bu kullanıcının taşıma modunda değil.");
         JsonNode? args = null;
         try { args = JsonNode.Parse(string.IsNullOrWhiteSpace(call.ArgumentsJson) ? "{}" : call.ArgumentsJson); }
         catch (JsonException) { }

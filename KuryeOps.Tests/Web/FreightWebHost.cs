@@ -78,6 +78,7 @@ public sealed class FreightWebHost
         builder.Services.AddScoped<IShipmentQueries, ShipmentQueries>();
         builder.Services.AddScoped<DbPositionLookup>();
         builder.Services.AddScoped<IPositionLookup, CachedPositionLookup>();
+        KuryeOps.Web.Services.Modes.ModeAccessServiceCollectionExtensions.AddModeAccess(builder.Services);
         builder.Services.AddScoped<IFreightModeAccess, FreightModeAccess>();
         builder.Services.AddScoped<FreightPanelService>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Tracking.ITrackingService, NoOrders>();

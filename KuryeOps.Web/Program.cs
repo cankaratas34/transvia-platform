@@ -1,4 +1,4 @@
-﻿using KuryeOps.Web.Services.Admin;
+using KuryeOps.Web.Services.Admin;
 using KuryeOps.Web.Services.Couriers;
 using KuryeOps.Web.Infrastructure;
 using KuryeOps.Web.Api;
@@ -188,6 +188,8 @@ builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentService, KuryeOps.Web.Services.Freight.ShipmentService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentQueries, KuryeOps.Web.Services.Freight.ShipmentQueries>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.DbPositionLookup>();
+// Mod izolasyonu: "Mode:{mod}" politikaları ve kullanıcının izinli modları (rol ∩ firma paketi).
+KuryeOps.Web.Services.Modes.ModeAccessServiceCollectionExtensions.AddModeAccess(builder.Services);
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IFreightModeAccess, KuryeOps.Web.Services.Freight.FreightModeAccess>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.FreightPanelService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentTracking, KuryeOps.Web.Services.Freight.ShipmentTracking>();

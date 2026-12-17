@@ -83,7 +83,11 @@ public class AuthorizationMatrixTests
         var block = Regex.Match(doc, "<!-- yetki-matrisi -->(.*?)<!-- /yetki-matrisi -->", RegexOptions.Singleline);
         Assert.True(block.Success, "GUVENLIK.md içinde yetki-matrisi bölümü yok.");
 
-        string[] roles = ["anon", "Admin", "Dispatcher", "MerchantStaff", "Courier"];
+        // Sütunlar başlık satırından okunur ("Girişsiz" = anonim); mod rolleri eklendikçe tablo genişler.
+        var header = block.Groups[1].Value.Split('\n').Select(l => l.Trim()).First(l => l.StartsWith("| Uç nokta"));
+        var roles = header.Trim('|').Split('|').Skip(1).Select(c => c.Trim()).Select(c => c == "Girişsiz" ? "anon" : c).ToArray();
+        string[] required = ["anon", "Admin", "Dispatcher", "MerchantStaff", "Courier", "SeaOperator", "AirOperator", "RailOperator", "CargoOperator", "CargoCourier"];
+        Assert.True(required.All(roles.Contains), "Tabloda eksik rol sütunu: " + string.Join(", ", required.Except(roles)));
         var rows = block.Groups[1].Value.Split('\n')
             .Select(l => l.Trim()).Where(l => l.StartsWith("| `")).ToList();
         Assert.True(rows.Count >= 15, $"Tabloda yalnızca {rows.Count} satır var.");

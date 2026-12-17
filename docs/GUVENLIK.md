@@ -27,55 +27,55 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 ✓ = girebilir, ✗ = giremez (girişsiz: giriş sayfasına yönlenir ya da API'de 401; girişli: erişim reddi ya da API'de 403), anahtar = yalnızca `X-Api-Key` ile.
 
 <!-- yetki-matrisi -->
-| Uç nokta | Girişsiz | Admin | Dispatcher | MerchantStaff | Courier |
-|---|---|---|---|---|---|
-| `GET /Account/Login` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `POST /Account/Logout` | ✗ | ✓ | ✓ | ✓ | ✓ |
-| `GET /Dashboard/Index` | ✗ | ✓ | ✓ | ✗ | ✗ |
-| `GET /api/dashboard/overview` | ✗ | ✓ | ✓ | ✗ | ✗ |
-| `GET /api/sla/open-count` | ✗ | ✓ | ✓ | ✗ | ✗ |
-| `GET /Orders/Index` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `GET /Orders/Details/{id}` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `POST /Orders/Advance/{id}` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `POST /Orders/Assign/{id}` | ✗ | ✓ | ✓ | ✗ | ✗ |
-| `GET /Notifications/Index` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `GET /Raporlar` | ✗ | ✓ | ✓ | ✗ | ✗ |
-| `GET /Yonetim` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `POST /Yonetim/{key}/{id}/sil` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `GET /Yonetim/kurye-belgeleri/{id:int}/dosya` | ✗ | ✓ | ✓ | ✗ | ✗ |
-| `GET /ApiKeys/Index` | ✗ | ✓ | ✗ | ✗ | ✗ |
-| `GET /Entegrasyonum` | ✗ | ✗ | ✗ | ✓ | ✗ |
-| `GET /DemoKontrol` | ✗ | ✓ | ✗ | ✗ | ✗ |
-| `POST /Entegrasyonum/gonderim/{id:long}/yeniden` | ✗ | ✗ | ✗ | ✓ | ✗ |
-| `GET /docs/api` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `GET /Firmalar` | ✗ | ✓ | ✗ | ✗ | ✗ |
-| `POST /asistan/sor` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `POST /Sector/Select` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `POST /Demo/Refresh` | ✗ | ✓ | ✗ | ✗ | ✗ |
-| `GET /Courier` | ✗ | ✓ | ✗ | ✗ | ✓ |
-| `POST /Courier/Delivery/{id:int}/Advance` | ✗ | ✓ | ✗ | ✗ | ✓ |
-| `POST /api/courier/location` | ✗ | ✗ | ✗ | ✗ | ✓ |
-| `GET /t/{token}` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `POST /t/{token}/puan` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `POST /api/v1/orders` | anahtar | anahtar | anahtar | anahtar | anahtar |
-| `GET /api/v1/orders/{orderNo}` | anahtar | anahtar | anahtar | anahtar | anahtar |
-| `GET /Deniz` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `POST /yuk/{mode}/{reference}/tas` | ✗ | ✓ | ✓ | ✗ | ✗ |
-| `POST /api/v1/shipments` | anahtar | anahtar | anahtar | anahtar | anahtar |
-| `GET /Hava` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `GET /Demiryolu` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `GET /Deniz/Yeni` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `POST /Deniz/Yeni` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `GET /yuk/{mode}/liste` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `GET /yuk/{mode}/{reference}/panel` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `GET /yuk/{mode}/{reference}/veri` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `GET /yuk/air/ucak/{trackId}` | ✗ | ✓ | ✓ | ✓ | ✗ |
-| `GET /yuk/{mode}/tasitlar` | ✗ | ✓ | ✓ | ✗ | ✗ |
-| `POST /yuk/{mode}/{reference}/tasit` | ✗ | ✓ | ✓ | ✗ | ✗ |
-| `GET /t/{token}/data` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `GET /api/v1/shipments/{reference}` | anahtar | anahtar | anahtar | anahtar | anahtar |
-| `POST /api/v1/shipments/{reference}/milestones` | anahtar | anahtar | anahtar | anahtar | anahtar |
-| `GET /api/v1/shipments/{reference}/position` | anahtar | anahtar | anahtar | anahtar | anahtar |
+| Uç nokta | Girişsiz | Admin | Dispatcher | MerchantStaff | Courier | SeaOperator | AirOperator | RailOperator | CargoOperator | CargoCourier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `GET /Account/Login` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `POST /Account/Logout` | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `GET /Dashboard/Index` | ✗ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /api/dashboard/overview` | ✗ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /api/sla/open-count` | ✗ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /Orders/Index` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /Orders/Details/{id}` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /Orders/Advance/{id}` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /Orders/Assign/{id}` | ✗ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /Notifications/Index` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /Raporlar` | ✗ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /Yonetim` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /Yonetim/{key}/{id}/sil` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /Yonetim/kurye-belgeleri/{id:int}/dosya` | ✗ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /ApiKeys/Index` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /Entegrasyonum` | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /DemoKontrol` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /Entegrasyonum/gonderim/{id:long}/yeniden` | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /docs/api` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `GET /Firmalar` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /asistan/sor` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /Sector/Select` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /Demo/Refresh` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /Courier` | ✗ | ✓ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /Courier/Delivery/{id:int}/Advance` | ✗ | ✓ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /api/courier/location` | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /t/{token}` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `POST /t/{token}/puan` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `POST /api/v1/orders` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
+| `GET /api/v1/orders/{orderNo}` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
+| `GET /Deniz` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ |
+| `POST /yuk/{mode}/{reference}/tas` | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
+| `POST /api/v1/shipments` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
+| `GET /Hava` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ |
+| `GET /Demiryolu` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ |
+| `GET /Deniz/Yeni` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ |
+| `POST /Deniz/Yeni` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ |
+| `GET /yuk/{mode}/liste` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
+| `GET /yuk/{mode}/{reference}/panel` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
+| `GET /yuk/{mode}/{reference}/veri` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
+| `GET /yuk/air/ucak/{trackId}` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ |
+| `GET /yuk/{mode}/tasitlar` | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
+| `POST /yuk/{mode}/{reference}/tasit` | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
+| `GET /t/{token}/data` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `GET /api/v1/shipments/{reference}` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
+| `POST /api/v1/shipments/{reference}/milestones` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
+| `GET /api/v1/shipments/{reference}/position` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
 <!-- /yetki-matrisi -->
 
 Tüm eylemlerin tam listesi ve rol başına beklenen HTTP sonucu `scripts/smoke-crawl.ps1` ile gerçek uygulamada doğrulanır (`docs/QA_RAPORU.md`).
@@ -107,9 +107,9 @@ Hub'lar denetleyici değildir; yetki matrisi testinin dışında kalırlar, kend
 ## 3b. Yük taşımacılığı (deniz, hava, demiryolu)
 
 - **Takip linki (sevkiyat):** görünüme ve `/t/{token}/data`'ya yalnızca `ShipmentTrackingView` gider (beyaz liste). Bu kayıtta referans, taşıt adı, liman / havalimanı / istasyon adları, rota, ilerleme ve taşların adı ile saati var. Firma, gönderici ve alıcı, yük tanımı, konteyner / HBL / AWB / senet numaraları, ücret ve demuraj, iç not, taş notu, taşı kimin işaretlediği ve dış referans yok. `ShipmentTrackingTests.Page_never_contains_charges_internal_notes_or_other_shipments` bunu sınar. Sayfa `noindex` ve `no-referrer`; işaretleme düğmesi ve panel bağlantısı yoktur.
-- **Kapsam:** mağaza personeli yalnızca kendi firmasının sevkiyatlarını görür. Başka firmanın referansı panelde de API'de de 404 döner (varlığı sızdırılmaz). Kilometre taşını yalnızca Admin ve Dispatcher işaretler (panel). API'de bunun için `milestones:write` kapsamı gerekir; aynı taş ikinci kez işaretlenir ya da sıra atlanırsa 409 döner.
+- **Kapsam:** mağaza personeli yalnızca kendi firmasının sevkiyatlarını görür. Başka firmanın referansı panelde de API'de de 404 döner (varlığı sızdırılmaz). Kilometre taşını yalnızca Admin ve o modun operatörü (SeaOperator / AirOperator / RailOperator) işaretler (panel). API'de bunun için `milestones:write` kapsamı gerekir; aynı taş ikinci kez işaretlenir ya da sıra atlanırsa 409 döner.
 - **Paket:** paketin kapsamadığı mod API'de `403 mode_not_in_plan` döner. Panelde menüde görünmez, adresi elle yazılırsa yükseltme ekranı 403 ile açılır.
-- **Canlı akış anahtarları** (`Feeds:AisStream:ApiKey`, `Feeds:OpenSky:ClientId/ClientSecret`) yalnızca user-secrets'ta ya da Docker `.env`'de durur. Bağlantıyı sunucu kurar, anahtar tarayıcıya hiç gitmez. Dış kaynaklara yalnızca izleme kutusu ve proje adı (`Digitraffic-User`) gönderilir, kullanıcı ya da müşteri verisi gönderilmez. `/hubs/feed` yalnızca Admin, Dispatcher ve MerchantStaff içindir. Mağaza paketindeki modlara abone olabilir, mesajlar yalnızca görünür kutudaki taşıtları taşır.
+- **Canlı akış anahtarları** (`Feeds:AisStream:ApiKey`, `Feeds:OpenSky:ClientId/ClientSecret`) yalnızca user-secrets'ta ya da Docker `.env`'de durur. Bağlantıyı sunucu kurar, anahtar tarayıcıya hiç gitmez. Dış kaynaklara yalnızca izleme kutusu ve proje adı (`Digitraffic-User`) gönderilir, kullanıcı ya da müşteri verisi gönderilmez. `/hubs/feed` yalnızca Admin, MerchantStaff ve yük modu operatörleri içindir. Her kullanıcı yalnızca izinli moduna (rol ∩ firma paketi) abone olabilir, mesajlar yalnızca görünür kutudaki taşıtları taşır.
 - **Asistan araçları** (`list_shipments`, `get_shipment`, `delayed_shipments`, `demurrage_risk`, `draft_customer_update`) salt okunurdur ve çağıranın firmasıyla sınırlıdır. Modele iç not ve takip token'ı gitmez. Müşteri metni yalnızca taslaktır, gönderilmez. Araçlar ek paket kapısının arkasındadır.
 
 ## 4. HTTP başlıkları ve çerezler
