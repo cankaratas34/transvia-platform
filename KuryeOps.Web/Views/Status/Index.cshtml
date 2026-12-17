@@ -1,0 +1,170 @@
+@model KuryeOps.Web.Controllers.StatusPageViewModel
+@using System.Globalization
+@using KuryeOps.Web.Services.Status
+@{
+    Layout = "_SiteLayout";
+    var t = Model.Text;
+    var st = t.Status;
+    var r = Model.Report;
+    ViewData["Title"] = st.H1;
+    var culture = CultureInfo.GetCultureInfo(t.Lang == "en" ? "en-GB" : "tr-TR");
+    DateTime Local(DateTime utc) => utc + ServiceStatusQuery.IstanbulOffset;
+    string Pct(double? v) => v is { } x ? (t.Lang == "en" ? x.ToString("0.00", culture) + "%" : "%" + x.ToString("0.00", culture)) : "—";
+    string Ms(int? v) => v is { } x ? x.ToString("N0", culture) + " ms" : "—";
+    string Css(string? status) => status switch { "Outage" => "down", "Degraded" => "warn", "Operational" => "ok", _ => "none" };
+    string Duration(DateTime from, DateTime to)
+    {
+        var m = Math.Max(1, (int)Math.Round((to - from).TotalMinutes));
+        var (h, mm) = (m / 60, m % 60);
+        return t.Lang == "en"
+            ? (h > 0 ? $"{h} h {mm} min" : $"{mm} min")
+            : (h > 0 ? $"{h} sa {mm} dk" : $"{mm} dk");
+    }
+    string Title(IncidentView i) => i.IsAutomatic ? string.Format(st.Auto, st.NameOf(i.Service)) : i.Title;
+    string IncStatus(string s) => st.IncidentStatus.TryGetValue(s, out var l) ? l : s;
+    var affected = r.Services.Where(s => s.Status == r.Overall && r.Overall != HealthLevel.Operational).ToList();
+    var bannerText = r.Overall switch
+    {
+        HealthLevel.Outage when affected.All(a => a.Service == StatusServiceCodes.Realtime) => st.DownText,
+        HealthLevel.Degraded when affected.All(a => a.Service == StatusServiceCodes.Api) => st.WarnText,
+        HealthLevel.Operational => st.OkText,
+        _ => string.Join(" · ", affected.Select(a => st.NameOf(a.Service) + ": " + st.Label(a.Status)))
+    };
+    var bannerTitle = r.Overall switch { HealthLevel.Outage => st.DownTitle, HealthLevel.Degraded => st.WarnTitle, _ => st.OkTitle };
+    var glyph = r.Overall switch { HealthLevel.Outage => "✕", HealthLevel.Degraded => "!", _ => "✓" };
+    var phone = t.Ct.FirstOrDefault(c => c.H.StartsWith("tel:"));
+    var mail = t.Ct.FirstOrDefault(c => c.H.StartsWith("mailto:"));
+}
+@section Head {
+    <meta http-equiv="refresh" content="60" />
+    <meta name="robots" content="noindex" />
+}
+<section class="status-page">
+    <div class="inner mid">
+        <div class="crumbs"><a href="/">@st.Crumb</a> › @st.H1</div>
+        <h1>@st.H1</h1>
+        <p class="sub">@st.Sub</p>
+        <div class="upd">@st.Upd @(r.LastCheckUtc is { } lc ? Local(lc).ToString("d MMM yyyy HH:mm", culture) : "—")</div>
+
+        @if (r.Overall is null)
+        {
+            <div class="banner none" role="status"><span class="glyph" aria-hidden="true">–</span><div><div class="bt">@st.Nodata</div></div></div>
+        }
+        else
+        {
+            <div class="banner @Css(r.Overall)" role="status"><span class="glyph" aria-hidden="true">@glyph</span><div><div class="bt">@bannerTitle</div><div class="bp">@bannerText</div></div></div>
+        }
+
+        <div class="tiles" data-tiles><div class="card"><div class="k">@st.Tiles[0]</div><div class="v @Css(r.Overall)">@st.Label(r.Overall)</div></div><div class="card"><div class="k">@st.Tiles[1]</div><div class="v">@Pct(r.Availability90)</div></div><div class="card"><div class="k">@st.Tiles[2]</div><div class="v">@Ms(r.AvgApiMs)</div></div><div class="card"><div class="k">@st.Tiles[3]</div><div class="v">@r.Incidents30</div></div></div>
+
+        @if (r.Current.Count > 0)
+        {
+            foreach (var i in r.Current)
+            {
+                <div class="card incident @(r.Services.FirstOrDefault(s => s.Service == i.Service)?.Status == HealthLevel.Outage ? "down" : "warn")">
+                    <div class="inc-head">
+                        <div><div class="k">@st.IncidentHead</div><div class="it">@Title(i)</div></div>
+                        <span class="pill">@IncStatus(i.Status)</span>
+                    </div>
+                    <div class="updates">
+                        @foreach (var u in i.Updates)
+                        {
+                            <div class="u"><time datetime="@u.AtUtc.ToString("O")">@Local(u.AtUtc).ToString("HH:mm", culture)</time><span>@IncStatus(u.Status)@(u.Note is { } n ? ": " + n : "")</span></div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="card maint"><div class="k">@st.MaintenanceHead</div><p>@st.MaintenanceText</p></div>
+        }
+
+        <h2 class="sh">@st.Svch</h2>
+        <div class="svc-list">
+            @foreach (var s in r.Services)
+            {
+                var meta = st.Services.FirstOrDefault(x => x.Id == s.Service);
+                <div class="card svc-row" data-service="@s.Service">
+                    <div class="svc-top">
+                        <div class="svc-name"><div class="n">@(meta?.N ?? s.Service)</div><div class="d">@meta?.D</div></div>
+                        <div class="svc-nums">
+                            <div><div class="k">@st.Ms</div><div class="nv">@Ms(s.ResponseMs)</div></div>
+                            <div><div class="k">@st.Up</div><div class="nv">@Pct(s.Availability90)</div></div>
+                            <span class="pill @Css(s.Status)">@st.Label(s.Status)</span>
+                        </div>
+                    </div>
+                    <div class="bars" data-bars aria-hidden="true">
+                        @for (var d = 0; d < s.Days.Count; d++)
+                        {
+                            var day = Local(r.NowUtc).Date.AddDays(d - s.Days.Count + 1);
+                            <span class="b @Css(s.Days[d])" title="@day.ToString("d MMM", culture) · @st.Label(s.Days[d])"></span>
+                        }
+                    </div>
+                    <div class="bars-axis"><span>@st.D90</span><span>@st.Dnow</span></div>
+                </div>
+            }
+        </div>
+
+        <div class="card chart">
+            <div class="chart-head">
+                <div class="ct">@st.Cht</div>
+                <div class="legend"><span><i class="avg"></i>@st.Cl[0]</span><span><i class="p95"></i>@st.Cl[1]</span></div>
+            </div>
+            @if (r.Chart.Count == 0)
+            {
+                <p class="muted">—</p>
+            }
+            else
+            {
+                const double W = 1000, H = 220, P = 30;
+                var max = Math.Max(100, r.Chart.Max(p => p.P95Ms)) * 1.15;
+                var start = r.NowUtc.AddHours(-24);
+                double X(DateTime h) => P + (W - 2 * P) * Math.Clamp((h.AddMinutes(30) - start).TotalHours / 24, 0, 1);
+                double Y(int ms) => H - P - (H - 2 * P) * ms / max;
+                string Line(Func<ChartPoint, int> f) => string.Join(" ", r.Chart.Select(p => $"{X(p.HourUtc).ToString("0.#", CultureInfo.InvariantCulture)},{Y(f(p)).ToString("0.#", CultureInfo.InvariantCulture)}"));
+                <svg class="chart-svg" viewBox="0 0 @W @H" role="img" aria-label="@st.Cht">
+                    @foreach (var g in new[] { 0.0, 0.5, 1.0 })
+                    {
+                        var y = H - P - (H - 2 * P) * g;
+                        <line class="grid" x1="@P" x2="@(W - P)" y1="@y.ToString("0.#", CultureInfo.InvariantCulture)" y2="@y.ToString("0.#", CultureInfo.InvariantCulture)" />
+                        @Html.Raw($"<text class=\"lbl\" x=\"2\" y=\"{(y - 4).ToString("0.#", CultureInfo.InvariantCulture)}\">{(int)(max * g)} ms</text>")
+                    }
+                    <polyline class="p95" points="@Line(p => p.P95Ms)" />
+                    <polyline class="avg" points="@Line(p => p.AvgMs)" />
+                    @for (var k = 0; k <= 4; k++)
+                    {
+                        var at = start.AddHours(6 * k);
+                        var lx = (P + (W - 2 * P) * k / 4.0 - (k == 4 ? 30 : 12)).ToString("0.#", CultureInfo.InvariantCulture);
+                        var lt = System.Net.WebUtility.HtmlEncode(k == 4 ? st.Dnow : Local(at).ToString("HH:mm", culture));
+                        @Html.Raw($"<text class=\"lbl\" x=\"{lx}\" y=\"{H - 6}\">{lt}</text>")
+                    }
+                </svg>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="status-page history" data-history>
+    <div class="inner mid">
+        <h2 class="sh">@st.HistoryHead</h2>
+        <div class="hist">
+            @if (r.Past.Count == 0)
+            {
+                <div class="h-row"><span class="muted">@st.NoHistory</span></div>
+            }
+            @foreach (var i in r.Past)
+            {
+                <div class="h-row"><span class="hd">@Local(i.StartedUtc).ToString("d MMM yyyy", culture)</span><span class="ht">@Title(i)</span><span class="hr">@st.Resolved · @Duration(i.StartedUtc, i.ResolvedUtc!.Value)</span></div>
+            }
+        </div>
+        <div class="help-band">
+            <div><div class="hh">@st.HelpHead</div><div class="hp">@st.HelpText</div></div>
+            <div class="help-links">
+                @if (phone is not null) { <a href="@phone.H">@phone.V</a> }
+                @if (mail is not null) { <a href="@mail.H">@mail.V</a> }
+                <a class="btn" href="/">@st.HelpButton</a>
+            </div>
+        </div>
+    </div>
+</section>

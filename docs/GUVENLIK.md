@@ -97,6 +97,11 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `POST /Hesap/firma` | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `GET /Teklifler` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `POST /Teklifler/{id:int}/durum` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /Durum` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `GET /Durum.json` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `GET /Durum/Duyurular` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /Durum/Duyurular` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /Durum/Duyurular/{id:int}` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 <!-- /yetki-matrisi -->
 
 Tüm eylemlerin tam listesi ve rol başına beklenen HTTP sonucu `scripts/smoke-crawl.ps1` ile gerçek uygulamada doğrulanır (`docs/QA_RAPORU.md`).

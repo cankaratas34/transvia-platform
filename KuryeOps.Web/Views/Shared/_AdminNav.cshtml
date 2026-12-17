@@ -12,6 +12,8 @@
         <h3>Platform</h3>
         <a href="/Firmalar" aria-current="@(controller == "Companies" ? "page" : null)">Firmalar ve paketler</a>
         <a asp-controller="ApiKeys" asp-action="Index" aria-current="@(controller == "ApiKeys" ? "page" : null)">Entegrasyon (API, webhook)</a>
+        <a href="/Teklifler" aria-current="@(controller == "Quotes" ? "page" : null)">Teklif talepleri</a>
+        <a href="/Durum/Duyurular" aria-current="@(controller == "StatusPage" ? "page" : null)">Servis duyuruları</a>
         <a href="/docs/api">API belgesi</a>
         @if (Env.IsDevelopment())
         {

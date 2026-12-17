@@ -107,5 +107,6 @@ public sealed class UtcFixedTime(DateTime utc) : TimeProvider
 {
     public DateTime Utc { get; set; } = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
     public override DateTimeOffset GetUtcNow() => new(Utc);
+    public void Advance(TimeSpan by) => Utc += by;
     public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.CreateCustomTimeZone("TR", TimeSpan.FromHours(3), "TR", "TR");
 }

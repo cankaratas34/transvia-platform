@@ -1,0 +1,72 @@
+@model IReadOnlyList<KuryeOps.Web.Models.Entities.ServiceIncident>
+@using KuryeOps.Web.Services.Status
+@{
+    ViewData["Title"] = "Servis duyuruları";
+    var labels = new Dictionary<string, string>
+    {
+        [IncidentStatuses.Investigating] = "İnceleniyor", [IncidentStatuses.Identified] = "Neden belirlendi",
+        [IncidentStatuses.Fixing] = "Çözüm uygulanıyor", [IncidentStatuses.Resolved] = "Çözüldü"
+    };
+}
+<div class="page-head">
+    <h1>Servis duyuruları</h1>
+    <p class="muted">Buradaki olaylar herkese açık <a href="/Durum">Servis Durumu</a> sayfasında "Güncel olay" olarak görünür; "Çözüldü" olunca geçmiş olaylara geçer. Kesinti ölçülen hizmet için olay otomatik açılır ve düzelince kendiliğinden kapanır.</p>
+</div>
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-info" role="status">@flash</div>
+}
+<form asp-antiforgery="true" method="post" action="/Durum/Duyurular" class="glass p-3 mb-4 row g-2 align-items-end">
+    <h2 class="h5 col-12">Yeni servis duyurusu</h2>
+    <div class="col-md-4"><label class="form-label" for="n-title">Olay başlığı</label><input id="n-title" class="form-control" name="Title" required maxlength="200" /></div>
+    <div class="col-md-3">
+        <label class="form-label" for="n-svc">Etkilenen hizmet</label>
+        <select id="n-svc" class="form-select" name="Service">
+            @foreach (var s in StatusServiceCodes.All)
+            {
+                <option value="@s">@ServiceStatusRecorder.TurkishName(s)</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label" for="n-st">Durum</label>
+        <select id="n-st" class="form-select" name="Status">
+            @foreach (var (code, label) in labels) { <option value="@code">@label</option> }
+        </select>
+    </div>
+    <div class="col-md-12"><label class="form-label" for="n-note">Güncelleme notu</label><textarea id="n-note" class="form-control" name="Note" rows="2" maxlength="2000"></textarea></div>
+    <div class="col-12"><button class="btn btn-primary" type="submit">Yayımla</button></div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <p class="muted">Henüz servis duyurusu yok.</p>
+}
+@foreach (var i in Model)
+{
+    <div class="glass p-3 mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div>
+                <strong>@i.Title</strong> <span class="muted">· @ServiceStatusRecorder.TurkishName(i.Service)@(i.IsAutomatic ? " · otomatik" : "")</span>
+                <div class="muted small">Başlangıç @i.StartedUtc.ToString("dd.MM.yyyy HH:mm") UTC@(i.ResolvedUtc is { } r ? " · çözüldü " + r.ToString("dd.MM.yyyy HH:mm") + " UTC" : "")</div>
+            </div>
+            <span class="badge text-bg-@(i.ResolvedUtc is null ? "warning" : "success") align-self-start">@labels.GetValueOrDefault(i.Status, i.Status)</span>
+        </div>
+        <ul class="small mt-2 mb-2">
+            @foreach (var u in IncidentUpdates.Read(i.Updates).OrderByDescending(u => u.AtUtc))
+            {
+                <li>@u.AtUtc.ToString("dd.MM HH:mm") UTC · @labels.GetValueOrDefault(u.Status, u.Status)@(u.Note is { } n ? ": " + n : "")</li>
+            }
+        </ul>
+        <form asp-antiforgery="true" method="post" action="/Durum/Duyurular/@i.ServiceIncidentId" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small" for="u-st-@i.ServiceIncidentId">Durum</label>
+                <select id="u-st-@i.ServiceIncidentId" class="form-select form-select-sm" name="Status">
+                    @foreach (var (code, label) in labels) { <option value="@code" selected="@(code == i.Status)">@label</option> }
+                </select>
+            </div>
+            <div class="col-md-7"><label class="form-label small" for="u-n-@i.ServiceIncidentId">Güncelleme notu</label><input id="u-n-@i.ServiceIncidentId" class="form-control form-control-sm" name="Note" maxlength="2000" /></div>
+            <div class="col-md-2"><button class="btn btn-sm btn-outline-light w-100" type="submit">Güncelle</button></div>
+        </form>
+    </div>
+}

@@ -228,6 +228,36 @@ builder.Services.AddHttpClient(WebhookSenderService.HttpClientName, c => c.Timeo
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<WebhookSenderService>();
 
+// Servis Durumu (/Durum): 60 sn'de bir altı hizmet ölçülür (docs/GECE_RAPORU_4.md).
+builder.Services.Configure<KuryeOps.Web.Services.Status.StatusOptions>(builder.Configuration.GetSection(KuryeOps.Web.Services.Status.StatusOptions.Section));
+builder.Services.AddSingleton<KuryeOps.Web.Services.Status.StatusSnapshot>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Status.ServiceStatusQuery>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Status.ServiceStatusRecorder>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Status.ServiceHealthChecker>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Status.IDatabasePing, KuryeOps.Web.Services.Status.EfDatabasePing>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Status.IStatusHttp, KuryeOps.Web.Services.Status.SelfStatusHttp>();
+builder.Services.AddHttpClient(KuryeOps.Web.Services.Status.SelfStatusHttp.ClientName, c => c.Timeout = TimeSpan.FromSeconds(10))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient(KuryeOps.Web.Services.Status.MapsProbe.ClientName, c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(5);
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("Transvia-Okul-Projesi/1.0 (servis-durumu)");
+});
+builder.Services.AddScoped<KuryeOps.Web.Services.Status.IServiceProbe>(sp => new KuryeOps.Web.Services.Status.SelfHttpProbe(
+    KuryeOps.Web.Services.Status.StatusServiceCodes.Panel, "/Account/Login", sp.GetRequiredService<KuryeOps.Web.Services.Status.IStatusHttp>(),
+    sp.GetRequiredService<KuryeOps.Web.Services.Status.IDatabasePing>()));
+builder.Services.AddScoped<KuryeOps.Web.Services.Status.IServiceProbe>(sp => new KuryeOps.Web.Services.Status.SelfHttpProbe(
+    KuryeOps.Web.Services.Status.StatusServiceCodes.Tracking, "/t/health", sp.GetRequiredService<KuryeOps.Web.Services.Status.IStatusHttp>()));
+builder.Services.AddScoped<KuryeOps.Web.Services.Status.IServiceProbe>(sp => new KuryeOps.Web.Services.Status.SelfHttpProbe(
+    KuryeOps.Web.Services.Status.StatusServiceCodes.Api, "/api/v1/health", sp.GetRequiredService<KuryeOps.Web.Services.Status.IStatusHttp>()));
+builder.Services.AddScoped<KuryeOps.Web.Services.Status.IServiceProbe, KuryeOps.Web.Services.Status.WebhookProbe>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Status.IServiceProbe>(sp => new KuryeOps.Web.Services.Status.SelfHttpProbe(
+    KuryeOps.Web.Services.Status.StatusServiceCodes.Realtime, KuryeOps.Web.Services.Realtime.TrackHub.Path + "/negotiate?negotiateVersion=1",
+    sp.GetRequiredService<KuryeOps.Web.Services.Status.IStatusHttp>(), method: HttpMethod.Post));
+builder.Services.AddScoped<KuryeOps.Web.Services.Status.IServiceProbe, KuryeOps.Web.Services.Status.MapsProbe>();
+if (builder.Configuration.GetValue("Status:Enabled", true))
+    builder.Services.AddHostedService<KuryeOps.Web.Services.Status.ServiceHealthSampler>();
+
 // Demo: örnek veriyi yenileme ve canlı kurye hareketi (yalnızca Development)
 var demoOptions = builder.Configuration.GetSection(CourierSimulationOptions.Section).Get<CourierSimulationOptions>() ?? new();
 if (!builder.Environment.IsDevelopment()) demoOptions.LiveSimulation = false; // simülasyon yoksa ETA da ölçeklenmez
@@ -287,6 +317,9 @@ app.MapStaticAssets();
 
 app.MapOpenApi("/openapi/{documentName}.json");
 app.MapKuryeOpsHealth(detailed: app.Environment.IsDevelopment());
+// Servis Durumu ölçümü için iç kontroller (girişsiz, gövde yalnızca "ok"/"down"; veri yok). Sabit yol {token}'dan önce eşleşir.
+app.MapGet("/t/health", KuryeOps.Web.Services.Status.StatusEndpoints.DatabaseAsync).AllowAnonymous().DisableHttpMetrics();
+app.MapGet("/api/v1/health", KuryeOps.Web.Services.Status.StatusEndpoints.DatabaseAsync).AllowAnonymous().DisableHttpMetrics();
 app.MapHub<KuryeOps.Web.Services.Realtime.OpsHub>(KuryeOps.Web.Services.Realtime.OpsHub.Path);
 app.MapHub<KuryeOps.Web.Services.Realtime.TrackHub>(KuryeOps.Web.Services.Realtime.TrackHub.Path);
 app.MapHub<KuryeOps.Web.Services.Feeds.FeedHub>(KuryeOps.Web.Services.Feeds.FeedHub.Path);

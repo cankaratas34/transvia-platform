@@ -85,6 +85,55 @@ public sealed class SiteContent
     [JsonPropertyName("x_lang")] public string Language { get; init; } = "";
     [JsonPropertyName("x_hero_video")] public string HeroVideo { get; init; } = "";
 
+    public StatusText Status { get; init; } = new();
+
+    /// <summary>Servis Durumu sayfası metinleri (site-icerik.md "Servis Durumu sayfası" ve tasarım dosyası).</summary>
+    public sealed class StatusText
+    {
+        public sealed record Svc(string Id, string N, string D);
+        public string Crumb { get; init; } = "";
+        public string H1 { get; init; } = "";
+        public string Sub { get; init; } = "";
+        public string Upd { get; init; } = "";
+        public string Nodata { get; init; } = "";
+        [JsonPropertyName("ok_t")] public string OkTitle { get; init; } = "";
+        [JsonPropertyName("ok_p")] public string OkText { get; init; } = "";
+        [JsonPropertyName("warn_t")] public string WarnTitle { get; init; } = "";
+        [JsonPropertyName("warn_p")] public string WarnText { get; init; } = "";
+        [JsonPropertyName("down_t")] public string DownTitle { get; init; } = "";
+        [JsonPropertyName("down_p")] public string DownText { get; init; } = "";
+        [JsonPropertyName("lab_ok")] public string LabelOk { get; init; } = "";
+        [JsonPropertyName("lab_warn")] public string LabelWarn { get; init; } = "";
+        [JsonPropertyName("lab_down")] public string LabelDown { get; init; } = "";
+        public IReadOnlyList<string> Tiles { get; init; } = [];
+        public string Svch { get; init; } = "";
+        [JsonPropertyName("svc")] public IReadOnlyList<Svc> Services { get; init; } = [];
+        public string Ms { get; init; } = "";
+        public string Up { get; init; } = "";
+        public string D90 { get; init; } = "";
+        public string Dnow { get; init; } = "";
+        public string Cht { get; init; } = "";
+        public IReadOnlyList<string> Cl { get; init; } = [];
+        [JsonPropertyName("inc_h")] public string IncidentHead { get; init; } = "";
+        [JsonPropertyName("mn_h")] public string MaintenanceHead { get; init; } = "";
+        [JsonPropertyName("mn_p")] public string MaintenanceText { get; init; } = "";
+        [JsonPropertyName("hist_h")] public string HistoryHead { get; init; } = "";
+        public string Resolved { get; init; } = "";
+        [JsonPropertyName("ist")] public IReadOnlyDictionary<string, string> IncidentStatus { get; init; } = new Dictionary<string, string>();
+        public string Auto { get; init; } = "";
+        [JsonPropertyName("hp_h")] public string HelpHead { get; init; } = "";
+        [JsonPropertyName("hp_p")] public string HelpText { get; init; } = "";
+        [JsonPropertyName("hp_b")] public string HelpButton { get; init; } = "";
+        [JsonPropertyName("x_nohist")] public string NoHistory { get; init; } = "";
+
+        public string Label(string? status) => status switch
+        {
+            "Operational" => LabelOk, "Degraded" => LabelWarn, "Outage" => LabelDown, _ => "—"
+        };
+
+        public string NameOf(string service) => Services.FirstOrDefault(x => x.Id == service)?.N ?? service;
+    }
+
     /// <summary>Teklif formundaki mod kutuları: kod → etiket (Modes listesiyle aynı sıra).</summary>
     public IEnumerable<(string Code, string Label)> ModeOptions => Modes.Select((m, i) => (SiteLanguage.ModeCodes[i], m));
 }

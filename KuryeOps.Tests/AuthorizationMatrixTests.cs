@@ -20,7 +20,9 @@ public class AuthorizationMatrixTests
         "Account.Login", "Account.AccessDenied", "Home.Index", "Home.Status", "Home.Error",
         "Tracking.Index", "Tracking.Data", "Tracking.Rate", "Docs.Api",
         // Transvia açılış sitesi: dil seçimi, takip kutusu, kurumsal teklif formu (CSRF + bal küpü + hız sınırı).
-        "Site.Language", "Site.Lookup", "Site.Quote", "Site.Thanks"
+        "Site.Language", "Site.Lookup", "Site.Quote", "Site.Thanks",
+        // Servis Durumu: yalnızca hizmet durumları ve kamuya açık duyurular.
+        "StatusPage.Index", "StatusPage.Json"
     ];
 
     /// <summary>Rol sınırı olmadan her girişli kullanıcıya açık eylemler.</summary>
