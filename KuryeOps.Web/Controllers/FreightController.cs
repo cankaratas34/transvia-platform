@@ -18,7 +18,8 @@ namespace KuryeOps.Web.Controllers;
 /// Paket dışı mod: ekranda 403 + yükseltme mesajı; uç noktalarda 403.
 /// </summary>
 [Authorize(Roles = Roles.Admin + "," + Roles.MerchantStaff + "," + Roles.SeaOperator + "," + Roles.AirOperator + "," + Roles.RailOperator)]
-public sealed class FreightController(IFreightModeAccess access, FeedStatus feeds, FreightPanelService panel, IShipmentService shipments) : Controller
+public sealed class FreightController(IFreightModeAccess access, FeedStatus feeds, FreightPanelService panel, IShipmentService shipments,
+    PortOpsService ports) : Controller
 {
     private const string Ops = Roles.FreightOperators;
     private PanelScope Scope => PanelScope.For(User)!;
@@ -177,6 +178,25 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
         return await panel.LinkAsync(mode, reference, input.TrackId, Scope, ct)
             ? Ok(new { ok = true, trackId = string.IsNullOrWhiteSpace(input.TrackId) ? null : input.TrackId.Trim() })
             : NotFound();
+    }
+
+    // ---------- liman paneli (deniz) ----------
+
+    /// <summary>Limanlar (seçici).</summary>
+    [HttpGet("/yuk/sea/limanlar"), Authorize(Policy = ModePolicy.Sea)]
+    public async Task<IActionResult> Ports(CancellationToken ct)
+    {
+        if (await DenyAsync(TransportModes.Sea, ct) is { } deny) return deny;
+        return Json(await ports.PortsAsync(ct));
+    }
+
+    /// <summary>Liman detayı: rıhtım doluluğu, gelen/giden, demirdekiler, saha, gate, gümrük, vinç, demuraj riski.</summary>
+    [HttpGet("/yuk/sea/liman/{code}"), Authorize(Policy = ModePolicy.Sea)]
+    public async Task<IActionResult> Port(string code, CancellationToken ct)
+    {
+        if (await DenyAsync(TransportModes.Sea, ct) is { } deny) return deny;
+        var p = await ports.GetAsync(code.ToUpperInvariant(), Scope.MerchantId, ct);
+        return p is null ? NotFound() : PartialView("_PortPanel", p);
     }
 
     // ---------- booking ----------

@@ -3,7 +3,8 @@
 // - devicePixelRatio ölçekleme; ekran dışı varlıklar çizilmez; 180° boylamı yakınında dünya kopyası denenir.
 // - Konum güncellemesi (saniyede en çok bir) 900 ms içinde yumuşak geçişle uygulanır; varlık başına tek kayıt.
 // API: KoMap.create(elId, { mode, onSelect, interactive }) → { map, setEntities(list), select(id), flyTo(view), setShipmentRoute(path, progress) }
-// Varlık: { id, lat, lon, hdg, kind: 'ship'|'plane'|'train', label, ours, alt }
+// Varlık: { id, lat, lon, hdg, spd, kind: 'ship'|'plane'|'train', vk: 'container'|'tanker'|'bulk', label, ours, alt }
+// Seçenekler: trails (son konumlardan iz çizgisi), vectors (hız ve yön vektörü: 30 dakikada gidilecek yol).
 (function () {
   'use strict';
   const PLANE = new Path2D('M0,-10 L1.8,-3.5 L10,2 L10,4 L1.8,2 L1.4,7 L4,9 L4,10 L0,9 L-4,10 L-4,9 L-1.4,7 L-1.8,2 L-10,4 L-10,2 L-1.8,-3.5 Z');
@@ -60,8 +61,9 @@
         if (!e || !valid(e.lat, e.lon)) continue;
         seen.add(e.id);
         const it = this.items.get(e.id);
-        if (!it) { this.items.set(e.id, { cur: { lat: e.lat, lon: e.lon }, from: { lat: e.lat, lon: e.lon }, to: { lat: e.lat, lon: e.lon }, t0: now, e }); continue; }
+        if (!it) { this.items.set(e.id, { cur: { lat: e.lat, lon: e.lon }, from: { lat: e.lat, lon: e.lon }, to: { lat: e.lat, lon: e.lon }, t0: now, e, trail: [[e.lat, e.lon]] }); continue; }
         it.from = { ...it.cur };
+        if (this.opts.trails) { it.trail.push([e.lat, e.lon]); if (it.trail.length > 24) it.trail.shift(); }
         // 180° boylamını geçen hareket kısa yoldan: hedef boylamı başlangıca göre aç
         let lon = e.lon;
         if (lon - it.from.lon > 180) lon -= 360;
@@ -113,12 +115,17 @@
       const ac2 = css('--m-ac2'), ent = css('--m-entity'), soft = css('--m-ac2-soft');
       this.hits.length = 0;
       let ours = [];
+      const vk = { container: css('--m-vk-container'), tanker: css('--m-vk-tanker'), bulk: css('--m-vk-bulk') };
+      const zoom = this.map.getZoom();
       for (const [id, it] of this.items) {
         const e = it.e;
         const p = this.point(it.cur.lat, wrapLon(it.cur.lon));
         if (p.x < -20 || p.x > w + 20 || p.y < -20 || p.y > h + 20) continue;   // ekran dışı: çizme
+        const color = (e.vk && vk[e.vk]) || ent;
+        if (this.opts.trails && it.trail.length > 1 && zoom >= 4) this.trail(it, color);
+        if (this.opts.vectors && zoom >= 5 && Number.isFinite(e.spd) && e.spd > 1) this.vector(e, p, color);
         if (e.ours || id === this.selected) { ours.push([p, e, id]); continue; }
-        this.shape(e, p, false, ent);
+        this.shape(e, p, false, color);
         this.hits.push({ x: p.x, y: p.y, id });
       }
       // Bizim taşıtlarımız ve seçili olan en üstte, halkalı ve etiketli
@@ -148,6 +155,24 @@
       }
       ctx.restore();
     },
+    trail(it, color) {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.beginPath();
+      it.trail.forEach(([lat, lon], i) => { const q = this.point(lat, lon); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
+      const q = this.point(it.cur.lat, wrapLon(it.cur.lon)); ctx.lineTo(q.x, q.y);
+      ctx.strokeStyle = color; ctx.globalAlpha = .35; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.restore();
+    },
+    vector(e, p, color) {
+      // 30 dakikada gidilecek mesafe (km) → ekran pikseli; yön = heading
+      const km = e.spd * .5, a = (e.hdg || 0) * Math.PI / 180;
+      const dLat = km / 111 * Math.cos(a), dLon = km / (111 * Math.max(.2, Math.cos(e.lat * Math.PI / 180))) * Math.sin(a);
+      const q = this.point(e.lat + dLat, e.lon + dLon);
+      const ctx = this.ctx;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
+      ctx.strokeStyle = color; ctx.globalAlpha = .7; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    },
     label(text, x, y, color) {
       const ctx = this.ctx;
       ctx.font = '600 12px ' + css('--m-font');
@@ -175,7 +200,9 @@
       if (!hit) { this.tip.hidden = true; return; }
       const e = this.get(hit.id);
       const parts = [e.label || e.id];
-      if (Number.isFinite(e.spd)) parts.push(Math.round(e.spd) + ' km/sa');
+      if (e.vk) parts.push({ container: 'Konteyner', tanker: 'Tanker', bulk: 'Dökme yük' }[e.vk] || e.vk);
+      if (Number.isFinite(e.spd)) parts.push(this.opts.mode === 'sea' ? (e.spd / 1.852).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' kn' : Math.round(e.spd) + ' km/sa');
+      if (Number.isFinite(e.hdg)) parts.push(Math.round(e.hdg) + '°');
       if (Number.isFinite(e.alt) && e.alt > 0) parts.push(Math.round(e.alt).toLocaleString('tr-TR') + ' ft');
       this.tip.textContent = parts.join(' · ');
       this.tip.style.left = (hit.x + 14) + 'px';
@@ -225,7 +252,7 @@
     if (opts.interactive !== false) L.control.zoom({ position: 'bottomright', zoomInTitle: 'Yakınlaştır', zoomOutTitle: 'Uzaklaştır' }).addTo(map);
     const basemap = window.KoBasemaps.attach(map);
 
-    const layer = new EntityLayer({ mode, onSelect: opts.onSelect });
+    const layer = new EntityLayer({ mode, onSelect: opts.onSelect, trails: !!opts.trails, vectors: !!opts.vectors });
     layer.addTo(map);
     if (!map.getPane('route')) { map.createPane('route'); map.getPane('route').style.zIndex = 410; }
     let routeAll = null, routeDone = null;

@@ -156,6 +156,11 @@
   --m-coast: #1e4d6b;
   --m-border: rgba(255, 255, 255, .07);
   --m-entity: #8fd3c9;
+  /* Gemi türü renkleri (harita + açıklama) */
+  --m-vk-container: #5aa9ff;
+  --m-vk-tanker: #ff7a59;
+  --m-vk-bulk: #d4bd72;
+  --m-corridor: rgba(53, 208, 186, .28);
   --m-font: 'Barlow', system-ui, sans-serif;
   --m-head: 'Barlow Condensed', 'Barlow', sans-serif;
   --m-mono: 'Barlow Condensed', monospace;

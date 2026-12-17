@@ -32,14 +32,14 @@
     let ref = sel ? sel.dataset.selected : null;
     let unitId = null, framed = false;
     const view = window.KoMap.create('mode-map', {
-      mode,
+      mode, trails: !!cfg.trails, vectors: !!cfg.vectors,
       onSelect(e) { if (cfg.onEntity) cfg.onEntity(e); }
     });
     const stopsLayer = L.layerGroup().addTo(view.map);
 
     function decorate(list) {
       return list.map(p => ({
-        id: p.id, lat: p.lat, lon: p.lon, hdg: p.hdg, spd: p.spd, alt: p.alt, label: p.lbl, live: p.src === 'live',
+        id: p.id, lat: p.lat, lon: p.lon, hdg: p.hdg, spd: p.spd, alt: p.alt, label: p.lbl, live: p.src === 'live', vk: p.k || null,
         kind: cfg.kind, ours: unitId != null && p.uid === unitId
       }));
     }

@@ -47,6 +47,7 @@ public sealed class SimulatedWorld
         public double Speed;
         public string? Label;
         public string? From, To;
+        public string? Kind;
     }
 
     private sealed class Cargo
@@ -136,14 +137,14 @@ public sealed class SimulatedWorld
             {
                 var (lat, lon) = m.Path.At(m.D);
                 int? alt = m.Mode == TransportModes.Air ? Altitude(m.D / m.Path.LengthKm, true) : null;
-                list.Add(new PositionUpdate(m.Id, m.Mode, lat, lon, m.Speed, m.Path.HeadingAt(m.D, m.Dir), alt, m.Label, atUtc, FeedKind.Sim));
+                list.Add(new PositionUpdate(m.Id, m.Mode, lat, lon, m.Speed, m.Path.HeadingAt(m.D, m.Dir), alt, m.Label, atUtc, FeedKind.Sim, null, m.Kind));
             }
             foreach (var c in cargo.Values.Where(c => wanted.Contains(c.Spec.Mode) && !c.Spec.Suppress))
             {
                 var (lat, lon) = c.Path.At(c.D);
                 int? alt = c.Spec.Mode == TransportModes.Air ? Altitude(c.D / Math.Max(1, c.Path.LengthKm), c.Speed > 0) : null;
                 list.Add(new PositionUpdate(TrackIdFor(c.Spec.UnitId), c.Spec.Mode, lat, lon, c.Speed, c.Path.HeadingAt(c.D), alt,
-                    c.Spec.Label, atUtc, FeedKind.Sim, c.Spec.UnitId));
+                    c.Spec.Label, atUtc, FeedKind.Sim, c.Spec.UnitId, c.Spec.Mode == TransportModes.Sea ? "container" : null));
             }
         }
         return list;
@@ -236,6 +237,34 @@ public sealed class SimulatedWorld
                     Dir = rnd.Next(2) == 0 ? 1 : -1, Speed = 50 + rnd.NextDouble() * 60, Label = $"BT-{rnd.Next(1000, 9999)}"
                 });
             line++;
+        }
+        SeedDenseSea();   // en sonda: hava ve demiryolu dizisi aynı tohumla değişmesin
+    }
+
+    /// <summary>Gemi türleri (harita rengi): konteyner, tanker, dökme yük.</summary>
+    public static readonly string[] VesselKinds = ["container", "tanker", "bulk"];
+
+    /// <summary>
+    /// Ana koridorlarda (Boğazlar, Süveyş, Cebelitarık, Akdeniz) yoğun trafik. Ayrı rastgele üreteç: eski hatlardaki gemiler ve
+    /// hava/demiryolu simülasyonu aynı tohumla aynı kalır.
+    /// </summary>
+    private void SeedDenseSea()
+    {
+        var r = new Random(rnd.Next());
+        var i = 0;
+        foreach (var m in background.Where(b => b.Mode == TransportModes.Sea)) m.Kind = VesselKinds[i++ % VesselKinds.Length];
+        var lane = 100;
+        foreach (var corridor in FreightCorridors.Sea)
+        {
+            var path = new SimPath(corridor.Points);
+            for (var j = 0; j < corridor.Ships; j++)
+                background.Add(new Mover
+                {
+                    Id = $"sim:sea:{lane}:{j}", Mode = TransportModes.Sea, Path = path, D = r.NextDouble() * path.LengthKm,
+                    Dir = r.Next(2) == 0 ? 1 : -1, Speed = 18 + r.NextDouble() * 20, Kind = VesselKinds[(j + lane) % VesselKinds.Length],
+                    Label = ShipNames[(lane + j * 5) % ShipNames.Length] + " " + (j + 1)
+                });
+            lane++;
         }
     }
 

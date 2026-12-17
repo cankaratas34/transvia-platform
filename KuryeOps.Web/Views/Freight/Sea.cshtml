@@ -1,5 +1,9 @@
 @model FreightIndexViewModel
+@inject KuryeOps.Web.Services.Freight.PortOpsService PortOps
 @{
+    var portOptions = await PortOps.PortsAsync();
+    var corridors = System.Text.Json.JsonSerializer.Serialize(KuryeOps.Web.Services.Feeds.FreightCorridors.Sea
+        .Select(c => new { name = c.Name, pts = c.Points.Select(p => new[] { p.Lat, p.Lon }) }));
     Layout = "_ModeShell";
     ViewData["Title"] = "Deniz";
     var sel = Model.Selected?.Shipment.Reference;
@@ -37,6 +41,23 @@
         }
     </ul>
 </section>
+
+<div class="m-glass sea-tools" data-corridors="@corridors">
+    <label class="m-sm" for="port-select">Liman paneli</label>
+    <select id="port-select" data-port-select>
+        <option value="">Liman seçin</option>
+        @foreach (var p in portOptions)
+        {
+            <option value="@p.Code">@p.Name</option>
+        }
+    </select>
+    <ul class="vk-legend m-sm" aria-label="Gemi türleri">
+        <li><i class="vk-container" aria-hidden="true"></i>Konteyner</li>
+        <li><i class="vk-tanker" aria-hidden="true"></i>Tanker</li>
+        <li><i class="vk-bulk" aria-hidden="true"></i>Dökme yük</li>
+    </ul>
+</div>
+<div id="port-panel" data-port-panel aria-live="polite" hidden></div>
 
 <div id="sel" data-selected="@sel" data-sheet-main aria-live="polite">
     @if (Model.Selected is not null)

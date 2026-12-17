@@ -84,6 +84,7 @@ public sealed class FreightWebHost
         KuryeOps.Web.Services.Modes.ModeAccessServiceCollectionExtensions.AddModeAccess(builder.Services);
         builder.Services.AddScoped<IFreightModeAccess, FreightModeAccess>();
         builder.Services.AddScoped<FreightPanelService>();
+        builder.Services.AddScoped<PortOpsService>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Tracking.ITrackingService, NoOrders>();
         builder.Services.AddScoped<IShipmentTracking, ShipmentTracking>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Cargo.ICargoService, KuryeOps.Web.Services.Cargo.CargoService>();

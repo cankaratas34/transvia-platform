@@ -1,0 +1,86 @@
+@model KuryeOps.Web.Services.Freight.PortPanel
+@using KuryeOps.Web.Services.Freight
+<section class="m-glass port-panel" aria-labelledby="port-h" data-port="@Model.Code">
+    <div class="port-head">
+        <h2 id="port-h">@Model.Name <span class="m-mono m-mut">@Model.Code</span></h2>
+        <button type="button" class="m-btn2" data-port-close aria-label="Liman panelini kapat">Kapat</button>
+    </div>
+    <dl class="port-kpis">
+        <div><dt>Rıhtım doluluğu</dt><dd>%@Model.BerthOccupancyPercent</dd></div>
+        <div><dt>Sahadaki konteyner</dt><dd>@Model.Yard.Total</dd></div>
+        <div><dt>Bugün gate-in / gate-out</dt><dd>@Model.GateInToday / @Model.GateOutToday</dd></div>
+    </dl>
+
+    <h3>Rıhtımlar</h3>
+    <ul class="port-berths" aria-label="Rıhtım durumu">
+        @foreach (var b in Model.Berths)
+        {
+            <li class="@(b.Occupied ? "busy" : "free") @(b.Ours ? "ours" : "")" title="@b.Name: @(b.Vessel ?? "boş")"><span>@b.Name.Replace("Rıhtım ", "")</span></li>
+        }
+    </ul>
+    @if (Model.SimulatedOps)
+    {
+        <p class="m-mut m-sm">Rıhtım ve vinç durumu SİMÜLASYON: terminal sistemine bağlı değil. Gelen/giden, saha, gate, gümrük ve demuraj sevkiyat kayıtlarından.</p>
+    }
+
+    <div class="port-cols">
+        <section>
+            <h3>Gelen gemiler (ETA)</h3>
+            @if (Model.Arrivals.Count == 0) { <p class="m-mut m-sm">Bu limana gelen sevkiyat yok.</p> }
+            <ul class="port-list">
+                @foreach (var a in Model.Arrivals)
+                {
+                    <li><span class="m-mono">@a.Reference</span> @a.Vessel <span class="m-mut">· @(a.At is null ? "ETA yok" : TrTime.Short(a.At)) · @a.Status</span></li>
+                }
+            </ul>
+        </section>
+        <section>
+            <h3>Giden gemiler (ETD)</h3>
+            @if (Model.Departures.Count == 0) { <p class="m-mut m-sm">Bu limandan kalkacak sevkiyat yok.</p> }
+            <ul class="port-list">
+                @foreach (var d in Model.Departures)
+                {
+                    <li><span class="m-mono">@d.Reference</span> @d.Vessel <span class="m-mut">· @(d.At is null ? "ETD yok" : TrTime.Short(d.At)) · @d.Status</span></li>
+                }
+            </ul>
+        </section>
+    </div>
+
+    <h3>Demirde bekleyenler</h3>
+    @if (Model.Anchored.Count == 0) { <p class="m-mut m-sm">Liman çevresinde demirde bekleyen gemi görünmüyor.</p> }
+    <ul class="port-list">
+        @foreach (var a in Model.Anchored)
+        {
+            <li>@a.Name <span class="m-mut">· @a.Kind · @a.SpeedKn kn</span></li>
+        }
+    </ul>
+
+    <h3>Konteyner sahası</h3>
+    <p class="m-sm">İhracat (yüklemeyi bekleyen): <b>@Model.Yard.ExportContainers</b> · İthalat (teslim bekleyen): <b>@Model.Yard.ImportContainers</b> · Saha kapasitesi: @Model.Yard.Capacity TEU</p>
+
+    <h3>Gümrük</h3>
+    @if (Model.Customs.Count == 0) { <p class="m-mut m-sm">Gümrük işlemi bekleyen konteyner yok.</p> }
+    <ul class="port-list">
+        @foreach (var c in Model.Customs)
+        {
+            <li><span class="m-mono">@c.Reference</span> @c.Container <span class="@(c.Status == "Serbest" ? "ok" : "warn")">· @c.Status</span> <span class="m-mut">@TrTime.Short(c.Since)</span></li>
+        }
+    </ul>
+
+    <h3>Vinç ve operasyon</h3>
+    <ul class="port-list port-cranes">
+        @foreach (var c in Model.Cranes)
+        {
+            <li><span class="m-mono">@c.Name</span> <span class="@(c.Status == "Çalışıyor" ? "ok" : c.Status == "Bakımda" ? "bad" : "")">@c.Status</span>@(c.MovesPerHour > 0 ? $" · {c.MovesPerHour} hamle/sa" : "")</li>
+        }
+    </ul>
+
+    <h3>Demuraj riski</h3>
+    @if (Model.Demurrage.Count == 0) { <p class="m-mut m-sm">Serbest süresi işleyen konteyner yok.</p> }
+    <ul class="port-list">
+        @foreach (var d in Model.Demurrage)
+        {
+            <li class="@(d.Risk ? "risk" : "")"><span class="m-mono">@d.Reference</span> @d.Container <span class="m-mut">· @(d.FreeDaysLeft is { } l ? (l >= 0 ? $"{l} gün serbest süre" : $"{-l} gün aşım") : "—")@(d.AccruedUsd > 0 ? $" · ${d.AccruedUsd:0}" : "")</span></li>
+        }
+    </ul>
+</section>

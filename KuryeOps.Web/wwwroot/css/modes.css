@@ -375,3 +375,35 @@ a { color: var(--m-ac); }
 @media (min-width: 901px) {
   .mode-shell .as-fab { right: 64px; bottom: 22px; }   /* yakınlaştırma düğmelerinin solunda */
 }
+
+/* Deniz: liman seçici, gemi türü açıklaması, liman paneli */
+.sea-tools { position: absolute; left: var(--sp-4); bottom: var(--sp-4); width: 300px; padding: var(--sp-3) var(--sp-4); display: grid; gap: var(--sp-2); z-index: 900; }
+.sea-tools select { width: 100%; background: rgba(255, 255, 255, .06); border: 1px solid var(--m-line); color: var(--m-ink); border-radius: var(--r-sm); padding: var(--sp-2); font: inherit; }
+.sea-tools select option { background: var(--m-bg); }
+.vk-legend { display: flex; gap: var(--sp-3); list-style: none; margin: 0; padding: 0; color: var(--m-mut); }
+.vk-legend i { display: inline-block; width: .7em; height: .7em; border-radius: 50%; margin-right: var(--sp-1); vertical-align: middle; }
+.vk-container { background: var(--m-vk-container); }
+.vk-tanker { background: var(--m-vk-tanker); }
+.vk-bulk { background: var(--m-vk-bulk); }
+#port-panel { position: absolute; left: calc(300px + var(--sp-4) * 2); top: 76px; bottom: var(--sp-4); width: 380px; overflow: auto; z-index: 950; }
+.port-panel { padding: var(--sp-3) var(--sp-4); }
+.port-panel h2 { font-size: var(--fs-lg); margin: 0; color: var(--white); }
+.port-panel h3 { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .06em; color: var(--m-mut); margin: var(--sp-3) 0 var(--sp-1); }
+.port-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+.port-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); margin: var(--sp-3) 0 0; }
+.port-kpis dt { font-size: var(--fs-xs); color: var(--m-mut); }
+.port-kpis dd { margin: 0; font-size: var(--fs-2xl); font-weight: 300; color: var(--white); }
+.port-berths { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.2em, 1fr)); gap: var(--sp-1); list-style: none; padding: 0; margin: 0; }
+.port-berths li { text-align: center; padding: var(--sp-1) 0; border-radius: var(--r-sm); font-size: var(--fs-xs); border: 1px solid var(--m-line); }
+.port-berths li.busy { background: var(--m-ac); color: var(--m-on-ac); }
+.port-berths li.ours { background: var(--m-ac2); color: var(--m-bg); }
+.port-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.port-list { list-style: none; padding: 0; margin: 0; font-size: var(--fs-sm); display: grid; gap: var(--sp-1); }
+.port-list .ok { color: var(--m-ac); }
+.port-list .warn, .port-list .risk { color: var(--m-ac2); }
+.port-list .bad { color: var(--m-vk-tanker); }
+@media (max-width: 900px) {
+  .sea-tools { left: var(--sp-2); right: var(--sp-2); width: auto; bottom: auto; top: calc(64px + 30% + var(--sp-2)); }
+  #port-panel { left: var(--sp-2); right: var(--sp-2); width: auto; top: 64px; bottom: var(--sp-2); }
+  .port-cols { grid-template-columns: 1fr; }
+}

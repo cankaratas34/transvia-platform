@@ -11,7 +11,7 @@ public enum FeedKind { Live, Sim }
 /// </summary>
 public sealed record PositionUpdate(
     string TrackId, string Mode, double Lat, double Lon, double SpeedKmh, double Heading, int? AltitudeFt, string? Label, DateTime AtUtc,
-    FeedKind Source = FeedKind.Sim, int? UnitId = null);
+    FeedKind Source = FeedKind.Sim, int? UnitId = null, string? Kind = null);
 
 /// <summary>Enlem/boylam kutusu. West &gt; East ise kutu 180° boylamını geçer (Pasifik).</summary>
 public sealed record BoundingBox(double South, double West, double North, double East)
@@ -50,7 +50,8 @@ public interface IPositionFeed
 }
 
 /// <summary>İstemciye giden kısa biçim (SignalR "positions" iletisi).</summary>
-public sealed record PositionDto(string Id, string M, double Lat, double Lon, double Hdg, double Spd, int? Alt, string? Lbl, int? Uid, string Src);
+/// <summary>K: gemi türü (container / tanker / bulk); bilinmiyorsa null.</summary>
+public sealed record PositionDto(string Id, string M, double Lat, double Lon, double Hdg, double Spd, int? Alt, string? Lbl, int? Uid, string Src, string? K = null);
 
 public static class FeedModes
 {

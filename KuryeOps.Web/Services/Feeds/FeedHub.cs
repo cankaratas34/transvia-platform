@@ -98,5 +98,5 @@ public sealed class FeedBroadcaster(FeedSubscriptions subscriptions, IPositionCa
     }
 
     public static PositionDto ToDto(PositionUpdate p) => new(p.TrackId, p.Mode, Math.Round(p.Lat, 5), Math.Round(p.Lon, 5),
-        Math.Round(p.Heading), Math.Round(p.SpeedKmh), p.AltitudeFt, p.Label, p.UnitId, p.Source == FeedKind.Live ? "live" : "sim");
+        Math.Round(p.Heading), Math.Round(p.SpeedKmh), p.AltitudeFt, p.Label, p.UnitId, p.Source == FeedKind.Live ? "live" : "sim", p.Kind);
 }
