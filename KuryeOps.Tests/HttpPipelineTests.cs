@@ -36,6 +36,21 @@ public class HttpPipelineTests
             Task.FromResult<KuryeOps.Web.Services.Freight.ShipmentTrackingView?>(null);
     }
 
+    private sealed class NoCargo : KuryeOps.Web.Services.Cargo.ICargoService
+    {
+        public Task<KuryeOps.Web.Services.Cargo.CargoTrackingView?> TrackAsync(string token, CancellationToken ct = default) =>
+            Task.FromResult<KuryeOps.Web.Services.Cargo.CargoTrackingView?>(null);
+        public Task<KuryeOps.Web.Services.Cargo.CargoCreated> CreateAsync(KuryeOps.Web.Services.Cargo.CreateCargoRequest r, int m, string? a, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<KuryeOps.Web.Services.Cargo.CargoListItem>> ListAsync(KuryeOps.Web.Services.Cargo.CargoScope s, KuryeOps.Web.Services.Cargo.CargoFilter f, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<KuryeOps.Web.Services.Cargo.CargoDetail?> GetAsync(int id, KuryeOps.Web.Services.Cargo.CargoScope s, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<KuryeOps.Web.Services.Cargo.CargoAdvance> AdvanceAsync(int id, string st, KuryeOps.Web.Services.Cargo.CargoScope s, string? a, string? n, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<KuryeOps.Web.Services.Cargo.CargoMap> MapAsync(KuryeOps.Web.Services.Cargo.CargoScope s, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<KuryeOps.Web.Services.Cargo.CargoRouteStop>> CourierRouteAsync(KuryeOps.Web.Services.Cargo.CargoScope s, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<(int Id, string Name)>> ZonesAsync(CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<(string Code, string Name)>> BranchesAsync(CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<(string District, string Neighbourhood)>> AreasAsync(CancellationToken ct = default) => throw new NotSupportedException();
+    }
+
     private sealed class FakeTracking : ITrackingService
     {
         public Task<TrackingViewModel?> GetAsync(string token, CancellationToken ct, bool includeRoute = false) =>
@@ -79,6 +94,7 @@ public class HttpPipelineTests
         builder.Services.AddSingleton<ITrackingService, FakeTracking>();
         builder.Services.AddSingleton<IRatingService, FakeRatings>();
         builder.Services.AddSingleton<KuryeOps.Web.Services.Freight.IShipmentTracking, NoShipments>();
+        builder.Services.AddSingleton<KuryeOps.Web.Services.Cargo.ICargoService, NoCargo>();
         builder.Services.AddSingleton<ICourierWorkService>(Work);
         builder.Services.AddKuryeOpsRateLimits(trackingLimit, courierLimit);
         builder.Services.AddAuthentication("smart")

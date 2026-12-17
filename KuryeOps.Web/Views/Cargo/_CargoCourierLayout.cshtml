@@ -1,0 +1,46 @@
+@{
+    var displayName = User.FindFirst(AppClaimsPrincipalFactory.FullNameClaim)?.Value ?? User.Identity?.Name;
+    var action = ViewContext.RouteData.Values["action"] as string;
+}
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="dark" data-mode="cargo" style="--accent:var(--mode-cargo)">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>@ViewData["Title"] · Transvia</title>
+    <link rel="icon" type="image/svg+xml" href="~/img/transvia-uygulama-ikonu.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap" />
+    @await RenderSectionAsync("Head", required: false)
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/courier.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/cargo.css" asp-append-version="true" />
+</head>
+<body class="cr">
+    <a class="visually-hidden-focusable" href="#main">İçeriğe geç</a>
+    <header class="cr-top">
+        <a class="brand" href="/Kargo/Kargocu" aria-label="Kargolarım"><i aria-hidden="true"></i>Transvia</a>
+        <span class="cr-who" title="@displayName">@displayName</span>
+    </header>
+    <main id="main" class="cr-main" tabindex="-1">
+        @RenderBody()
+    </main>
+    <nav class="cr-nav glass" aria-label="Kargocu menüsü">
+        <a href="/Kargo/Kargocu" aria-current="@(action == "Courier" ? "page" : null)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+            <span>Kargolarım</span>
+        </a>
+        <form method="post" action="/Account/Logout">
+            @Html.AntiForgeryToken()
+            <button type="submit">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>
+                <span>Çıkış</span>
+            </button>
+        </form>
+    </nav>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

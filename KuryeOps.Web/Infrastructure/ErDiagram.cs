@@ -21,7 +21,8 @@ public static class ErDiagram
         ("Konum ve trafik", ["Zones", "CourierLocations", "RoutePlans", "RouteStops", "TrafficSnapshots"]),
         ("Entegrasyon ve denetim", ["ApiKeys", "WebhookEndpoints", "WebhookDeliveries", "AuditLogs"]),
         ("Yük taşımacılığı (deniz, hava, demiryolu)", ["Shipments", "ShipmentLegs", "ShipmentEquipment", "ShipmentDocuments", "ShipmentMilestones",
-            "MilestoneTemplates", "ShipmentCharges", "Locations", "Carriers", "TransportUnits", "PositionSnapshots"])
+            "MilestoneTemplates", "ShipmentCharges", "Locations", "Carriers", "TransportUnits", "PositionSnapshots"]),
+        ("Kargo ve dağıtım", ["CargoHubs", "DistributionZones", "DistributionZoneAreas", "CargoCourierZones", "CargoShipments", "CargoEvents"])
     ];
 
     public static string? GroupOf(string table) => Groups.FirstOrDefault(g => g.Tables.Contains(table)).Title;

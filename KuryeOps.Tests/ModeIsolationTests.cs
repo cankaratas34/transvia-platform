@@ -48,6 +48,10 @@ public class ModeIsolationTests
         (OpsModes.Air, "GET /Hava/Yeni"),
         (OpsModes.Rail, "GET /Demiryolu"),
         (OpsModes.Rail, "GET /Demiryolu/Yeni"),
+        (OpsModes.Cargo, "GET /Kargo"),
+        (OpsModes.Cargo, "GET /Kargo/harita"),
+        (OpsModes.Cargo, "GET /Kargo/Kargocu"),
+        (OpsModes.Cargo, "POST /Kargo/{id:int}/durum"),
     ];
 
     /// <summary>Rol × mod ekranı matrisi: rolün modunda olmayan hiçbir ekrana öznitelik düzeyinde girilemez.</summary>
@@ -70,6 +74,8 @@ public class ModeIsolationTests
     [InlineData(Roles.RailOperator, "GET /Demiryolu")]
     [InlineData(Roles.Courier, "GET /Courier")]
     [InlineData(Roles.Dispatcher, "GET /Dashboard/Index")]
+    [InlineData(Roles.CargoOperator, "GET /Kargo")]
+    [InlineData(Roles.CargoCourier, "GET /Kargo/Kargocu")]
     public void Role_reaches_its_own_mode_screen(string role, string key) =>
         Assert.True(Routes.Single(r => r.Key == key).Allows(role), $"{role} kendi ekranına ({key}) giremiyor");
 

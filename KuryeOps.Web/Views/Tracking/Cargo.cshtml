@@ -1,0 +1,36 @@
+@model KuryeOps.Web.Services.Cargo.CargoTrackingView
+@using KuryeOps.Web.Services.Freight
+@{
+    ViewData["CustomerView"] = true;
+    ViewData["Title"] = $"{Model.TrackingNo} takibi";
+}
+@section Head {
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="stylesheet" href="~/css/tracking.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/cargo.css" asp-append-version="true" />
+}
+<div class="kg-track">
+    <section class="glass kg-card" aria-labelledby="kt-h">
+        <p class="kg-mut">Kargo takibi</p>
+        <h1 id="kt-h">@Model.TrackingNo</h1>
+        <p class="kg-track-status">@Model.StatusLabel</p>
+        <p class="kg-mut">Teslimat bölgesi: @Model.Neighbourhood, @Model.District · Son güncelleme @TrTime.Short(Model.UpdatedAt)</p>
+        @if (Model.LastNote is { } note)
+        {
+            <p class="kg-note" role="status">@note. Kargonuz dağıtım şubesinde bekliyor; yeniden dağıtıma çıkınca bu sayfa güncellenir.</p>
+        }
+        <ol class="kg-steps">
+            @foreach (var s in Model.Steps)
+            {
+                <li class="@(s.Done ? "done" : "")" aria-current="@(s.Current ? "step" : null)">
+                    <b>@s.Label</b>
+                    @if (s.At is { } at)
+                    {
+                        <time>@TrTime.Short(at)</time>
+                    }
+                </li>
+            }
+        </ol>
+    </section>
+</div>

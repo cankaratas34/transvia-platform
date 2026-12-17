@@ -35,6 +35,7 @@ public sealed class FreightWebHost
             if (!Request.Headers.TryGetValue("X-Test-Role", out var role)) return Task.FromResult(AuthenticateResult.NoResult());
             var claims = new List<Claim> { new(ClaimTypes.Name, "test@kuryeops.local"), new(ClaimTypes.Role, role.ToString()) };
             if (Request.Headers.TryGetValue("X-Test-Merchant", out var m)) claims.Add(new Claim(AppClaims.MerchantId, m.ToString()));
+            if (Request.Headers.TryGetValue("X-Test-User", out var u)) claims.Add(new Claim(ClaimTypes.NameIdentifier, u.ToString()));
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(claims, "Test")), "Test")));
         }
     }
@@ -50,6 +51,8 @@ public sealed class FreightWebHost
     public HttpClient Client { get; }
     public PositionCache Cache { get; }
     public UtcFixedTime Clock { get; }
+    /// <summary>İsteklerde NameIdentifier (X-Test-User) olarak gönderilir; kargocu kapsamı için.</summary>
+    public string? User { get; set; }
     private readonly Dictionary<string, string> cookies = [];
 
     private FreightWebHost(KuryeOpsDbContext db, HttpClient client, PositionCache cache, UtcFixedTime clock)
@@ -83,6 +86,7 @@ public sealed class FreightWebHost
         builder.Services.AddScoped<FreightPanelService>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Tracking.ITrackingService, NoOrders>();
         builder.Services.AddScoped<IShipmentTracking, ShipmentTracking>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Cargo.ICargoService, KuryeOps.Web.Services.Cargo.CargoService>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Tracking.IRatingService, KuryeOps.Web.Services.Tracking.RatingService>();
         KuryeOps.Web.Services.Admin.AdminServices.AddAdminScreens(builder.Services, Path.Combine(Path.GetTempPath(), "ko-test-docs"));
         builder.Services.AddSingleton<IPositionCache>(cache);
@@ -114,6 +118,7 @@ public sealed class FreightWebHost
         var req = new HttpRequestMessage(method, path);
         if (role.Length > 0) req.Headers.Add("X-Test-Role", role);
         if (merchant is { } m) req.Headers.Add("X-Test-Merchant", m.ToString());
+        if (User is { } u && role.Length > 0) req.Headers.Add("X-Test-User", u);
         if (cookies.Count > 0) req.Headers.Add("Cookie", string.Join("; ", cookies.Select(c => $"{c.Key}={c.Value}")));
         if (form is not null) req.Content = new FormUrlEncodedContent(form);
         var res = await Client.SendAsync(req);

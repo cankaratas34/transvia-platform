@@ -1,0 +1,46 @@
+@model IReadOnlyList<KuryeOps.Web.Services.Cargo.CargoRouteStop>
+@using KuryeOps.Web.Services.Cargo
+@{
+    Layout = "_CargoCourierLayout";
+    ViewData["Title"] = "Kargolarım";
+}
+@section Head {
+    <partial name="_LeafletHead" />
+}
+<div class="cr-page" data-cargo-page data-map-url="/Kargo/harita" data-route='@System.Text.Json.JsonSerializer.Serialize(Model.Select(s => new { s.Seq, s.TrackingNo, s.Lat, s.Lon }))'>
+    <partial name="_Flash" />
+    <h1 class="cr-h">Kargolarım <span>@Model.Count</span></h1>
+    @if (Model.Count == 0)
+    {
+        <p class="cr-empty glass">Bölgende dağıtım bekleyen kargo yok. Dağıtım şubesine gelen kargolar burada sırayla görünür; sayfa kendini yeniler.</p>
+    }
+    else
+    {
+        <div id="kg-map" class="cr-map kg-courier-map" role="region" aria-label="Teslimat noktaları ve sıralı rota"></div>
+        <ol class="cr-list kg-route">
+            @foreach (var s in Model)
+            {
+                <li class="cr-item glass">
+                    <a class="kg-stop" href="/Kargo/Kargocu/kargo/@s.CargoShipmentId">
+                        <span class="cr-row"><b><span class="kg-seq">@s.Seq</span> @s.TrackingNo</b><span class="kg-badge st-@s.Status.ToLowerInvariant()">@s.StatusLabel</span></span>
+                        <span class="cr-addr">@s.Neighbourhood · @s.AddressLine</span>
+                        <span class="cr-meta"><span>@s.RecipientName</span></span>
+                    </a>
+                    @if (s.NextStatuses.Contains(CargoStatuses.OutForDelivery))
+                    {
+                        <form method="post" action="/Kargo/Kargocu/kargo/@s.CargoShipmentId/durum" class="kg-tap">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="Status" value="@CargoStatuses.OutForDelivery" />
+                            <button type="submit" class="kg-btn primary wide">Dağıtıma çıktı</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ol>
+    }
+</div>
+@section Scripts {
+    <partial name="_LeafletScript" />
+    <partial name="_MapTiles" />
+    <script src="~/js/cargo.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,13 @@
+@model string
+@{
+    ViewData["Title"] = "Kargo";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/cargo.css" asp-append-version="true" />
+}
+<section class="kg-card glass kg-upgrade" aria-labelledby="upg-h">
+    <h1 id="upg-h">Kargo modülü paketinizde yok</h1>
+    <p>@Model</p>
+    <p class="kg-mut">Paket yükseltmek için Transvia yöneticinizle görüşün. Mevcut kayıtlarınız silinmez.</p>
+    <a class="kg-btn primary" href="/Hesap">Hesabıma dön</a>
+</section>

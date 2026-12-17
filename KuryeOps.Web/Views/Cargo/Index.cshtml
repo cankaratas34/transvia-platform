@@ -1,0 +1,167 @@
+@model KuryeOps.Web.Controllers.CargoIndexViewModel
+@using KuryeOps.Web.Services.Cargo
+@using KuryeOps.Web.Services.Freight
+@{
+    ViewData["Title"] = "Kargo";
+    var f = Model.Filter;
+    var sel = Model.Selected;
+    var formOpen = !ViewData.ModelState.IsValid;
+}
+@section Head {
+    <partial name="_LeafletHead" />
+    <link rel="stylesheet" href="~/css/cargo.css" asp-append-version="true" />
+}
+<div class="kg" data-cargo-page data-map-url="/Kargo/harita" @(sel is null ? "" : $"data-focus={sel.Item.CargoShipmentId}")>
+    <partial name="_Flash" />
+    <header class="kg-head">
+        <h1>Kargo</h1>
+        <dl class="kg-stats" aria-label="Özet">
+            <div><dt>Açık kargo</dt><dd>@Model.OpenCount</dd></div>
+            <div><dt>Dağıtımda</dt><dd>@Model.OutCount</dd></div>
+            <div><dt>Sorunlu teslimat</dt><dd>@Model.ProblemCount</dd></div>
+        </dl>
+    </header>
+
+    <div class="kg-body">
+        <section class="kg-map glass" aria-label="Kargo haritası">
+            <div id="kg-map" class="kg-map-canvas" role="region" aria-label="Şubeler, aktarma merkezleri, depolar ve kargolar"></div>
+            <ul class="kg-legend" aria-label="Harita açıklaması">
+                <li><i class="k-branch" aria-hidden="true"></i>Şube</li>
+                <li><i class="k-transfer" aria-hidden="true"></i>Aktarma merkezi</li>
+                <li><i class="k-depot" aria-hidden="true"></i>Depo</li>
+                <li><i class="k-cargo" aria-hidden="true"></i>Kargo</li>
+            </ul>
+        </section>
+
+        <aside class="kg-side">
+            @if (sel is not null)
+            {
+                <section class="kg-card glass" aria-labelledby="sel-h">
+                    <div class="kg-row"><h2 id="sel-h">@sel.Item.TrackingNo</h2><span class="kg-badge st-@sel.Item.Status.ToLowerInvariant()">@sel.Item.StatusLabel</span></div>
+                    <p class="kg-mut">@sel.Item.RecipientName · @sel.Item.Neighbourhood, @sel.Item.District</p>
+                    <p class="kg-mut">@sel.AddressLine</p>
+                    <p class="kg-mut">Bölge: @(sel.Item.ZoneName ?? "atanmadı") · Kargocu: @(sel.Item.CourierName ?? "atanmadı") · @sel.Item.WeightKg.ToString("0.##") kg / @sel.Item.Desi.ToString("0.##") desi</p>
+                    @if (Model.CanOperate && sel.NextStatuses.Count > 0)
+                    {
+                        <div class="kg-actions">
+                            @foreach (var n in sel.NextStatuses)
+                            {
+                                <form method="post" action="/Kargo/@sel.Item.CargoShipmentId/durum">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="Status" value="@n" />
+                                    <button type="submit" class="kg-btn @(n == CargoStatuses.DeliveryFailed ? "bad" : "")">@CargoStatuses.Label(n)</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                    else if (!Model.CanOperate)
+                    {
+                        <p class="kg-mut">Durumları şube operatörü işler.</p>
+                    }
+                    <ol class="kg-events">
+                        @foreach (var e in sel.Events)
+                        {
+                            <li><time>@TrTime.Short(e.At)</time> <b>@e.Label</b>@(e.HubName is null ? "" : " · " + e.HubName)@(e.Note is null ? "" : " · " + e.Note)</li>
+                        }
+                    </ol>
+                    <a class="kg-link" href="/t/@sel.TrackingToken" target="_blank" rel="noopener">Müşteri takip sayfası</a>
+                </section>
+            }
+
+            <section class="kg-card glass" aria-labelledby="list-h">
+                <h2 id="list-h">Kargolar <span class="kg-mut">@Model.Items.Count</span></h2>
+                <form method="get" action="/Kargo" class="kg-search" role="search">
+                    <label class="visually-hidden" for="kg-q">Takip no, alıcı ya da mahalle</label>
+                    <input id="kg-q" name="Query" value="@f.Query" placeholder="Takip no, alıcı ya da mahalle" />
+                    <button type="submit" class="kg-btn">Ara</button>
+                </form>
+                @if (Model.Items.Count == 0)
+                {
+                    <p class="kg-empty">Henüz kargo yok. "Kargo kabul" formundan ilk gönderiyi oluşturun; alıcının mahallesine göre bölge ve kargocu otomatik atanır.</p>
+                }
+                else
+                {
+                    <ul class="kg-list">
+                        @foreach (var i in Model.Items)
+                        {
+                            <li>
+                                <a href="/Kargo?id=@i.CargoShipmentId" aria-current="@(sel?.Item.CargoShipmentId == i.CargoShipmentId ? "true" : null)">
+                                    <span class="kg-row"><b>@i.TrackingNo</b><span class="kg-badge st-@i.Status.ToLowerInvariant()">@i.StatusLabel</span></span>
+                                    <span class="kg-mut">@i.RecipientName · @i.Neighbourhood · @(i.ZoneName ?? "bölge yok")@(i.MerchantName is null ? "" : " · " + i.MerchantName)</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            <details class="kg-card glass kg-more" @(formOpen || Model.Items.Count == 0 ? "open" : "")>
+                <summary>Daha fazla: kargo kabul ve filtreler</summary>
+                <form method="get" action="/Kargo" class="kg-filter">
+                    <label>Durum
+                        <select name="Status">
+                            <option value="">Tümü</option>
+                            @foreach (var s in CargoStatuses.All)
+                            {
+                                <option value="@s" selected="@(f.Status == s)">@CargoStatuses.Label(s)</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Bölge
+                        <select name="ZoneId">
+                            <option value="">Tümü</option>
+                            @foreach (var z in Model.Zones)
+                            {
+                                <option value="@z.Id" selected="@(f.ZoneId == z.Id)">@z.Name</option>
+                            }
+                        </select>
+                    </label>
+                    <button type="submit" class="kg-btn">Filtrele</button>
+                </form>
+
+                <h3>Kargo kabul</h3>
+                <form method="post" action="/Kargo/Yeni" class="kg-form">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="All" class="kg-errors"></div>
+                    @if (Model.Merchants.Count > 0)
+                    {
+                        <label>Firma
+                            <select name="MerchantId">
+                                <option value="">Seçin</option>
+                                @foreach (var m in Model.Merchants)
+                                {
+                                    <option value="@m.Id" selected="@(Model.Input.MerchantId == m.Id)">@m.Name</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                    <label>Kabul şubesi
+                        <select name="OriginHubCode" required>
+                            @foreach (var b in Model.Branches)
+                            {
+                                <option value="@b.Code" selected="@(Model.Input.OriginHubCode == b.Code)">@b.Name</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Gönderici<input name="SenderName" value="@Model.Input.SenderName" required maxlength="100" /></label>
+                    <label>Gönderici telefonu<input name="SenderPhone" value="@Model.Input.SenderPhone" maxlength="20" inputmode="tel" /></label>
+                    <label>Alıcı<input name="RecipientName" value="@Model.Input.RecipientName" required maxlength="100" /></label>
+                    <label>Alıcı telefonu<input name="RecipientPhone" value="@Model.Input.RecipientPhone" maxlength="20" inputmode="tel" /></label>
+                    <label>İlçe<input name="District" value="@Model.Input.District" required maxlength="40" list="kg-districts" /></label>
+                    <label>Mahalle<input name="Neighbourhood" value="@Model.Input.Neighbourhood" required maxlength="60" list="kg-hoods" /></label>
+                    <label class="wide">Adres<input name="AddressLine" value="@Model.Input.AddressLine" required maxlength="200" /></label>
+                    <label>Ağırlık (kg)<input name="WeightKg" value="@Model.Input.WeightKg" required inputmode="decimal" /></label>
+                    <label>Desi<input name="Desi" value="@Model.Input.Desi" required inputmode="decimal" /></label>
+                    <datalist id="kg-districts">@foreach (var d in Model.Areas.Select(a => a.District).Distinct()) {<option value="@d"></option>}</datalist>
+                    <datalist id="kg-hoods">@foreach (var a in Model.Areas) {<option value="@a.Neighbourhood">@a.District</option>}</datalist>
+                    <button type="submit" class="kg-btn primary wide">Kargoyu kabul et</button>
+                </form>
+            </details>
+        </aside>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_LeafletScript" />
+    <partial name="_MapTiles" />
+    <script src="~/js/cargo.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,60 @@
+@model KuryeOps.Web.Services.Cargo.CargoDetail
+@using KuryeOps.Web.Services.Cargo
+@using KuryeOps.Web.Services.Freight
+@{
+    Layout = "_CargoCourierLayout";
+    ViewData["Title"] = Model.Item.TrackingNo;
+}
+<div class="cr-detail">
+    <div class="cr-sheet glass">
+        <a class="cr-back" href="/Kargo/Kargocu">← Kargolarım</a>
+        <partial name="_Flash" />
+        <div class="cr-row"><h1>@Model.Item.TrackingNo</h1><span class="kg-badge st-@Model.Item.Status.ToLowerInvariant()">@Model.Item.StatusLabel</span></div>
+        <p class="cr-addr lg">@Model.AddressLine</p>
+        <p class="cr-meta"><span>@Model.Item.Neighbourhood, @Model.Item.District</span><span>@Model.Item.RecipientName</span></p>
+        @if (Model.RecipientPhone is { } phone)
+        {
+            <p class="cr-meta"><a href="tel:@phone.Replace(" ", "")">@phone</a></p>
+        }
+        <p class="cr-meta"><span>@Model.Item.WeightKg.ToString("0.##") kg · @Model.Item.Desi.ToString("0.##") desi</span></p>
+        <div class="cr-go">
+            @foreach (var n in Model.NextStatuses.Where(n => n != CargoStatuses.DeliveryFailed))
+            {
+                <form method="post" action="/Kargo/Kargocu/kargo/@Model.Item.CargoShipmentId/durum">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Status" value="@n" />
+                    <button type="submit" class="cr-big">@CargoStatuses.Label(n)</button>
+                </form>
+            }
+            @if (Model.NextStatuses.Count == 0)
+            {
+                <p class="cr-empty">Bu kargo için senin işleyebileceğin bir adım yok (@Model.Item.StatusLabel).</p>
+            }
+        </div>
+        @if (Model.NextStatuses.Contains(CargoStatuses.DeliveryFailed))
+        {
+            <details class="cr-fail">
+                <summary>Teslim edilemedi</summary>
+                <form method="post" action="/Kargo/Kargocu/kargo/@Model.Item.CargoShipmentId/durum" class="kg-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Status" value="@CargoStatuses.DeliveryFailed" />
+                    <label>Neden
+                        <select name="Note">
+                            <option>Alıcı adreste yok</option>
+                            <option>Adres bulunamadı</option>
+                            <option>Alıcı teslim almadı</option>
+                            <option>İş yeri kapalı</option>
+                        </select>
+                    </label>
+                    <button type="submit" class="kg-btn bad wide">Teslim edilemedi olarak kaydet</button>
+                </form>
+            </details>
+        }
+        <ol class="kg-events">
+            @foreach (var e in Model.Events)
+            {
+                <li><time>@TrTime.Short(e.At)</time> <b>@e.Label</b>@(e.HubName is null ? "" : " · " + e.HubName)</li>
+            }
+        </ol>
+    </div>
+</div>

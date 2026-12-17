@@ -21,6 +21,8 @@ public partial class Merchant
 
     public virtual ICollection<ApiKey> ApiKeys { get; set; } = new List<ApiKey>();
 
+    public virtual ICollection<CargoShipment> CargoShipments { get; set; } = new List<CargoShipment>();
+
     public virtual ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
 
     public virtual ICollection<MerchantAddOn> MerchantAddOns { get; set; } = new List<MerchantAddOn>();

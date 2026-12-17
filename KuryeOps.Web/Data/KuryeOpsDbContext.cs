@@ -16,6 +16,14 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<AuditLog> AuditLogs { get; set; }
 
+    public virtual DbSet<CargoCourierZone> CargoCourierZones { get; set; }
+
+    public virtual DbSet<CargoEvent> CargoEvents { get; set; }
+
+    public virtual DbSet<CargoHub> CargoHubs { get; set; }
+
+    public virtual DbSet<CargoShipment> CargoShipments { get; set; }
+
     public virtual DbSet<Carrier> Carriers { get; set; }
 
     public virtual DbSet<Cart> Carts { get; set; }
@@ -41,6 +49,10 @@ public partial class KuryeOpsDbContext : DbContext
     public virtual DbSet<Delivery> Deliveries { get; set; }
 
     public virtual DbSet<DeliveryEvent> DeliveryEvents { get; set; }
+
+    public virtual DbSet<DistributionZone> DistributionZones { get; set; }
+
+    public virtual DbSet<DistributionZoneArea> DistributionZoneAreas { get; set; }
 
     public virtual DbSet<FailureReason> FailureReasons { get; set; }
 
@@ -183,6 +195,108 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.EntityId).HasMaxLength(40);
             entity.Property(e => e.EntityName).HasMaxLength(60);
             entity.Property(e => e.UserId).HasMaxLength(450);
+        });
+
+        modelBuilder.Entity<CargoCourierZone>(entity =>
+        {
+            entity.HasIndex(e => new { e.UserId, e.DistributionZoneId }, "UQ_CargoCourierZones_UserZone").IsUnique();
+
+            entity.Property(e => e.CourierName).HasMaxLength(80);
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_CargoCourierZones_IsActive");
+
+            entity.HasOne(d => d.DistributionZone).WithMany(p => p.CargoCourierZones)
+                .HasForeignKey(d => d.DistributionZoneId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CargoCourierZones_Zones");
+        });
+
+        modelBuilder.Entity<CargoEvent>(entity =>
+        {
+            entity.HasIndex(e => new { e.CargoShipmentId, e.CreatedAt }, "IX_CargoEvents_Shipment");
+
+            entity.Property(e => e.ActorRole).HasMaxLength(30);
+            entity.Property(e => e.CreatedAt).HasPrecision(0);
+            entity.Property(e => e.CreatedBy).HasMaxLength(256);
+            entity.Property(e => e.Note).HasMaxLength(200);
+            entity.Property(e => e.Status)
+                .HasMaxLength(16)
+                .IsUnicode(false);
+
+            entity.HasOne(d => d.CargoHub).WithMany(p => p.CargoEvents)
+                .HasForeignKey(d => d.CargoHubId)
+                .HasConstraintName("FK_CargoEvents_Hubs");
+
+            entity.HasOne(d => d.CargoShipment).WithMany(p => p.CargoEvents)
+                .HasForeignKey(d => d.CargoShipmentId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CargoEvents_Shipments");
+        });
+
+        modelBuilder.Entity<CargoHub>(entity =>
+        {
+            entity.HasIndex(e => e.Code, "UQ_CargoHubs_Code").IsUnique();
+
+            entity.Property(e => e.AddressLine).HasMaxLength(200);
+            entity.Property(e => e.Code).HasMaxLength(12);
+            entity.Property(e => e.District).HasMaxLength(40);
+            entity.Property(e => e.HubName).HasMaxLength(80);
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_CargoHubs_IsActive");
+            entity.Property(e => e.Kind).HasMaxLength(10);
+            entity.Property(e => e.Lat).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.Lon).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.OpeningHours).HasMaxLength(60);
+            entity.Property(e => e.Phone).HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<CargoShipment>(entity =>
+        {
+            entity.HasIndex(e => new { e.MerchantId, e.CreatedAt }, "IX_CargoShipments_Merchant_Created").IsDescending(false, true);
+
+            entity.HasIndex(e => new { e.DistributionZoneId, e.Status }, "IX_CargoShipments_Zone_Status");
+
+            entity.HasIndex(e => e.TrackingNo, "UQ_CargoShipments_TrackingNo").IsUnique();
+
+            entity.HasIndex(e => e.TrackingToken, "UQ_CargoShipments_TrackingToken").IsUnique();
+
+            entity.Property(e => e.AddressLine).HasMaxLength(200);
+            entity.Property(e => e.CourierUserId).HasMaxLength(450);
+            entity.Property(e => e.CreatedAt).HasPrecision(0);
+            entity.Property(e => e.DeliveredAt).HasPrecision(0);
+            entity.Property(e => e.Desi).HasColumnType("decimal(8, 2)");
+            entity.Property(e => e.District).HasMaxLength(40);
+            entity.Property(e => e.Lat).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.Lon).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.Neighbourhood).HasMaxLength(60);
+            entity.Property(e => e.RecipientName).HasMaxLength(100);
+            entity.Property(e => e.RecipientPhone).HasMaxLength(20);
+            entity.Property(e => e.RowVersion)
+                .IsRowVersion()
+                .IsConcurrencyToken();
+            entity.Property(e => e.SenderName).HasMaxLength(100);
+            entity.Property(e => e.SenderPhone).HasMaxLength(20);
+            entity.Property(e => e.Status)
+                .HasMaxLength(16)
+                .IsUnicode(false);
+            entity.Property(e => e.TrackingNo).HasMaxLength(20);
+            entity.Property(e => e.TrackingToken)
+                .HasMaxLength(64)
+                .IsUnicode(false);
+            entity.Property(e => e.UpdatedAt).HasPrecision(0);
+            entity.Property(e => e.WeightKg).HasColumnType("decimal(8, 2)");
+
+            entity.HasOne(d => d.DistributionZone).WithMany(p => p.CargoShipments)
+                .HasForeignKey(d => d.DistributionZoneId)
+                .HasConstraintName("FK_CargoShipments_Zone");
+
+            entity.HasOne(d => d.Merchant).WithMany(p => p.CargoShipments)
+                .HasForeignKey(d => d.MerchantId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CargoShipments_Merchants");
+
+            entity.HasOne(d => d.OriginHub).WithMany(p => p.CargoShipments)
+                .HasForeignKey(d => d.OriginHubId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CargoShipments_OriginHub");
         });
 
         modelBuilder.Entity<Carrier>(entity =>
@@ -470,6 +584,36 @@ public partial class KuryeOpsDbContext : DbContext
                 .HasForeignKey(d => d.DeliveryId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_DeliveryEvents_Deliveries");
+        });
+
+        modelBuilder.Entity<DistributionZone>(entity =>
+        {
+            entity.HasIndex(e => e.Code, "UQ_DistributionZones_Code").IsUnique();
+
+            entity.Property(e => e.Code).HasMaxLength(12);
+            entity.Property(e => e.District).HasMaxLength(40);
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_DistributionZones_IsActive");
+            entity.Property(e => e.ZoneName).HasMaxLength(80);
+
+            entity.HasOne(d => d.CargoHub).WithMany(p => p.DistributionZones)
+                .HasForeignKey(d => d.CargoHubId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_DistributionZones_CargoHubs");
+        });
+
+        modelBuilder.Entity<DistributionZoneArea>(entity =>
+        {
+            entity.HasIndex(e => new { e.District, e.Neighbourhood }, "UQ_DistributionZoneAreas_Place").IsUnique();
+
+            entity.Property(e => e.CenterLat).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.CenterLon).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.District).HasMaxLength(40);
+            entity.Property(e => e.Neighbourhood).HasMaxLength(60);
+
+            entity.HasOne(d => d.DistributionZone).WithMany(p => p.DistributionZoneAreas)
+                .HasForeignKey(d => d.DistributionZoneId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_DistributionZoneAreas_Zones");
         });
 
         modelBuilder.Entity<FailureReason>(entity =>

@@ -188,6 +188,8 @@ builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentService, KuryeOps.Web.Services.Freight.ShipmentService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentQueries, KuryeOps.Web.Services.Freight.ShipmentQueries>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.DbPositionLookup>();
+// Kargo modülü (şube, aktarma, mahalle bazlı dağıtım)
+builder.Services.AddScoped<KuryeOps.Web.Services.Cargo.ICargoService, KuryeOps.Web.Services.Cargo.CargoService>();
 // Mod izolasyonu: "Mode:{mod}" politikaları ve kullanıcının izinli modları (rol ∩ firma paketi).
 KuryeOps.Web.Services.Modes.ModeAccessServiceCollectionExtensions.AddModeAccess(builder.Services);
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IFreightModeAccess, KuryeOps.Web.Services.Freight.FreightModeAccess>();

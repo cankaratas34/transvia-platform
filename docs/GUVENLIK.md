@@ -76,9 +76,35 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `GET /api/v1/shipments/{reference}` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
 | `POST /api/v1/shipments/{reference}/milestones` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
 | `GET /api/v1/shipments/{reference}/position` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
+| `GET /Kargo` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ |
+| `POST /Kargo/Yeni` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ |
+| `POST /Kargo/{id:int}/durum` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ |
+| `GET /Kargo/harita` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
+| `GET /Kargo/Kargocu` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| `GET /Kargo/Kargocu/kargo/{id:int}` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| `POST /Kargo/Kargocu/kargo/{id:int}/durum` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
 <!-- /yetki-matrisi -->
 
 Tüm eylemlerin tam listesi ve rol başına beklenen HTTP sonucu `scripts/smoke-crawl.ps1` ile gerçek uygulamada doğrulanır (`docs/QA_RAPORU.md`).
+
+## 2b. Mod izolasyonu (Transvia)
+
+Kural: Admin tüm taşıma modlarını görür; diğer her rol yalnızca kendi modunu. Tek kaynak `Services/Modes/ModeRoles`:
+
+| Rol | Mod | Açılış sayfası |
+|---|---|---|
+| Admin | hepsi | `/Dashboard` |
+| Dispatcher, Courier | Kurye | `/Dashboard`, `/Courier` |
+| CargoOperator, CargoCourier | Kargo | `/Kargo`, `/Kargo/Kargocu` |
+| SeaOperator / AirOperator / RailOperator | Deniz / Hava / Demiryolu | `/Deniz`, `/Hava`, `/Demiryolu` |
+| MerchantStaff | firmanın paketindeki modlar (Kurye her pakette; Kargo, Deniz, Hava Growth'tan; Demiryolu Scale) | `/Orders` |
+
+- Ekranlar `[Authorize(Policy = "Mode:{mod}")]` taşır (`ModePolicy`); `RouteCatalog` politikayı rol listesine çevirdiği için yukarıdaki matris bunu da sınar. Mod parametreli uç noktalar (`/yuk/{mode}/...`) eylem içinde `IModeAccess` ile denetlenir: modu kapsamayan rol 403 alır.
+- Firmaya bağlı kullanıcıda (merchant_id claim'i) modlar ayrıca paketle kesişir; paket dışı modda ekran 403 + yükseltme mesajı (`mode_not_in_plan`), API'de `403 mode_not_in_plan`.
+- Menü (`_NavLinks`, mod kabuğu) yalnızca izinli modları çizer. Kilometre taşını yalnızca Admin ve modun operatörü işaretler.
+- Kargocu yalnızca bağlı olduğu bölgelerin (`CargoCourierZones`) kargolarını listede ve haritada görür; başka bölgenin kargosu id ile istendiğinde 404 (varlığı sızdırılmaz). Kargocu yalnızca "Dağıtıma çıktı", "Teslim edildi", "Teslim edilemedi" durumlarını işler.
+- Yapay zeka asistanı mod operatörlerine açılmaz (araçları modlar arasıdır); Dispatcher'ın yük araçları hata döner.
+- Testler: `ModeIsolationTests` (rol × mod tablosu, gerçek isteklerle ekran/veri), `CargoPageTests`, `CargoServiceTests`.
 
 ## 3. CSRF
 

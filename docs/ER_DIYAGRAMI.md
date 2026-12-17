@@ -1,6 +1,6 @@
 # ER diyagramı
 
-EF Core modelinden otomatik üretildi (10.12.2026 13:49): `dotnet run --project KuryeOps.Web -- generate-er`. 62 alan tablosu, 86 yabancı anahtar. Identity tabloları (`auth` şeması) ayrı DbContext'te olduğundan dahil değildir; görünümler (view) gösterilmez.
+EF Core modelinden otomatik üretildi (17.12.2026 14:12): `dotnet run --project KuryeOps.Web -- generate-er`. 68 alan tablosu, 94 yabancı anahtar. Identity tabloları (`auth` şeması) ayrı DbContext'te olduğundan dahil değildir; görünümler (view) gösterilmez.
 
 Gösterim: `||--o{` bire-çok (zorunlu), `|o--o{` bire-çok (isteğe bağlı yabancı anahtar), `||--o|` bire-bir. Grup diyagramlarında başka gruptan gelen tablolar yalnızca adıyla görünür.
 
@@ -414,6 +414,7 @@ erDiagram
     Merchants |o--o{ Invoices : "MerchantId"
     Merchants |o--o{ Orders : "MerchantId"
     Merchants ||--o{ ApiKeys : "MerchantId"
+    Merchants ||--o{ CargoShipments : "MerchantId"
     Merchants ||--o{ MerchantAddOns : "MerchantId"
     Merchants ||--o{ Products : "MerchantId"
     Merchants ||--o{ Shipments : "MerchantId"
@@ -729,6 +730,92 @@ erDiagram
     TransportUnits ||--o{ PositionSnapshots : "TransportUnitId"
 ```
 
+## Kargo ve dağıtım
+
+```mermaid
+erDiagram
+    CargoCourierZones {
+        int CargoCourierZoneId PK
+        nvarchar CourierName
+        int DistributionZoneId FK
+        bit IsActive
+        nvarchar UserId
+    }
+    CargoEvents {
+        bigint CargoEventId PK
+        nvarchar ActorRole
+        int CargoHubId FK
+        int CargoShipmentId FK
+        datetime2 CreatedAt
+        nvarchar CreatedBy
+        nvarchar Note
+        nvarchar Status
+    }
+    CargoHubs {
+        int CargoHubId PK
+        nvarchar AddressLine
+        int CapacityPerDay
+        nvarchar Code
+        nvarchar District
+        nvarchar HubName
+        bit IsActive
+        nvarchar Kind
+        decimal Lat
+        decimal Lon
+        nvarchar OpeningHours
+        nvarchar Phone
+    }
+    CargoShipments {
+        int CargoShipmentId PK
+        nvarchar AddressLine
+        nvarchar CourierUserId
+        datetime2 CreatedAt
+        datetime2 DeliveredAt
+        decimal Desi
+        int DistributionZoneId FK
+        nvarchar District
+        decimal Lat
+        decimal Lon
+        int MerchantId FK
+        nvarchar Neighbourhood
+        int OriginHubId FK
+        nvarchar RecipientName
+        nvarchar RecipientPhone
+        varbinary RowVersion
+        nvarchar SenderName
+        nvarchar SenderPhone
+        nvarchar Status
+        nvarchar TrackingNo
+        nvarchar TrackingToken
+        datetime2 UpdatedAt
+        decimal WeightKg
+    }
+    DistributionZoneAreas {
+        int DistributionZoneAreaId PK
+        decimal CenterLat
+        decimal CenterLon
+        int DistributionZoneId FK
+        nvarchar District
+        nvarchar Neighbourhood
+    }
+    DistributionZones {
+        int DistributionZoneId PK
+        int CargoHubId FK
+        nvarchar Code
+        nvarchar District
+        bit IsActive
+        nvarchar ZoneName
+    }
+    CargoHubs |o--o{ CargoEvents : "CargoHubId"
+    CargoHubs ||--o{ CargoShipments : "OriginHubId"
+    CargoHubs ||--o{ DistributionZones : "CargoHubId"
+    CargoShipments ||--o{ CargoEvents : "CargoShipmentId"
+    DistributionZones |o--o{ CargoShipments : "DistributionZoneId"
+    DistributionZones ||--o{ CargoCourierZones : "DistributionZoneId"
+    DistributionZones ||--o{ DistributionZoneAreas : "DistributionZoneId"
+    Merchants ||--o{ CargoShipments : "MerchantId"
+```
+
 ## Tüm tablolar
 
 ```mermaid
@@ -752,6 +839,62 @@ erDiagram
         nvarchar EntityId
         nvarchar EntityName
         nvarchar UserId
+    }
+    CargoCourierZones {
+        int CargoCourierZoneId PK
+        nvarchar CourierName
+        int DistributionZoneId FK
+        bit IsActive
+        nvarchar UserId
+    }
+    CargoEvents {
+        bigint CargoEventId PK
+        nvarchar ActorRole
+        int CargoHubId FK
+        int CargoShipmentId FK
+        datetime2 CreatedAt
+        nvarchar CreatedBy
+        nvarchar Note
+        nvarchar Status
+    }
+    CargoHubs {
+        int CargoHubId PK
+        nvarchar AddressLine
+        int CapacityPerDay
+        nvarchar Code
+        nvarchar District
+        nvarchar HubName
+        bit IsActive
+        nvarchar Kind
+        decimal Lat
+        decimal Lon
+        nvarchar OpeningHours
+        nvarchar Phone
+    }
+    CargoShipments {
+        int CargoShipmentId PK
+        nvarchar AddressLine
+        nvarchar CourierUserId
+        datetime2 CreatedAt
+        datetime2 DeliveredAt
+        decimal Desi
+        int DistributionZoneId FK
+        nvarchar District
+        decimal Lat
+        decimal Lon
+        int MerchantId FK
+        nvarchar Neighbourhood
+        int OriginHubId FK
+        nvarchar RecipientName
+        nvarchar RecipientPhone
+        varbinary RowVersion
+        nvarchar SenderName
+        nvarchar SenderPhone
+        nvarchar Status
+        nvarchar TrackingNo
+        nvarchar TrackingToken
+        datetime2 UpdatedAt
+        decimal WeightKg
     }
     Carriers {
         int CarrierId PK
@@ -876,6 +1019,22 @@ erDiagram
         nvarchar NewStatus
         nvarchar Note
         nvarchar OldStatus
+    }
+    DistributionZoneAreas {
+        int DistributionZoneAreaId PK
+        decimal CenterLat
+        decimal CenterLon
+        int DistributionZoneId FK
+        nvarchar District
+        nvarchar Neighbourhood
+    }
+    DistributionZones {
+        int DistributionZoneId PK
+        int CargoHubId FK
+        nvarchar Code
+        nvarchar District
+        bit IsActive
+        nvarchar ZoneName
     }
     FailureReasons {
         int FailureReasonId PK
@@ -1304,6 +1463,10 @@ erDiagram
         decimal TrafficFactor
         nvarchar ZoneName
     }
+    CargoHubs |o--o{ CargoEvents : "CargoHubId"
+    CargoHubs ||--o{ CargoShipments : "OriginHubId"
+    CargoHubs ||--o{ DistributionZones : "CargoHubId"
+    CargoShipments ||--o{ CargoEvents : "CargoShipmentId"
     Carriers |o--o{ Shipments : "CarrierId"
     Carriers |o--o{ TransportUnits : "CarrierId"
     Carts ||--o{ CartItems : "CartId"
@@ -1327,6 +1490,9 @@ erDiagram
     Deliveries ||--o{ DeliveryEvents : "DeliveryId"
     Deliveries ||--o{ RouteStops : "DeliveryId"
     Deliveries ||--o| Ratings : "DeliveryId"
+    DistributionZones |o--o{ CargoShipments : "DistributionZoneId"
+    DistributionZones ||--o{ CargoCourierZones : "DistributionZoneId"
+    DistributionZones ||--o{ DistributionZoneAreas : "DistributionZoneId"
     FailureReasons |o--o{ Deliveries : "FailureReasonId"
     Hubs |o--o{ Couriers : "HubId"
     Hubs |o--o{ Orders : "HubId"
@@ -1341,6 +1507,7 @@ erDiagram
     Merchants |o--o{ Invoices : "MerchantId"
     Merchants |o--o{ Orders : "MerchantId"
     Merchants ||--o{ ApiKeys : "MerchantId"
+    Merchants ||--o{ CargoShipments : "MerchantId"
     Merchants ||--o{ MerchantAddOns : "MerchantId"
     Merchants ||--o{ Products : "MerchantId"
     Merchants ||--o{ Shipments : "MerchantId"

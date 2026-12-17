@@ -13,7 +13,8 @@ namespace KuryeOps.Web.Controllers;
 /// </summary>
 [AllowAnonymous]
 [Route("t")]
-public sealed class TrackingController(ITrackingService tracking, IRatingService ratings, IShipmentTracking shipments) : Controller
+public sealed class TrackingController(ITrackingService tracking, IRatingService ratings, IShipmentTracking shipments,
+    KuryeOps.Web.Services.Cargo.ICargoService cargo) : Controller
 {
     [HttpGet("{token}")]
     public async Task<IActionResult> Index(string token, CancellationToken ct)
@@ -28,6 +29,8 @@ public sealed class TrackingController(ITrackingService tracking, IRatingService
             ViewData["PublicTracking"] = true;
             return View("Shipment", shipment);
         }
+        if (model is null && await cargo.TrackAsync(token, ct) is { } parcel)
+            return View("Cargo", parcel);
         if (model is null) Response.StatusCode = StatusCodes.Status404NotFound;
         ViewData["Token"] = model is null ? null : token;
         if (model is not null) ViewData["Rating"] = await ratings.StateAsync(token, ct);
@@ -60,6 +63,7 @@ public sealed class TrackingController(ITrackingService tracking, IRatingService
         Protect();
         var model = await tracking.GetAsync(token, ct, includeRoute: route);
         if (model is null && await ShipmentAsync(token, ct) is { } shipment) return Json(shipment);
+        if (model is null && await cargo.TrackAsync(token, ct) is { } parcel) return Json(parcel);
         return model is null
             ? Problem(title: "Takip bağlantısı bulunamadı", detail: "Bağlantı hatalı ya da artık geçerli değil.", statusCode: StatusCodes.Status404NotFound)
             : Json(model);
