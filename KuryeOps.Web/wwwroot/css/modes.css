@@ -407,3 +407,27 @@ a { color: var(--m-ac); }
   #port-panel { left: var(--sp-2); right: var(--sp-2); width: auto; top: 64px; bottom: var(--sp-2); }
   .port-cols { grid-template-columns: 1fr; }
 }
+
+/* Hava: kargo süzgeci, havalimanı paneli, yer hizmetleri adımları, manifesto */
+.air-tools { position: absolute; left: var(--sp-4); bottom: var(--sp-4); width: 350px; padding: var(--sp-3) var(--sp-4); display: grid; gap: var(--sp-2); z-index: 900; }
+.air-tools select { width: 100%; background: rgba(255, 255, 255, .06); border: 1px solid var(--m-line); color: var(--m-ink); border-radius: var(--r-sm); padding: var(--sp-2); font: inherit; }
+.air-tools select option { background: var(--m-bg); }
+.air-cargo-only { display: flex; align-items: center; gap: var(--sp-2); }
+.airport-box { left: auto !important; right: calc(330px + var(--sp-4) * 2); }
+.air-facts { display: grid; gap: var(--sp-1); margin: var(--sp-3) 0 0; }
+.air-facts div { display: flex; justify-content: space-between; gap: var(--sp-2); }
+.air-facts dt { color: var(--m-mut); }
+.air-facts dd { margin: 0; }
+.port-list.board li.ours { color: var(--m-ac); }
+.handling { display: flex; flex-wrap: wrap; gap: var(--sp-1); list-style: none; padding: 0; margin: 0 0 var(--sp-2); }
+.handling li { font-size: var(--fs-xs); padding: 2px var(--sp-2); border-radius: var(--r-sm); border: 1px solid var(--m-line); color: var(--m-mut); }
+.handling li.done { background: var(--m-ac); color: var(--m-on-ac); border-color: transparent; }
+.handling li.now { border-color: var(--m-ac); color: var(--m-ink); }
+.manifest { width: 100%; border-collapse: collapse; margin-bottom: var(--sp-2); }
+.manifest caption { text-align: left; padding-bottom: var(--sp-1); }
+.manifest th, .manifest td { text-align: left; padding: 2px var(--sp-1); border-bottom: 1px solid var(--m-line); }
+.manifest th { color: var(--m-mut); font-weight: 500; }
+@media (max-width: 900px) {
+  .air-tools { left: var(--sp-2); right: var(--sp-2); width: auto; bottom: auto; top: 64px; }
+  .airport-box { right: var(--sp-2) !important; left: var(--sp-2) !important; }
+}

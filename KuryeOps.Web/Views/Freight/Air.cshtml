@@ -2,7 +2,9 @@
 @using KuryeOps.Web.Services.Freight
 @using KuryeOps.Web.Services.Feeds
 @model FreightIndexViewModel
+@inject AirportOpsService AirportOps
 @{
+    var airportOptions = await AirportOps.AirportsAsync();
     Layout = "_ModeShell";
     ViewData["Title"] = "Hava";
     var sel = Model.Selected?.Shipment.Reference;
@@ -12,6 +14,19 @@
 <form method="get" action="/Hava" class="m-glass air-search" role="search">
     <input type="search" name="q" value="@Model.Search" placeholder="Uçuş, AWB veya havalimanı ara" aria-label="Uçuş, AWB veya havalimanı ara" autocomplete="off" />
 </form>
+
+<div class="m-glass air-tools">
+    <label class="air-cargo-only m-sm"><input type="checkbox" data-cargo-only /> Yalnız kargo uçuşları</label>
+    <label class="m-sm" for="apt-select">Havalimanı paneli</label>
+    <select id="apt-select" data-airport-select>
+        <option value="">Havalimanı seçin</option>
+        @foreach (var a in airportOptions)
+        {
+            <option value="@a.Code">@a.Name (@a.Code)</option>
+        }
+    </select>
+</div>
+<div id="port-panel" class="airport-box" data-airport-panel aria-live="polite" hidden></div>
 
 <div id="sel" data-selected="@sel" data-sheet-main aria-live="polite">
     @if (Model.Selected is not null)

@@ -60,6 +60,12 @@ public sealed class FreightWebHost
         Db = db; Client = client; Cache = cache; Clock = clock;
     }
 
+    private IServiceProvider root = null!;
+
+    /// <summary>Uygulamanın kayıtlı bir servisini yeni bir kapsamda çözer (servis düzeyi testler için).</summary>
+    public T Services<T>() where T : notnull =>
+        Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<T>(root.CreateScope().ServiceProvider);
+
     public static async Task<FreightWebHost> StartAsync(string plan = "scale")
     {
         var db = FreightTestDb.Create(plan);
@@ -85,6 +91,7 @@ public sealed class FreightWebHost
         builder.Services.AddScoped<IFreightModeAccess, FreightModeAccess>();
         builder.Services.AddScoped<FreightPanelService>();
         builder.Services.AddScoped<PortOpsService>();
+        builder.Services.AddScoped<AirportOpsService>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Tracking.ITrackingService, NoOrders>();
         builder.Services.AddScoped<IShipmentTracking, ShipmentTracking>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Cargo.ICargoService, KuryeOps.Web.Services.Cargo.CargoService>();
@@ -110,7 +117,7 @@ public sealed class FreightWebHost
         app.UseAuthorization();
         app.MapControllers();
         await app.StartAsync();
-        return new FreightWebHost(db, app.GetTestClient(), cache, clock);
+        return new FreightWebHost(db, app.GetTestClient(), cache, clock) { root = app.Services };
     }
 
     public async Task<(HttpStatusCode Status, string Html, HttpResponseMessage Response)> SendAsync(

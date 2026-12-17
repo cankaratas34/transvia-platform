@@ -19,7 +19,7 @@ namespace KuryeOps.Web.Controllers;
 /// </summary>
 [Authorize(Roles = Roles.Admin + "," + Roles.MerchantStaff + "," + Roles.SeaOperator + "," + Roles.AirOperator + "," + Roles.RailOperator)]
 public sealed class FreightController(IFreightModeAccess access, FeedStatus feeds, FreightPanelService panel, IShipmentService shipments,
-    PortOpsService ports) : Controller
+    PortOpsService ports, AirportOpsService airports) : Controller
 {
     private const string Ops = Roles.FreightOperators;
     private PanelScope Scope => PanelScope.For(User)!;
@@ -197,6 +197,17 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
         if (await DenyAsync(TransportModes.Sea, ct) is { } deny) return deny;
         var p = await ports.GetAsync(code.ToUpperInvariant(), Scope.MerchantId, ct);
         return p is null ? NotFound() : PartialView("_PortPanel", p);
+    }
+
+    // ---------- havalimanı paneli (hava) ----------
+
+    /// <summary>Havalimanı detayı: kalkış/varış tahtası, AWB listesi, yer hizmetleri adımları, manifesto.</summary>
+    [HttpGet("/yuk/air/havalimani/{code}"), Authorize(Policy = ModePolicy.Air)]
+    public async Task<IActionResult> Airport(string code, CancellationToken ct)
+    {
+        if (await DenyAsync(TransportModes.Air, ct) is { } deny) return deny;
+        var p = await airports.GetAsync(code.ToUpperInvariant(), Scope.MerchantId, ct);
+        return p is null ? NotFound() : PartialView("_AirportPanel", p);
     }
 
     // ---------- booking ----------

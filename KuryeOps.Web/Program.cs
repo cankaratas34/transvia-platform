@@ -195,6 +195,7 @@ KuryeOps.Web.Services.Modes.ModeAccessServiceCollectionExtensions.AddModeAccess(
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IFreightModeAccess, KuryeOps.Web.Services.Freight.FreightModeAccess>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.FreightPanelService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.PortOpsService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Freight.AirportOpsService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentTracking, KuryeOps.Web.Services.Freight.ShipmentTracking>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IPositionLookup, KuryeOps.Web.Services.Feeds.CachedPositionLookup>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentEvents, KuryeOps.Web.Services.Realtime.RealtimeShipmentEvents>();

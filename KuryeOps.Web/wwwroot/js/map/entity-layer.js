@@ -115,7 +115,7 @@
       const ac2 = css('--m-ac2'), ent = css('--m-entity'), soft = css('--m-ac2-soft');
       this.hits.length = 0;
       let ours = [];
-      const vk = { container: css('--m-vk-container'), tanker: css('--m-vk-tanker'), bulk: css('--m-vk-bulk') };
+      const vk = { container: css('--m-vk-container'), tanker: css('--m-vk-tanker'), bulk: css('--m-vk-bulk'), cargo: css('--m-vk-cargo') };
       const zoom = this.map.getZoom();
       for (const [id, it] of this.items) {
         const e = it.e;
@@ -200,7 +200,8 @@
       if (!hit) { this.tip.hidden = true; return; }
       const e = this.get(hit.id);
       const parts = [e.label || e.id];
-      if (e.vk) parts.push({ container: 'Konteyner', tanker: 'Tanker', bulk: 'Dökme yük' }[e.vk] || e.vk);
+      const kinds = { container: 'Konteyner', tanker: 'Tanker', bulk: 'Dökme yük', cargo: 'Kargo uçuşu' };
+      if (kinds[e.vk]) parts.push(kinds[e.vk]);
       if (Number.isFinite(e.spd)) parts.push(this.opts.mode === 'sea' ? (e.spd / 1.852).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' kn' : Math.round(e.spd) + ' km/sa');
       if (Number.isFinite(e.hdg)) parts.push(Math.round(e.hdg) + '°');
       if (Number.isFinite(e.alt) && e.alt > 0) parts.push(Math.round(e.alt).toLocaleString('tr-TR') + ' ft');

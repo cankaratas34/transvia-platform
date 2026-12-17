@@ -44,6 +44,11 @@
       }));
     }
 
+    // İsteğe bağlı süzgeç (ör. hava: yalnız kargo uçuşları); bizim taşıtımız her zaman görünür.
+    let last = [];
+    const visible = list => cfg.filter ? list.filter(e => e.ours || cfg.filter(e)) : list;
+    function refilter() { view.setEntities(visible(decorate(last))); }
+
     async function loadData() {
       if (!ref) return;
       const r = await fetch(`/yuk/${mode}/${enc(ref)}/veri`, { credentials: 'same-origin' });
@@ -136,7 +141,7 @@
 
     if (window.signalR) {
       conn = new signalR.HubConnectionBuilder().withUrl('/hubs/feed').withAutomaticReconnect().build();
-      conn.on('positions', list => { const d = decorate(list); view.setEntities(d); if (cfg.onPositions) cfg.onPositions(d); });
+      conn.on('positions', list => { last = list; const d = visible(decorate(list)); view.setEntities(d); if (cfg.onPositions) cfg.onPositions(d); });
       conn.onreconnected(() => { connected = true; subscribe(); });
       conn.onclose(() => { connected = false; });
       conn.start().then(() => { connected = true; subscribe(); }).catch(() => { connected = false; });
@@ -150,7 +155,7 @@
     setInterval(reloadPanel, 20000);
 
     loadData();
-    return { view, reloadPanel, loadData };
+    return { view, reloadPanel, loadData, refilter };
   }
 
   window.KoFreight = { init, toast };

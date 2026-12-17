@@ -43,6 +43,12 @@
         const s = el('div', 'm-stat'); s.append(el('b', 'm-mono', v), el('span', null, l)); stats.append(s);
       });
       card.append(stats);
+      const facts = el('dl', 'air-facts m-sm');
+      const eta = p.etaUtc ? new Date(p.etaUtc).toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+      [['Tahmini varış', eta], ['Uçak tipi', (p.aircraftType || '—') + ' (tahmini)'], ['Uçuş türü', p.cargo ? 'Kargo' : 'Yolcu']].forEach(([k, v]) => {
+        const d = el('div'); d.append(el('dt', null, k), el('dd', null, v)); facts.append(d);
+      });
+      card.append(facts);
       const back = el('button', 'm-btn2 m-wide', 'Kargo uçuşuna dön');
       back.type = 'button';
       back.addEventListener('click', showShipmentCard);
@@ -50,8 +56,10 @@
       sel.hidden = true; card.hidden = false;
     }
 
+    const cargoOnly = $('[data-cargo-only]');
     const freight = window.KoFreight.init({
       mode: 'air', kind: 'plane', drawStops: false,
+      filter: e => !cargoOnly || !cargoOnly.checked || e.vk === 'cargo',
       padLeft: 400, padRight: 380, padBottom: 60, padTopMobile: 120,
       onEntity: showPlane,
       onData(d) {
@@ -86,6 +94,21 @@
           .bindTooltip(a.code, { permanent: true, direction: 'right', className: 'ko-stop-label ko-apt', offset: [5, -6] }).addTo(labels);
       });
     }
+    if (cargoOnly) cargoOnly.addEventListener('change', () => freight.refilter());
+
+    // Havalimanı paneli
+    const aptSel = $('[data-airport-select]');
+    const box = $('[data-airport-panel]');
+    async function loadAirport(code) {
+      if (!code) { box.hidden = true; box.innerHTML = ''; return; }
+      const r = await fetch('/yuk/air/havalimani/' + encodeURIComponent(code), { credentials: 'same-origin' });
+      if (!r.ok) { box.hidden = false; box.textContent = 'Havalimanı bilgisi alınamadı.'; return; }
+      box.innerHTML = await r.text();
+      box.hidden = false;
+      const close = box.querySelector('[data-port-close]');
+      if (close) close.addEventListener('click', () => { aptSel.value = ''; loadAirport(''); });
+    }
+    if (aptSel && box) aptSel.addEventListener('change', () => loadAirport(aptSel.value));
     freight.view.map.on('zoomend', drawAirports);
     drawAirports();
   });

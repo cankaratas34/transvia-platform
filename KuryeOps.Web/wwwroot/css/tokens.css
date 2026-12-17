@@ -166,6 +166,7 @@
   --m-mono: 'Barlow Condensed', monospace;
 }
 [data-mode="air"] {
+  --m-vk-cargo: #ffb000;
   --m-ac: #ffb000;
   --m-ac2: #7fd6ff;
   --m-ac2-soft: rgba(255, 176, 0, .14);

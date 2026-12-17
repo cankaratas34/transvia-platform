@@ -36,6 +36,8 @@ public sealed class SimulatedWorld
     private static readonly string[] ShipNames = ["Aegean Spirit", "Bosphorus Trader", "Anadolu Star", "Ege Pioneer", "Marmara Express", "Levant Carrier",
         "Atlas Voyager", "Kızılırmak", "Adriatic Pearl", "Karadeniz", "Tuzla Bay", "Mersin Queen", "Piri Reis", "Cyprus Wave", "Sirocco", "Galata Bridge", "Euxine", "Meltem"];
     private static readonly string[] Airlines = ["TK", "PC", "LH", "BA", "AF", "KL", "EK", "QR", "AZ", "IB", "OS", "A3"];
+    /// <summary>Kargo uçuşu yapan havayolları (uçuş no 6000-8999: <see cref="AircraftTypes.IsCargoCallsign"/>).</summary>
+    private static readonly string[] CargoAirlines = ["TK", "LH", "QR", "EK", "CV", "5X", "FX", "PO"];
 
     private sealed class Mover
     {
@@ -144,7 +146,8 @@ public sealed class SimulatedWorld
                 var (lat, lon) = c.Path.At(c.D);
                 int? alt = c.Spec.Mode == TransportModes.Air ? Altitude(c.D / Math.Max(1, c.Path.LengthKm), c.Speed > 0) : null;
                 list.Add(new PositionUpdate(TrackIdFor(c.Spec.UnitId), c.Spec.Mode, lat, lon, c.Speed, c.Path.HeadingAt(c.D), alt,
-                    c.Spec.Label, atUtc, FeedKind.Sim, c.Spec.UnitId, c.Spec.Mode == TransportModes.Sea ? "container" : null));
+                    c.Spec.Label, atUtc, FeedKind.Sim, c.Spec.UnitId,
+                    c.Spec.Mode switch { TransportModes.Sea => "container", TransportModes.Air => "cargo", _ => null }));
             }
         }
         return list;
@@ -278,6 +281,11 @@ public sealed class SimulatedWorld
         m.To = b.Code;
         m.D = 0;
         m.Speed = 780 + rnd.NextDouble() * 100;
-        m.Label = $"{Airlines[rnd.Next(Airlines.Length)]}{rnd.Next(100, 9999)} {a.Code}→{b.Code}";
+        // Yaklaşık üçte biri kargo uçuşu (kargo filtresi ve uçak tipi için).
+        var cargo = rnd.NextDouble() < 0.35;
+        m.Kind = cargo ? "cargo" : "pax";
+        m.Label = cargo
+            ? $"{CargoAirlines[rnd.Next(CargoAirlines.Length)]}{rnd.Next(6000, 9000)} {a.Code}→{b.Code}"
+            : $"{Airlines[rnd.Next(Airlines.Length)]}{rnd.Next(100, 6000)} {a.Code}→{b.Code}";
     }
 }

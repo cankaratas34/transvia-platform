@@ -1,0 +1,63 @@
+@model KuryeOps.Web.Services.Freight.AirportPanel
+@using KuryeOps.Web.Services.Freight
+<section class="m-glass port-panel" aria-labelledby="apt-h" data-airport="@Model.Code">
+    <div class="port-head">
+        <h2 id="apt-h">@Model.Name <span class="m-mono m-mut">@Model.Code</span></h2>
+        <button type="button" class="m-btn2" data-port-close aria-label="Havalimanı panelini kapat">Kapat</button>
+    </div>
+
+    <div class="port-cols">
+        <section>
+            <h3>Kalkışlar</h3>
+            @if (Model.Departures.Count == 0) { <p class="m-mut m-sm">Görünen kalkış yok.</p> }
+            <ul class="port-list board">
+                @foreach (var f in Model.Departures)
+                {
+                    <li class="@(f.Ours ? "ours" : "")"><b class="m-mono">@f.Flight</b> → @f.To <span class="m-mut">· @(f.Eta is null ? "" : TrTime.Short(f.Eta) + " · ")@f.Status@(f.Cargo ? " · kargo" : "")</span></li>
+                }
+            </ul>
+        </section>
+        <section>
+            <h3>Varışlar</h3>
+            @if (Model.Arrivals.Count == 0) { <p class="m-mut m-sm">Görünen varış yok.</p> }
+            <ul class="port-list board">
+                @foreach (var f in Model.Arrivals)
+                {
+                    <li class="@(f.Ours ? "ours" : "")"><b class="m-mono">@f.Flight</b> @f.From → <span class="m-mut">· ETA @(f.Eta is null ? "—" : TrTime.Short(f.Eta)) · @f.Status@(f.Cargo ? " · kargo" : "")</span></li>
+                }
+            </ul>
+        </section>
+    </div>
+
+    <h3>AWB listesi ve yer hizmetleri</h3>
+    @if (Model.Awbs.Count == 0) { <p class="m-mut m-sm">Bu havalimanında AWB yok.</p> }
+    @foreach (var a in Model.Awbs)
+    {
+        <div class="awb">
+            <p class="m-sm"><b class="m-mono">@a.Awb</b> · @a.Flight · @a.Origin → @a.Destination · @a.Pieces parça · @a.WeightKg.ToString("0.#") kg</p>
+            <ol class="handling" aria-label="Yer hizmetleri adımları">
+                @foreach (var s in a.Steps)
+                {
+                    <li class="@(s.Done ? "done" : s == a.Current ? "now" : "")" title="@s.Name@(s.At is null ? "" : ": " + TrTime.Short(s.At))">@s.Name</li>
+                }
+            </ol>
+        </div>
+    }
+
+    <h3>Manifesto</h3>
+    @if (Model.Manifests.Count == 0) { <p class="m-mut m-sm">Bu havalimanından kalkacak manifestolu uçuş yok.</p> }
+    @foreach (var m in Model.Manifests)
+    {
+        <table class="manifest m-sm">
+            <caption><b class="m-mono">@m.Flight</b> → @m.To · @m.Pieces parça · @m.WeightKg.ToString("0.#") kg</caption>
+            <thead><tr><th scope="col">AWB</th><th scope="col">ULD</th><th scope="col">Parça</th><th scope="col">Kg</th><th scope="col">İçerik</th></tr></thead>
+            <tbody>
+                @foreach (var l in m.Lines)
+                {
+                    <tr><td class="m-mono">@l.Awb</td><td class="m-mono">@l.Uld</td><td>@l.Pieces</td><td>@l.WeightKg.ToString("0.#")</td><td>@l.Description</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+    <p class="m-mut m-sm">Tahtadaki diğer uçuşlar konum akışından; uçak tipi çağrı adından tahmin edilir.</p>
+</section>

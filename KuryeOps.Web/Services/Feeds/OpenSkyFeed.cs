@@ -47,7 +47,8 @@ public sealed class OpenSkyFeed(HttpClient http, OpenSkyOptions options, TimePro
             list.Add(new PositionUpdate(icao, TransportModes.Air, lat.Value, lon.Value,
                 Math.Round((Num(s[9]) ?? 0) * 3.6, 1), Num(s[10]) ?? 0,
                 onGround ? 0 : (int)Math.Round(altM * MetersToFeet / 100) * 100,
-                string.IsNullOrEmpty(callsign) ? icao : callsign, nowUtc, FeedKind.Live));
+                string.IsNullOrEmpty(callsign) ? icao : callsign, nowUtc, FeedKind.Live, null,
+                AircraftTypes.IsCargoCallsign(callsign) ? "cargo" : null));
         }
         return list;
     }

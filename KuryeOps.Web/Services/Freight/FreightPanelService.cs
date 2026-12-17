@@ -178,9 +178,20 @@ public sealed class FreightPanelService(
                 progress = total > 0 ? Math.Round(Math.Clamp(done / total, 0, 1), 3) : null;
             }
         }
+        var cargo = p.Kind == "cargo" || p.UnitId is not null || AircraftTypes.IsCargoCallsign(parts[0]);
         return new PlaneCard(p.TrackId, parts[0], from, to, p.AltitudeFt ?? 0, Math.Round(p.SpeedKmh), Math.Round(p.Heading), progress,
             Math.Round(p.Lat, 4), Math.Round(p.Lon, 4), p.UnitId,
-            FreightBadges.For(p.Source == FeedKind.Live ? "Live" : "Sim", TransportModes.Air));
+            FreightBadges.For(p.Source == FeedKind.Live ? "Live" : "Sim", TransportModes.Air),
+            cargo, AircraftTypes.For(parts[0], cargo), Eta(p, to));
+    }
+
+    /// <summary>Varışa kalan büyük daire mesafesi / anlık hız. Hız ya da varış bilinmiyorsa null.</summary>
+    public static DateTime? Eta(PositionUpdate p, string? to)
+    {
+        if (to is null || p.SpeedKmh < 50) return null;
+        var b = FreightRoutes.Airports.FirstOrDefault(x => x.Code == to);
+        if (b.Code is null) return null;
+        return p.AtUtc.AddHours(Geo.DistanceKm(p.Lat, p.Lon, b.Lat, b.Lon) / p.SpeedKmh);
     }
 
     public Task<List<LocationOption>> LocationsAsync(string mode, CancellationToken ct)
@@ -202,7 +213,7 @@ public sealed class FreightPanelService(
 }
 
 public sealed record PlaneCard(string TrackId, string Flight, string? From, string? To, int AltitudeFt, double SpeedKmh, double Heading,
-    double? Progress, double Lat, double Lon, int? UnitId, string Badge);
+    double? Progress, double Lat, double Lon, int? UnitId, string Badge, bool Cargo = false, string AircraftType = "", DateTime? EtaUtc = null);
 
 public sealed record LocationOption(string Code, string Name, string Kind);
 public sealed record UnitOption(string Value, string Text);
