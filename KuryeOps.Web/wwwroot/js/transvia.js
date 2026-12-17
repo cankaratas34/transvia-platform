@@ -1,0 +1,70 @@
+// Transvia açılış sitesi: hero videoları (8 sn'de bir yumuşak geçiş), panel sekmeleri, mobil menü.
+(function () {
+    'use strict';
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var small = window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
+
+    // Hero: hareket azaltma açıksa ya da mobilde yalnızca ilk poster; aksi halde videolar sırayla.
+    var media = document.querySelector('[data-hero]');
+    if (media) {
+        var vids = Array.prototype.slice.call(media.querySelectorAll('video'));
+        if (vids.length) {
+            if (reduce || small) {
+                media.style.backgroundImage = 'url("' + vids[0].getAttribute('poster') + '")';
+                media.style.backgroundSize = 'cover';
+                media.style.backgroundPosition = 'center';
+                vids.forEach(function (v) { v.remove(); });
+            } else {
+                var alive = vids.slice();
+                vids.forEach(function (v) {
+                    v.muted = true;
+                    v.addEventListener('error', function () { // dosya yoksa o klip atlanır
+                        alive = alive.filter(function (x) { return x !== v; });
+                        v.remove();
+                    }, true);
+                    v.src = v.getAttribute('data-src');
+                });
+                var i = 0;
+                var show = function (n) {
+                    alive.forEach(function (v, k) {
+                        if (k === n) { v.classList.add('on'); var p = v.play(); if (p && p.catch) p.catch(function () { }); }
+                        else { v.classList.remove('on'); }
+                    });
+                };
+                show(0);
+                if (alive.length > 1) setInterval(function () {
+                    if (document.hidden || !alive.length) return;
+                    i = (i + 1) % alive.length;
+                    show(i);
+                    var prev = alive[(i - 1 + alive.length) % alive.length];
+                    setTimeout(function () { if (prev && !prev.classList.contains('on')) prev.pause(); }, 1400);
+                }, 8000);
+            }
+        }
+    }
+
+    // Panel ekran görüntüsü sekmeleri.
+    var shots = document.querySelector('[data-shots]');
+    if (shots) {
+        var tabs = shots.querySelectorAll('[role="tab"]');
+        var name = shots.querySelector('[data-shot-name]');
+        Array.prototype.forEach.call(tabs, function (tab) {
+            tab.addEventListener('click', function () {
+                Array.prototype.forEach.call(tabs, function (t) {
+                    var on = t === tab;
+                    t.setAttribute('aria-selected', on ? 'true' : 'false');
+                    document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+                });
+                if (name) name.textContent = 'Transvia Panel · ' + tab.getAttribute('data-name');
+            });
+        });
+    }
+
+    // Mobil menü.
+    var toggle = document.querySelector('.menu-toggle');
+    if (toggle) toggle.addEventListener('click', function () {
+        var head = toggle.closest('.site-head');
+        var open = head.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+})();

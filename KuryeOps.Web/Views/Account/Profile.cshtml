@@ -1,0 +1,119 @@
+@model KuryeOps.Web.Models.ViewModels.AccountPageViewModel
+@using KuryeOps.Web.Services.Modes
+@{
+    Layout = "_SiteLayout";
+    ViewData["Title"] = "Hesabım";
+    var e = Model.Errors;
+    string? Err(string f) => e.TryGetValue(f, out var m) ? m : null;
+    string Inv(string f) => e.ContainsKey(f) ? "true" : "false";
+    var c = Model.Company;
+}
+<div class="page">
+    <h1>Hesabım</h1>
+    <p class="muted">@Model.Profile.FullName · @Model.Profile.Email</p>
+    @if (Model.Flash is { } flash)
+    {
+        <div class="ok-msg" role="status">@flash</div>
+    }
+
+    <div class="stack">
+        <div class="card">
+            <h2>Panele git</h2>
+            <p><a class="btn btn-panel" href="@Model.PanelUrl">Panele git</a></p>
+            @if (Model.Modes.Count > 1)
+            {
+                <p class="muted">Yetkili olduğunuz taşıma modları:</p>
+                <div class="modes">
+                    @foreach (var (mode, label, url) in Model.Modes)
+                    {
+                        <a class="mode-chip mode-@mode" href="@url"><i aria-hidden="true"></i>@label</a>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="cols2">
+            <form class="card form-grid" asp-antiforgery="true" method="post" action="/Hesap/uyelik">
+                <h2>Üyelik bilgileri</h2>
+                <label>Ad soyad<input class="in" name="FullName" value="@Model.Profile.FullName" required maxlength="120" aria-invalid="@Inv("FullName")" />@if (Err("FullName") is { } e1) {<span class="err">@e1</span>}</label>
+                <label>E-posta<input class="in" value="@Model.Profile.Email" readonly aria-readonly="true" /></label>
+                <label>Telefon<input class="in" type="tel" name="PhoneNumber" value="@Model.Profile.PhoneNumber" maxlength="30" aria-invalid="@Inv("PhoneNumber")" />@if (Err("PhoneNumber") is { } e2) {<span class="err">@e2</span>}</label>
+                <div><button class="btn" type="submit">Kaydet</button></div>
+            </form>
+
+            <form class="card form-grid" asp-antiforgery="true" method="post" action="/Hesap/sifre">
+                <h2>Şifre değiştir</h2>
+                <label>Mevcut şifre<input class="in" type="password" name="CurrentPassword" autocomplete="current-password" required aria-invalid="@Inv("CurrentPassword")" />@if (Err("CurrentPassword") is { } e3) {<span class="err">@e3</span>}</label>
+                <label>Yeni şifre<input class="in" type="password" name="NewPassword" autocomplete="new-password" required minlength="8" aria-invalid="@Inv("NewPassword")" />@if (Err("NewPassword") is { } e4) {<span class="err">@e4</span>}</label>
+                <label>Yeni şifre (tekrar)<input class="in" type="password" name="ConfirmPassword" autocomplete="new-password" required aria-invalid="@Inv("ConfirmPassword")" />@if (Err("ConfirmPassword") is { } e5) {<span class="err">@e5</span>}</label>
+                <p class="muted">En az 8 karakter; büyük ve küçük harf, rakam ve özel karakter.</p>
+                <div><button class="btn" type="submit">Şifreyi değiştir</button></div>
+            </form>
+        </div>
+
+        @if (c is not null)
+        {
+            <div class="cols2">
+                <form class="card form-grid" asp-antiforgery="true" method="post" action="/Hesap/firma">
+                    <h2>Firma bilgileri</h2>
+                    <label>Firma adı<input class="in" name="MerchantName" value="@c.MerchantName" required maxlength="120" aria-invalid="@Inv("MerchantName")" />@if (Err("MerchantName") is { } f1) {<span class="err">@f1</span>}</label>
+                    <label>Vergi numarası<input class="in" name="TaxNumber" value="@c.TaxNumber" inputmode="numeric" maxlength="11" aria-invalid="@Inv("TaxNumber")" />@if (Err("TaxNumber") is { } f2) {<span class="err">@f2</span>}</label>
+                    <label>Adres<input class="in" name="AddressLine" value="@c.AddressLine" maxlength="300" aria-invalid="@Inv("AddressLine")" />@if (Err("AddressLine") is { } f3) {<span class="err">@f3</span>}</label>
+                    <label>Telefon<input class="in" type="tel" name="Phone" value="@c.Phone" maxlength="30" aria-invalid="@Inv("Phone")" />@if (Err("Phone") is { } f4) {<span class="err">@f4</span>}</label>
+                    <label>E-posta<input class="in" type="email" name="Email" value="@c.Email" maxlength="256" aria-invalid="@Inv("Email")" />@if (Err("Email") is { } f5) {<span class="err">@f5</span>}</label>
+                    <div><button class="btn" type="submit">Kaydet</button></div>
+                </form>
+
+                <div class="card">
+                    <h2>Paket</h2>
+                    @if (Model.Plan is { } plan)
+                    {
+                        <dl class="kv">
+                            <dt>Paket</dt><dd><strong>@plan.Name</strong></dd>
+                            <dt>Aylık sipariş kotası</dt><dd>@plan.MonthlyOrderQuota.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))</dd>
+                            <dt>Dakikalık API isteği</dt><dd>@plan.RequestsPerMinute</dd>
+                            <dt>Taşıma modları</dt><dd>@string.Join(", ", Model.Modes.Select(m => m.Label))</dd>
+                        </dl>
+                    }
+                    else
+                    {
+                        <p class="muted">Aktif bir paket aboneliği yok.</p>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (Model.KeysUrl is { } keysUrl)
+        {
+            <div class="card">
+                <h2>API anahtarları</h2>
+                @if (c is not null)
+                {
+                    @if (Model.ApiKeys.Count == 0)
+                    {
+                        <p class="muted">Henüz API anahtarı yok.</p>
+                    }
+                    else
+                    {
+                        <table class="list">
+                            <thead><tr><th>Ad</th><th>Önek</th><th>Durum</th><th>Oluşturma</th><th>Son kullanım</th></tr></thead>
+                            <tbody>
+                                @foreach (var k in Model.ApiKeys)
+                                {
+                                    <tr>
+                                        <td>@k.Name</td>
+                                        <td><code>@k.KeyPrefix…</code></td>
+                                        <td>@(k.IsActive ? "Etkin" : "İptal")</td>
+                                        <td><time datetime="@k.CreatedAt.ToString("O")" data-utc>@k.CreatedAt.ToString("dd.MM.yyyy")</time></td>
+                                        <td>@(k.LastUsedAt is { } u ? u.ToString("dd.MM.yyyy HH:mm") + " UTC" : "—")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                }
+                <p><a href="@keysUrl">Anahtar oluştur ve yönet →</a></p>
+            </div>
+        }
+    </div>
+</div>

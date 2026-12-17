@@ -190,6 +190,11 @@ builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentQueries, Kurye
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.DbPositionLookup>();
 // Kargo modülü (şube, aktarma, mahalle bazlı dağıtım)
 builder.Services.AddScoped<KuryeOps.Web.Services.Cargo.ICargoService, KuryeOps.Web.Services.Cargo.CargoService>();
+// Açılış sitesi (Transvia): metinler, takip kutusu, teklif formu; /Hesap'ın Identity işlemleri.
+builder.Services.AddSingleton<KuryeOps.Web.Services.Site.ISiteText, KuryeOps.Web.Services.Site.SiteText>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Site.ITrackingLookup, KuryeOps.Web.Services.Site.TrackingLookup>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Site.IQuoteService, KuryeOps.Web.Services.Site.QuoteService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Account.IAccountProfiles, KuryeOps.Web.Services.Account.IdentityAccountProfiles>();
 // Mod izolasyonu: "Mode:{mod}" politikaları ve kullanıcının izinli modları (rol ∩ firma paketi).
 KuryeOps.Web.Services.Modes.ModeAccessServiceCollectionExtensions.AddModeAccess(builder.Services);
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IFreightModeAccess, KuryeOps.Web.Services.Freight.FreightModeAccess>();

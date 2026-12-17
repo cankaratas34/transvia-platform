@@ -1,0 +1,11 @@
+Transvia acilis sitesi hero videolari - kaynaklar ve lisans
+
+Tum klipler Mixkit'ten alinmistir. Mixkit Stock Video Free License: ticari ve ticari olmayan projelerde ucretsiz kullanim, atif zorunlu degil.
+Lisans: https://mixkit.co/license/#videoFree
+
+gemi.mp4    https://mixkit.co/free-stock-video/cargo-ship-sailing-from-a-coast-seen-from-the-air-34288/
+ucak.mp4    https://mixkit.co/free-stock-video/airplane-taking-off-from-an-airport-at-sunrise-27989/
+tren.mp4    https://mixkit.co/free-stock-video/freight-train-moving-along-the-tracks-next-to-the-ocean-49205/
+kamyon.mp4  https://mixkit.co/free-stock-video/cargo-truck-driving-on-the-highway-28787/
+
+Klipler 1280x720, sessiz, en fazla 12 sn olacak sekilde yeniden kodlandi. .jpg dosyalari mobil/azaltilmis hareket icin poster karelerdir.

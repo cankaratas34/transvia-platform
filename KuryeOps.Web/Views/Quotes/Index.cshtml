@@ -1,0 +1,52 @@
+@model IReadOnlyList<KuryeOps.Web.Models.Entities.QuoteRequest>
+@using KuryeOps.Web.Services.Site
+@{
+    ViewData["Title"] = "Teklif talepleri";
+    string ModeNames(string? csv) => string.Join(", ", (csv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(KuryeOps.Web.Services.Modes.OpsModes.Label));
+}
+<div class="page-head">
+    <h1>Teklif talepleri</h1>
+    <p class="muted">Açılış sitesindeki kurumsal teklif formundan gelenler (en yeni üstte).</p>
+</div>
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success" role="status">@flash</div>
+}
+@if (Model.Count == 0)
+{
+    <p class="muted">Henüz teklif talebi yok.</p>
+}
+else
+{
+    <div class="table-responsive glass">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Tarih</th><th>Ad soyad</th><th>Şirket</th><th>İletişim</th><th>Modlar</th><th>Hacim</th><th>Mesaj</th><th>Dil</th><th>Durum</th></tr></thead>
+            <tbody>
+                @foreach (var q in Model)
+                {
+                    <tr>
+                        <td><time datetime="@q.CreatedAt.ToString("O")">@q.CreatedAt.ToString("dd.MM.yyyy HH:mm") UTC</time></td>
+                        <td>@q.FullName</td>
+                        <td>@q.Company</td>
+                        <td><a href="mailto:@q.Email">@q.Email</a>@if (q.Phone is { } ph) {<br /><a href="tel:@ph">@ph</a>}</td>
+                        <td>@ModeNames(q.Modes)</td>
+                        <td>@q.MonthlyVolume</td>
+                        <td>@q.Message</td>
+                        <td>@q.Language.ToUpperInvariant()</td>
+                        <td>
+                            <form asp-antiforgery="true" method="post" action="/Teklifler/@q.QuoteRequestId/durum" class="d-flex gap-1">
+                                <select name="status" class="form-select form-select-sm" aria-label="Durum">
+                                    @foreach (var s in QuoteService.Statuses)
+                                    {
+                                        <option value="@s" selected="@(s == q.Status)">@QuoteService.StatusLabel(s)</option>
+                                    }
+                                </select>
+                                <button class="btn btn-sm btn-outline-light" type="submit">Kaydet</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

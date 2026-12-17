@@ -196,3 +196,37 @@
   --m-head: 'Overpass', system-ui, sans-serif;
   --m-mono: 'Overpass Mono', 'B612 Mono', monospace;
 }
+
+/* Transvia açılış sitesi, hesap ve servis durumu sayfaları (açık zemin). */
+:root {
+    --tv-navy: #0B1F3A;
+    --tv-navy-2: #1B3556;
+    --tv-amber: #F5A524;
+    --tv-amber-hover: #FFB840;
+    --tv-amber-soft: #FFF1D1;
+    --tv-grey: #F0F1F3;
+    --tv-link: #0A5CC2;
+    --tv-ink: #14202E;
+    --tv-ink-2: #2B3949;
+    --tv-muted: #44505E;
+    --tv-muted-2: #5B6675;
+    --tv-line: #E3E7EC;
+    --tv-line-2: #CBD2DA;
+    --tv-foot-ink: #C8D0DA;
+    --tv-foot-line: #3A4B63;
+    --tv-hero-ink: #E3E9F1;
+    --tv-white: #fff;
+    --tv-overlay: rgba(11, 31, 58, .62);
+    --tv-shadow: 0 2px 6px rgba(11, 31, 58, .18);
+    --tv-shadow-lg: 0 14px 34px rgba(11, 31, 58, .28);
+    --tv-ok: #1E8E5A;
+    --tv-warn: #C77700;
+    --tv-down: #C62828;
+    --tv-nodata: #CBD2DA;
+    --tv-mode-courier: #F59E0B;
+    --tv-mode-cargo: #6366F1;
+    --tv-mode-sea: #2DD4BF;
+    --tv-mode-air: #FBBF24;
+    --tv-mode-rail: #FB7185;
+    --tv-font: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}

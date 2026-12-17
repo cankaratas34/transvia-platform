@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Nodes;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
@@ -21,7 +21,7 @@ public static class OpenApiSetup
             {
                 doc.Info = new OpenApiInfo
                 {
-                    Title = "KuryeOps Mağaza API'si",
+                    Title = KuryeOps.Web.Constants.Brand.ApiTitle,
                     Version = "v1",
                     Description = "Mağazanızdan sipariş gönderin, durumunu sorgulayın, iptal edin; deniz, hava ve demiryolu sevkiyatı açıp kilometre taşı işaretleyin. Kimlik: `X-Api-Key` başlığı. "
                         + "Anahtar kapsamları: `orders:read`, `orders:write`, `shipments:read`, `shipments:write`, `milestones:write` (eksikse 403 `scope_missing`). "

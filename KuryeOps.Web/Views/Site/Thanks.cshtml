@@ -1,0 +1,12 @@
+@model KuryeOps.Web.Services.Site.SiteContent
+@{
+    Layout = "_SiteLayout";
+    ViewData["Title"] = Model.ThanksTitle;
+}
+<div class="page">
+    <div class="card">
+        <h1>@Model.ThanksTitle</h1>
+        <p role="status">@Model.ThanksText</p>
+        <a class="btn" href="/">@Model.BackHome</a>
+    </div>
+</div>

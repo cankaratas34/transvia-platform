@@ -19,6 +19,10 @@ public partial class Merchant
 
     public int? SectorProfileId { get; set; }
 
+    public string? TaxNumber { get; set; }
+
+    public string? Email { get; set; }
+
     public virtual ICollection<ApiKey> ApiKeys { get; set; } = new List<ApiKey>();
 
     public virtual ICollection<CargoShipment> CargoShipments { get; set; } = new List<CargoShipment>();

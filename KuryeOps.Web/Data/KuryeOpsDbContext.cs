@@ -100,6 +100,8 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<ProductCategory> ProductCategories { get; set; }
 
+    public virtual DbSet<QuoteRequest> QuoteRequests { get; set; }
+
     public virtual DbSet<Rating> Ratings { get; set; }
 
     public virtual DbSet<ReturnRequest> ReturnRequests { get; set; }
@@ -109,6 +111,10 @@ public partial class KuryeOpsDbContext : DbContext
     public virtual DbSet<RouteStop> RouteStops { get; set; }
 
     public virtual DbSet<SectorProfile> SectorProfiles { get; set; }
+
+    public virtual DbSet<ServiceHealthSample> ServiceHealthSamples { get; set; }
+
+    public virtual DbSet<ServiceIncident> ServiceIncidents { get; set; }
 
     public virtual DbSet<Shift> Shifts { get; set; }
 
@@ -764,9 +770,11 @@ public partial class KuryeOpsDbContext : DbContext
             entity.HasIndex(e => e.MerchantName, "UQ_Merchants_Name").IsUnique();
 
             entity.Property(e => e.AddressLine).HasMaxLength(250);
+            entity.Property(e => e.Email).HasMaxLength(256);
             entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Merchants_IsActive");
             entity.Property(e => e.MerchantName).HasMaxLength(120);
             entity.Property(e => e.Phone).HasMaxLength(20);
+            entity.Property(e => e.TaxNumber).HasMaxLength(20);
 
             entity.HasOne(d => d.SectorProfile).WithMany(p => p.Merchants)
                 .HasForeignKey(d => d.SectorProfileId)
@@ -1104,6 +1112,28 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.CategoryName).HasMaxLength(80);
         });
 
+        modelBuilder.Entity<QuoteRequest>(entity =>
+        {
+            entity.HasIndex(e => e.CreatedAt, "IX_QuoteRequests_CreatedAt").IsDescending();
+
+            entity.Property(e => e.Company).HasMaxLength(160);
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_QuoteRequests_CreatedAt");
+            entity.Property(e => e.Email).HasMaxLength(256);
+            entity.Property(e => e.FullName).HasMaxLength(120);
+            entity.Property(e => e.Language)
+                .HasMaxLength(2)
+                .HasDefaultValue("tr", "DF_QuoteRequests_Language");
+            entity.Property(e => e.Message).HasMaxLength(2000);
+            entity.Property(e => e.Modes).HasMaxLength(100);
+            entity.Property(e => e.MonthlyVolume).HasMaxLength(60);
+            entity.Property(e => e.Phone).HasMaxLength(40);
+            entity.Property(e => e.Status)
+                .HasMaxLength(12)
+                .HasDefaultValue("New", "DF_QuoteRequests_Status");
+        });
+
         modelBuilder.Entity<Rating>(entity =>
         {
             entity.HasIndex(e => e.CustomerId, "IX_Ratings_CustomerId");
@@ -1203,6 +1233,27 @@ public partial class KuryeOpsDbContext : DbContext
                 .HasDefaultValue("city", "DF_SectorProfiles_MapLayer");
             entity.Property(e => e.ProfileName).HasMaxLength(60);
             entity.Property(e => e.UnitTerm).HasMaxLength(30);
+        });
+
+        modelBuilder.Entity<ServiceHealthSample>(entity =>
+        {
+            entity.HasIndex(e => new { e.Service, e.CheckedAtUtc }, "IX_ServiceHealthSamples_Service_CheckedAt");
+
+            entity.Property(e => e.CheckedAtUtc).HasPrecision(0);
+            entity.Property(e => e.Service).HasMaxLength(20);
+            entity.Property(e => e.Status).HasMaxLength(12);
+        });
+
+        modelBuilder.Entity<ServiceIncident>(entity =>
+        {
+            entity.HasIndex(e => e.StartedUtc, "IX_ServiceIncidents_StartedUtc").IsDescending();
+
+            entity.Property(e => e.ResolvedUtc).HasPrecision(0);
+            entity.Property(e => e.Service).HasMaxLength(20);
+            entity.Property(e => e.StartedUtc).HasPrecision(0);
+            entity.Property(e => e.Status).HasMaxLength(14);
+            entity.Property(e => e.Title).HasMaxLength(200);
+            entity.Property(e => e.Updates).HasDefaultValue("[]", "DF_ServiceIncidents_Updates");
         });
 
         modelBuilder.Entity<Shift>(entity =>

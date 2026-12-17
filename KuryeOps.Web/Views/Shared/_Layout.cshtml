@@ -18,7 +18,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
-    <title>@ViewData["Title"] · KuryeOps</title>
+    <title>@ViewData["Title"] · Transvia</title>
+    <link rel="icon" href="/img/transvia-uygulama-ikonu.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap" />
@@ -33,7 +34,7 @@
     <a class="visually-hidden-focusable" href="#main">İçeriğe geç</a>
 
     <header class="topbar">
-        <a class="brand" href="~/" aria-label="KuryeOps ana sayfa"><i aria-hidden="true"></i>KuryeOps</a>
+        <a class="brand" href="@(signedIn ? "/Hesap" : "/")" aria-label="Transvia"><i aria-hidden="true"></i>Transvia</a>
 
         @if (signedIn)
         {

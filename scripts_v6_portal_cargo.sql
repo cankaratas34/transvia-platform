@@ -1,4 +1,4 @@
-/* =====================================================================
+﻿/* =====================================================================
    Transvia v6: kargo modülü (şube / aktarma merkezi / depo, mahalle bazlı dağıtım bölgeleri, kargocu ↔ bölge,
    kargo gönderileri ve durum geçmişi), açılış sitesi teklif talepleri, servis durumu ölçümleri ve olayları.
    scripts_v5_freight.sql'den SONRA çalıştırılır. Tekrar çalıştırılabilir (IF NOT EXISTS / MERGE).
@@ -7,7 +7,8 @@
    Çalıştırma: sqlcmd -S "(localdb)\MSSQLLocalDB" -d KuryeOpsDb -I -f 65001 -i scripts_v6_portal_cargo.sql
    Yeni tablolar: CargoHubs, DistributionZones, DistributionZoneAreas, CargoCourierZones, CargoShipments, CargoEvents
    (mevcut "Hubs" tablosu kurye siparişlerinin merkezidir; kargo şubeleri ayrı tabloda tutulur).
-   Mevcut tablolara: Plans.FeaturesJson'a mode_cargo (Growth ve Scale).
+   Mevcut tablolara: Plans.FeaturesJson'a mode_cargo (Growth ve Scale); Merchants'a TaxNumber ve Email (firma bilgileri, /Hesap).
+   Açılış sitesi ve servis durumu: QuoteRequests, ServiceHealthSamples, ServiceIncidents.
    ===================================================================== */
 SET NOCOUNT ON;
 SET QUOTED_IDENTIFIER ON;
@@ -166,5 +167,67 @@ WHEN NOT MATCHED THEN INSERT (DistributionZoneId, District, Neighbourhood, Cente
     VALUES (s.DistributionZoneId, s.District, s.Neighbourhood, s.Lat, s.Lon);
 GO
 
-PRINT N'scripts_v6_portal_cargo.sql: kargo tabloları hazır.';
+/* ---------- Firma bilgileri (/Hesap): vergi no ve e-posta ---------- */
+IF COL_LENGTH(N'dbo.Merchants', N'TaxNumber') IS NULL
+    ALTER TABLE dbo.Merchants ADD TaxNumber NVARCHAR(20) NULL;
+GO
+IF COL_LENGTH(N'dbo.Merchants', N'Email') IS NULL
+    ALTER TABLE dbo.Merchants ADD Email NVARCHAR(256) NULL;
+GO
+
+/* ---------- Açılış sitesi: kurumsal teklif talepleri ---------- */
+IF OBJECT_ID(N'dbo.QuoteRequests') IS NULL
+CREATE TABLE dbo.QuoteRequests (
+    QuoteRequestId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_QuoteRequests PRIMARY KEY,
+    FullName      NVARCHAR(120)  NOT NULL,
+    Company       NVARCHAR(160)  NOT NULL,
+    Email         NVARCHAR(256)  NOT NULL,
+    Phone         NVARCHAR(40)   NULL,
+    Modes         NVARCHAR(100)  NULL,   -- virgülle: courier,cargo,sea,air,rail
+    MonthlyVolume NVARCHAR(60)   NULL,
+    Message       NVARCHAR(2000) NULL,
+    Language      NVARCHAR(2)    NOT NULL CONSTRAINT DF_QuoteRequests_Language DEFAULT (N'tr')
+                  CONSTRAINT CK_QuoteRequests_Language CHECK (Language IN (N'tr', N'en')),
+    Status        NVARCHAR(12)   NOT NULL CONSTRAINT DF_QuoteRequests_Status DEFAULT (N'New')
+                  CONSTRAINT CK_QuoteRequests_Status CHECK (Status IN (N'New', N'Contacted', N'Closed')),
+    CreatedAt     DATETIME2(0)   NOT NULL CONSTRAINT DF_QuoteRequests_CreatedAt DEFAULT (SYSUTCDATETIME())
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_QuoteRequests_CreatedAt')
+    CREATE INDEX IX_QuoteRequests_CreatedAt ON dbo.QuoteRequests (CreatedAt DESC);
+GO
+
+/* ---------- Servis durumu: 60 sn'lik sağlık ölçümleri (90 gün tutulur) ---------- */
+IF OBJECT_ID(N'dbo.ServiceHealthSamples') IS NULL
+CREATE TABLE dbo.ServiceHealthSamples (
+    ServiceHealthSampleId BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ServiceHealthSamples PRIMARY KEY,
+    Service       NVARCHAR(20)  NOT NULL,   -- panel, tracking, api, webhooks, realtime, maps
+    Status        NVARCHAR(12)  NOT NULL CONSTRAINT CK_ServiceHealthSamples_Status CHECK (Status IN (N'Operational', N'Degraded', N'Outage')),
+    ResponseMs    INT           NULL CONSTRAINT CK_ServiceHealthSamples_ResponseMs CHECK (ResponseMs IS NULL OR ResponseMs >= 0),
+    CheckedAtUtc  DATETIME2(0)  NOT NULL
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ServiceHealthSamples_Service_CheckedAt')
+    CREATE INDEX IX_ServiceHealthSamples_Service_CheckedAt ON dbo.ServiceHealthSamples (Service, CheckedAtUtc) INCLUDE (Status, ResponseMs);
+GO
+
+/* ---------- Servis durumu: olaylar ve duyurular ---------- */
+IF OBJECT_ID(N'dbo.ServiceIncidents') IS NULL
+CREATE TABLE dbo.ServiceIncidents (
+    ServiceIncidentId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ServiceIncidents PRIMARY KEY,
+    Service       NVARCHAR(20)  NOT NULL,
+    Title         NVARCHAR(200) NOT NULL,
+    Status        NVARCHAR(14)  NOT NULL CONSTRAINT CK_ServiceIncidents_Status CHECK (Status IN (N'Investigating', N'Identified', N'Fixing', N'Resolved')),
+    IsAutomatic   BIT           NOT NULL CONSTRAINT DF_ServiceIncidents_IsAutomatic DEFAULT (0),
+    StartedUtc    DATETIME2(0)  NOT NULL,
+    ResolvedUtc   DATETIME2(0)  NULL,
+    Updates       NVARCHAR(MAX) NOT NULL CONSTRAINT DF_ServiceIncidents_Updates DEFAULT (N'[]'),   -- JSON: [{at, status, note}]
+    CONSTRAINT CK_ServiceIncidents_Resolved CHECK ((Status = N'Resolved' AND ResolvedUtc IS NOT NULL) OR (Status <> N'Resolved' AND ResolvedUtc IS NULL))
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ServiceIncidents_StartedUtc')
+    CREATE INDEX IX_ServiceIncidents_StartedUtc ON dbo.ServiceIncidents (StartedUtc DESC);
+GO
+
+PRINT N'scripts_v6_portal_cargo.sql: kargo, teklif ve servis durumu tabloları hazır.';
 GO

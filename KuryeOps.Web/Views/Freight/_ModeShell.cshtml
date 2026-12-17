@@ -27,7 +27,8 @@
         <meta name="robots" content="noindex, nofollow" />
         <meta name="referrer" content="no-referrer" />
     }
-    <title>@ViewData["Title"] · KuryeOps</title>
+    <title>@ViewData["Title"] · Transvia</title>
+    <link rel="icon" href="/img/transvia-uygulama-ikonu.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600&family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Overpass:wght@400;600;700&display=swap" />
@@ -47,12 +48,12 @@
 
         @if (publicPage)
         {
-            <div class="m-glass mode-switch is-public"><span class="mode-brand">KuryeOps</span><span aria-current="page">@TransportModes.Label(mode) takibi</span></div>
+            <div class="m-glass mode-switch is-public"><span class="mode-brand">Transvia</span><span aria-current="page">@TransportModes.Label(mode) takibi</span></div>
         }
         else
         {
         <nav class="m-glass mode-switch" aria-label="Taşıma modları">
-            <a class="mode-brand" href="/" title="Panele dön">KuryeOps</a>
+            <a class="mode-brand" href="/" title="Panele dön">Transvia</a>
             @foreach (var m in TransportModes.All.Where(entitled.Contains))
             {
                 <a href="@paths[m]" aria-current="@(m == mode ? "page" : null)">@TransportModes.Label(m)</a>

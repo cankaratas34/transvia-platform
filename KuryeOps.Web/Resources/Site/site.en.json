@@ -1,0 +1,134 @@
+{
+  "lang": "en",
+  "announce": "New: the Parcel module is now available. Branch, depot and district-based distribution on one platform.",
+  "hotline": "Support line: +90 500 000 00 00",
+  "notices": "Service notices",
+  "about": "About us",
+  "nav": [
+    { "t": "Services", "h": "#hizmetler" },
+    { "t": "Tracking", "h": "#takip" },
+    { "t": "Plans", "h": "#paketler" },
+    { "t": "Transvia Panel", "h": "#panel" },
+    { "t": "Support", "h": "#destek" },
+    { "t": "About us", "h": "#hakkimizda" }
+  ],
+  "signin": "Sign in",
+  "h0": "Run your entire transport operation on one platform",
+  "s0": "Manage courier, parcel, sea, air and rail shipments in one panel, and let your customers follow every shipment with a single tracking number.",
+  "h1": "Track your shipment",
+  "sub": "Enter your tracking number to see where your shipment is.",
+  "ph": "Tracking number (e.g. KO-30419)",
+  "track": "Track",
+  "hl": [
+    { "t": "Set up alerts", "h": "#destek" },
+    { "t": "Reschedule delivery", "h": "#destek" },
+    { "t": "Get support", "h": "#destek" }
+  ],
+  "c1t": "Business quote",
+  "c1p": "Get plan and pricing information tailored to your operation.",
+  "c1b": "Request a quote",
+  "c2t": "Compare plans",
+  "c2p": "Review what is included in Starter, Growth and Scale.",
+  "c2b": "View plans",
+  "qh": "Find what you need",
+  "tiles": [
+    { "t": "Shipment Tracking", "l": "Enter a tracking number", "h": "#takip" },
+    { "t": "Business Quote", "l": "Request a quote", "h": "#teklif" },
+    { "t": "Plan Comparison", "l": "Compare plans", "h": "#paketler" },
+    { "t": "Parcel Distribution", "l": "Learn more", "h": "#kargo" },
+    { "t": "Port and Airport Operations", "l": "See platform features", "h": "#panel" },
+    { "t": "Support Line", "l": "Contact us", "h": "#destek" }
+  ],
+  "sh": "Our services",
+  "svc": [
+    { "id": "kurye", "t": "City Courier", "p": "Automatic courier assignment for on-demand orders, live location tracking and a tracking link sent to the customer." },
+    { "id": "kargo", "t": "Parcel and Distribution", "p": "Each courier is responsible for parcels in an assigned district. Branches, transfer hubs and depots are tracked on the map, with status updates from out for delivery to delivered." },
+    { "id": "deniz", "t": "Sea Freight", "p": "Container and vessel movements tracked on a live map, together with port operations, empty container release, gate-in and demurrage monitoring." },
+    { "id": "hava", "t": "Air Cargo", "p": "Flight-based cargo tracking. Air waybill (AWB), manifest and airport handling steps on a single screen." },
+    { "id": "demiryolu", "t": "Rail Freight", "p": "Train and wagon tracking, covering station passages, border procedures and CIM/SMGS consignment note status." }
+  ],
+  "ph2": "Run your operation from one place with Transvia Platform",
+  "pp": "Monitor orders and shipments with a live map, milestones and status history. Each user can only access the screens for the transport mode they are authorised for.",
+  "pl": [
+    "Sign in with your company account.",
+    "Update membership and company details from your account.",
+    "Go straight to the operations panel you are authorised for."
+  ],
+  "pb": "Go to the platform",
+  "cap": "Screenshot with sample data.",
+  "tabs": [ "Sea", "Air", "Rail" ],
+  "plh": "Plans",
+  "pls": "Choose the plan that fits your operation and request a business quote for pricing. The AI assistant is available as an add-on module.",
+  "plcols": [
+    { "n": "Starter", "s": "For city courier operations", "b": "" },
+    { "n": "Growth", "s": "For growing multi-mode operations", "b": "Recommended" },
+    { "n": "Scale", "s": "For all modes and enterprise scale", "b": "Enterprise" }
+  ],
+  "rows": [
+    { "n": "Transport modules", "a": "", "b": "", "c": "", "tip": "" },
+    { "n": "City courier", "a": "✓", "b": "✓", "c": "✓", "tip": "Management of city deliveries such as food, groceries and documents: courier assignment, live location tracking and proof of delivery.", "feature": "mode_courier" },
+    { "n": "Parcel and distribution", "a": "–", "b": "✓", "c": "✓", "tip": "Parcel operations across branches, transfer hubs and depots. Shipments are assigned automatically to neighbourhood zones and couriers.", "feature": "mode_cargo" },
+    { "n": "Sea freight", "a": "–", "b": "✓", "c": "✓", "tip": "Container and vessel tracking on a live map, including port release, gate-in and demurrage follow-up.", "feature": "mode_sea" },
+    { "n": "Air cargo", "a": "–", "b": "✓", "c": "✓", "tip": "Flight-based cargo tracking with air waybill (AWB), manifest and airport handling steps.", "feature": "mode_air" },
+    { "n": "Rail freight", "a": "–", "b": "–", "c": "✓", "tip": "Train and wagon tracking, station and border crossings, and CIM/SMGS consignment note status.", "feature": "mode_rail" },
+    { "n": "Integration", "a": "", "b": "", "c": "", "tip": "" },
+    { "n": "API key", "a": "Basic scope", "b": "Extended scope", "c": "Full scope", "tip": "A password-like key that lets your software connect securely to Transvia to create orders and shipments and query their status. Permission scope depends on your plan." },
+    { "n": "Webhook", "a": "–", "b": "✓", "c": "✓", "tip": "Transvia automatically notifies your software when a shipment changes (created, departed, delivered). You do not need to keep polling for status.", "feature": "webhooks" },
+    { "n": "Custom integration support", "a": "–", "b": "–", "c": "✓", "tip": "Setting up the connection between Transvia and your ERP, warehouse or accounting software together with the Transvia team." },
+    { "n": "Scale and management", "a": "", "b": "", "c": "", "tip": "" },
+    { "n": "Monthly shipment quota", "a": "Starter quota", "b": "Extended quota", "c": "High volume, custom quota", "tip": "The number of orders and shipments you can create per month. Each shipment counts as one order." },
+    { "n": "Number of users", "a": "Small team", "b": "Mid-size team", "c": "Unlimited", "tip": "Operations, dispatch and field staff who sign in to the platform. Each user only sees the transport mode they are authorised for." },
+    { "n": "Reporting", "a": "Basic reports", "b": "Advanced reports", "c": "Custom reports and data export", "tip": "Reports on delivery performance, delays and operational load." },
+    { "n": "Support", "a": "", "b": "", "c": "", "tip": "" },
+    { "n": "Support", "a": "Email", "b": "Priority support", "c": "24/7 support and a dedicated account manager", "tip": "The support channel and response priority for your technical and operational questions." },
+    { "n": "Onboarding and training", "a": "Documentation", "b": "Online training", "c": "On-site setup and training", "tip": "Getting the platform live in your company and training your team." },
+    { "n": "Service level (SLA)", "a": "–", "b": "Standard SLA", "c": "Custom SLA", "tip": "The commitment on platform availability and support response times." }
+  ],
+  "plb": "Get a quote",
+  "qth": "Request a business quote",
+  "qtp": "Complete the form and our sales team will contact you shortly.",
+  "f": { "n": "Full name", "c": "Company", "e": "Email", "p": "Phone", "m": "Transport modes", "v": "Estimated monthly shipments", "x": "Your message", "s": "Submit request", "k": "Your details are used only for the quotation process." },
+  "modes": [ "Courier", "Parcel", "Sea", "Air", "Rail" ],
+  "dh": "Support",
+  "faq": [
+    { "q": "How do I track my shipment?", "a": "Enter your shipment number in the tracking field on the home page. Courier, parcel, sea, air and rail shipments are all searched from the same field." },
+    { "q": "Can I change the delivery time?", "a": "The delivery plan is managed by the sending company. To reschedule, contact the sender, who can create a new delivery plan from the platform." },
+    { "q": "My shipment is delayed. What should I do?", "a": "Check the latest status and estimated time on the tracking page. If the delay continues, call our support line or write to the email address below." },
+    { "q": "How do I open an account for my company?", "a": "Complete the business quote form. Our sales team will contact you to select a plan and set up your account." },
+    { "q": "Where do I get an API key?", "a": "After signing in, you can create a key on the Integration page. Permission scopes depend on your plan." },
+    { "q": "How do I report damage or loss?", "a": "Write to our support email with your tracking number. Your report will be logged and reviewed." }
+  ],
+  "ct": [
+    { "t": "Phone", "v": "+90 500 000 00 00", "h": "tel:+905000000000" },
+    { "t": "Email", "v": "destek@transvia.example", "h": "mailto:destek@transvia.example" },
+    { "t": "Address", "v": "Şile, Istanbul", "h": "https://www.google.com/maps/search/?api=1&query=%C5%9Eile%2C%20Istanbul" },
+    { "t": "Working hours", "v": "24/7, every day of the week", "h": "" }
+  ],
+  "abh": "About us",
+  "abp": "Transvia is a B2B logistics operations platform that brings courier, parcel, sea, air and rail operations together. It lets business customers track shipments end to end, authorise teams by transport mode and integrate their systems through an API.",
+  "lh": "Legal information",
+  "legal": [
+    { "q": "Terms and Conditions", "a": "Transvia services are provided under the service agreement with business customers. Transit times and liability limits are set out in the agreement." },
+    { "q": "Privacy Notice", "a": "Personal data is processed only to provide the service and for quotation and support, in line with applicable data protection law. You can exercise your data subject rights via the support email." },
+    { "q": "Cookie Policy", "a": "The site uses essential cookies for session and language preference. Optional cookies are enabled only with your consent." }
+  ],
+  "fc": [
+    { "t": "This Site", "l": [ { "t": "Tracking", "h": "#takip" }, { "t": "Services", "h": "#hizmetler" }, { "t": "Support", "h": "#destek" }, { "t": "Get a quote", "h": "#teklif" } ] },
+    { "t": "Services", "l": [ { "t": "Courier", "h": "#kurye" }, { "t": "Parcel", "h": "#kargo" }, { "t": "Sea", "h": "#deniz" }, { "t": "Air", "h": "#hava" }, { "t": "Rail", "h": "#demiryolu" } ] },
+    { "t": "Transvia", "l": [ { "t": "About us", "h": "#hakkimizda" }, { "t": "Service status", "h": "/Durum" }, { "t": "Legal information", "h": "#yasal" } ] }
+  ],
+  "copy": "© 2026 Transvia. All rights reserved. This site is a project demo prepared for the Advanced Web Design course at Işık University.",
+
+  "x_notfound": "No shipment was found with this number",
+  "x_account": "My account",
+  "x_thanks_h": "Thank you",
+  "x_thanks_p": "Your quote request has been received. Our sales team will contact you shortly.",
+  "x_home": "Back to home page",
+  "x_required": "This field is required.",
+  "x_email": "Enter a valid email address.",
+  "x_toolong": "This field is too long.",
+  "x_toomany": "Too many attempts. Please try again in a few minutes.",
+  "x_menu": "Menu",
+  "x_lang": "Language",
+  "x_hero_video": "Footage of a ship, an aircraft, a train and a truck"
+}

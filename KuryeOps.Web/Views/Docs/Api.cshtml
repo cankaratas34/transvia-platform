@@ -1,4 +1,4 @@
-﻿@model KuryeOps.Web.Controllers.ApiDocsViewModel
+@model KuryeOps.Web.Controllers.ApiDocsViewModel
 @using KuryeOps.Web.Api.V1
 @using KuryeOps.Web.Controllers
 @using KuryeOps.Web.Services.Billing
@@ -19,7 +19,7 @@
     <div class="ph">
         <div>
             <h1>Mağaza API'si</h1>
-            <p>Siparişlerinizi KuryeOps'a gönderin, durumlarını sorgulayın, webhook ile anında haberdar olun.</p>
+            <p>Siparişlerinizi Transvia'ya gönderin, durumlarını sorgulayın, webhook ile anında haberdar olun.</p>
         </div>
         <div class="doc-links">
             <a class="btn btn-ghost" href="@spec">OpenAPI (JSON)</a>
@@ -34,7 +34,7 @@
             <a href="#sevkiyat">Deniz, hava, demiryolu</a><a href="#tekrar">Yeniden deneme</a><a href="#paketler">Paketler ve sınırlar</a><a href="#hatalar">Hata kodları</a>
         </nav>
         <ol>
-            <li>Mağaza panelinde <strong>Entegrasyonum</strong> ekranından bir API anahtarı üretin. Ham anahtar yalnızca bir kez gösterilir; KuryeOps yalnızca özetini saklar.</li>
+            <li>Mağaza panelinde <strong>Entegrasyonum</strong> ekranından bir API anahtarı üretin. Ham anahtar yalnızca bir kez gösterilir; Transvia yalnızca özetini saklar.</li>
             <li>Her isteğe <code>X-Api-Key</code> başlığını ekleyin. Taban adres: <code>@Model.BaseUrl/api/v1</code>.</li>
             <li>Aynı siparişi iki kez açmamak için <code>Idempotency-Key</code> gönderin (ör. sepet numarası). Aynı anahtarla gelen ikinci istek yeni sipariş açmaz, ilk siparişi <code>200</code> ve <code>"duplicate": true</code> ile döner.</li>
             <li>Yanıttaki <code>trackingUrl</code> bağlantısını müşterinize iletin; giriş gerektirmez.</li>

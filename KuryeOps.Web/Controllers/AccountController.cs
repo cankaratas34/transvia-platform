@@ -19,7 +19,7 @@ public class AccountController(
     public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
-            return Redirect(RoleRoutes.HomeFor(CurrentRoles()));
+            return Redirect(RoleRoutes.AfterLogin(CurrentRoles()));
 
         return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
@@ -66,7 +66,7 @@ public class AccountController(
         if (!string.IsNullOrEmpty(model.ReturnUrl) && model.ReturnUrl != "/" && Url.IsLocalUrl(model.ReturnUrl))
             return LocalRedirect(model.ReturnUrl);
 
-        return Redirect(RoleRoutes.HomeFor(await userManager.GetRolesAsync(user)));
+        return Redirect(RoleRoutes.AfterLogin(await userManager.GetRolesAsync(user)));
     }
 
     [HttpPost, Authorize, ValidateAntiForgeryToken]

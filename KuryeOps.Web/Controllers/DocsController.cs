@@ -1,4 +1,4 @@
-﻿using KuryeOps.Web.Services.Billing;
+using KuryeOps.Web.Services.Billing;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -86,7 +86,7 @@ public static class WebhookSamples
         $hmac = [System.Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($secret))
         $hash = $hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($body))
         $expected = 'sha256=' + ([BitConverter]::ToString($hash) -replace '-', '').ToLowerInvariant()
-        if ($expected -ne $signature) { throw 'İmza geçersiz: istek KuryeOps kaynaklı değil.' }
+        if ($expected -ne $signature) { throw 'İmza geçersiz: istek Transvia kaynaklı değil.' }
         $event = $body | ConvertFrom-Json
         """;
 

@@ -1,0 +1,236 @@
+@model KuryeOps.Web.Models.ViewModels.LandingViewModel
+@using KuryeOps.Web.Services.Site
+@{
+    Layout = "_SiteLayout";
+    var t = Model.Text;
+    var e = Model.QuoteErrors;
+    string? Err(string f) => e.TryGetValue(f, out var m) ? m : null;
+    var svcClass = new Dictionary<string, string> { ["kurye"] = "svc-courier", ["kargo"] = "svc-cargo", ["deniz"] = "svc-sea", ["hava"] = "svc-air", ["demiryolu"] = "svc-rail" };
+    var shots = new[] { "deniz", "hava", "demiryolu" };
+    var lastTips = Model.Plans.Rows.Select((r, i) => (r, i)).Where(x => !x.r.Row.IsGroup).Select(x => x.i).TakeLast(3).ToHashSet();
+}
+
+<section class="hero" id="takip" aria-labelledby="hero-title">
+    <div class="hero-media" data-hero aria-hidden="true">
+        @foreach (var clip in Model.HeroClips)
+        {
+            <video class="hv" data-src="/video/@(clip).mp4" poster="/video/@(clip).jpg" muted loop playsinline preload="none" title="@t.HeroVideo"></video>
+        }
+    </div>
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="wrap hero-copy">
+        <h1 id="hero-title">@t.H0</h1>
+        <p>@t.S0</p>
+    </div>
+    <div class="wrap hero-cards">
+        <div class="card track-card">
+            <h2>@t.H1</h2>
+            <p>@t.Sub</p>
+            <form class="track-form" action="/t" method="get" role="search">
+                <label for="tn" class="sr">@t.Ph</label>
+                <input id="tn" name="no" class="in" placeholder="@t.Ph" value="@Model.TrackingNo" maxlength="40" autocomplete="off" required
+                       aria-invalid="@(Model.TrackingNotFound ? "true" : "false")" aria-describedby="@(Model.TrackingNotFound ? "tn-err" : null)" />
+                <button type="submit" class="btn">@t.Track</button>
+            </form>
+            @if (Model.TrackingNotFound)
+            {
+                <p class="notfound" id="tn-err" role="alert">@t.NotFound</p>
+            }
+            <div class="quick">
+                @foreach (var k in t.Hl)
+                {
+                    <a href="@k.H">@k.T</a>
+                }
+            </div>
+        </div>
+        <div class="side-cards">
+            <div class="card">
+                <div class="t">@t.C1t</div>
+                <p>@t.C1p</p>
+                <a class="btn" href="#teklif">@t.C1b</a>
+            </div>
+            <div class="card">
+                <div class="t">@t.C2t</div>
+                <p>@t.C2p</p>
+                <a class="btn alt" href="#paketler">@t.C2b</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section aria-labelledby="qh">
+    <div class="inner">
+        <h2 class="h2" id="qh">@t.Qh</h2><div class="bar"></div>
+        <div class="grid">
+            @foreach (var x in t.Tiles)
+            {
+                <a class="tile" href="@x.H"><b>@x.T</b><span>@x.L</span></a>
+            }
+        </div>
+    </div>
+</section>
+
+<section id="hizmetler" aria-labelledby="sh">
+    <div class="inner">
+        <h2 class="h2" id="sh">@t.Sh</h2><div class="bar"></div>
+        <div class="grid">
+            @foreach (var s in t.Svc)
+            {
+                <div id="@s.Id" class="card svc @svcClass.GetValueOrDefault(s.Id)"><div class="t">@s.T</div><p>@s.P</p></div>
+            }
+        </div>
+    </div>
+</section>
+
+<section id="panel" aria-labelledby="ph2">
+    <div class="inner panel-intro">
+        <div class="copy">
+            <h2 id="ph2">@t.Ph2</h2><div class="bar left"></div>
+            <p>@t.Pp</p>
+            <ol>
+                @foreach (var l in t.Pl)
+                {
+                    <li>@l</li>
+                }
+            </ol>
+            <a class="btn" href="/Account/Login">@t.Pb</a>
+        </div>
+        <div class="shots" data-shots>
+            <div class="shot-tabs" role="tablist" aria-label="Transvia Panel">
+                @for (var i = 0; i < shots.Length && i < t.Tabs.Count; i++)
+                {
+                    <button type="button" class="btn small" role="tab" id="shot-tab-@i" aria-controls="shot-@i" aria-selected="@(i == 0 ? "true" : "false")" data-name="@t.Tabs[i]">@t.Tabs[i]</button>
+                }
+            </div>
+            <div class="frame">
+                <div class="frame-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="name" data-shot-name>Transvia Panel · @t.Tabs.FirstOrDefault()</span><span class="spacer"></span></div>
+                @for (var i = 0; i < shots.Length && i < t.Tabs.Count; i++)
+                {
+                    <img id="shot-@i" role="tabpanel" aria-labelledby="shot-tab-@i" src="/img/panel/@(shots[i]).jpg" alt="Transvia Panel · @t.Tabs[i]" width="1440" height="900" loading="lazy" hidden="@(i != 0)" />
+                }
+            </div>
+            <div class="cap">@t.Cap</div>
+        </div>
+    </div>
+</section>
+
+<section id="paketler" class="grey" aria-labelledby="plh">
+    <div class="inner mid">
+        <h2 class="h2" id="plh">@t.Plh</h2><div class="bar"></div>
+        <p class="lead">@t.Pls</p>
+        <div class="plans-scroll">
+            <table class="plans">
+                <thead>
+                    <tr>
+                        <td></td>
+                        @foreach (var c in Model.Plans.Columns)
+                        {
+                            <th scope="col"><div class="pn">@c.N</div><div class="ps">@c.S</div>@if (c.B.Length > 0) {<span class="pb">@c.B</span>}</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Plans.Rows.Count; i++)
+                    {
+                        var (r, cells) = Model.Plans.Rows[i];
+                        if (r.IsGroup)
+                        {
+                            <tr class="grp"><th scope="colgroup" colspan="4">@r.N</th></tr>
+                            continue;
+                        }
+                        <tr>
+                            <th scope="row">@r.N<span class="tip" tabindex="0" data-up="@(lastTips.Contains(i) ? "true" : null)" role="button" aria-label="@r.N"><span class="ti" aria-hidden="true">i</span><span class="tb" role="tooltip">@r.Tip</span></span></th>
+                            @foreach (var cell in cells)
+                            {
+                                <td>@cell</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td></td>
+                        <td><a class="btn alt" href="#teklif">@t.Plb</a></td>
+                        <td><a class="btn" href="#teklif">@t.Plb</a></td>
+                        <td><a class="btn alt" href="#teklif">@t.Plb</a></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section id="teklif" class="grey" aria-labelledby="qth">
+    <div class="inner narrow">
+        <h2 class="h2" id="qth">@t.Qth</h2><div class="bar"></div>
+        <p class="lead">@t.Qtp</p>
+        <form action="/Teklif" method="post" asp-antiforgery="true" class="card quote" novalidate>
+            <div class="two">
+                <label>@t.F.N<input class="in" name="FullName" value="@Model.Quote.FullName" required maxlength="120" autocomplete="name" aria-invalid="@(Err("FullName") is null ? "false" : "true")" />@if (Err("FullName") is { } e1) {<span class="err">@e1</span>}</label>
+                <label>@t.F.C<input class="in" name="Company" value="@Model.Quote.Company" required maxlength="160" autocomplete="organization" aria-invalid="@(Err("Company") is null ? "false" : "true")" />@if (Err("Company") is { } e2) {<span class="err">@e2</span>}</label>
+                <label>@t.F.E<input class="in" type="email" name="Email" value="@Model.Quote.Email" required maxlength="256" autocomplete="email" aria-invalid="@(Err("Email") is null ? "false" : "true")" />@if (Err("Email") is { } e3) {<span class="err">@e3</span>}</label>
+                <label>@t.F.P<input class="in" type="tel" name="Phone" value="@Model.Quote.Phone" maxlength="40" autocomplete="tel" />@if (Err("Phone") is { } e4) {<span class="err">@e4</span>}</label>
+            </div>
+            <fieldset>
+                <legend>@t.F.M</legend>
+                <div class="checks">
+                    @foreach (var (code, label) in t.ModeOptions)
+                    {
+                        <label><input type="checkbox" name="Modes" value="@code" checked="@Model.Quote.Modes.Contains(code)" /> @label</label>
+                    }
+                </div>
+            </fieldset>
+            <label>@t.F.V<input class="in" type="number" min="0" name="MonthlyVolume" value="@Model.Quote.MonthlyVolume" maxlength="60" />@if (Err("MonthlyVolume") is { } e5) {<span class="err">@e5</span>}</label>
+            <label>@t.F.X<textarea name="Message" rows="4" class="in" maxlength="2000">@Model.Quote.Message</textarea>@if (Err("Message") is { } e6) {<span class="err">@e6</span>}</label>
+            <div class="hp" aria-hidden="true"><label>Website<input name="Website" tabindex="-1" autocomplete="off" /></label></div>
+            <div class="foot"><span class="note">@t.F.K</span><button type="submit" class="btn">@t.F.S</button></div>
+        </form>
+    </div>
+</section>
+
+<section id="destek" aria-labelledby="dh">
+    <div class="inner mid">
+        <h2 class="h2" id="dh">@t.Dh</h2><div class="bar"></div>
+        <div class="support">
+            <div class="faq">
+                @foreach (var q in t.Faq)
+                {
+                    <details><summary>@q.Q</summary><p>@q.A</p></details>
+                }
+            </div>
+            <div class="contacts">
+                @foreach (var c in t.Ct)
+                {
+                    <div class="card">
+                        <div class="k">@c.T</div>
+                        @if (c.H.Length > 0)
+                        {
+                            <a class="v" href="@c.H" target="@(c.H.StartsWith("http") ? "_blank" : null)" rel="@(c.H.StartsWith("http") ? "noopener" : null)">@c.V</a>
+                        }
+                        else
+                        {
+                            <div class="v">@c.V</div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="hakkimizda" class="grey about" aria-labelledby="abh">
+    <div class="inner narrow">
+        <h2 class="h2" id="abh">@t.Abh</h2><div class="bar"></div>
+        <p>@t.Abp</p>
+    </div>
+</section>
+
+<section id="yasal" class="last" aria-labelledby="lh">
+    <div class="inner narrow">
+        <h2 class="h2" id="lh">@t.Lh</h2><div class="bar"></div>
+        @foreach (var q in t.Legal)
+        {
+            <details><summary>@q.Q</summary><p>@q.A</p></details>
+        }
+    </div>
+</section>

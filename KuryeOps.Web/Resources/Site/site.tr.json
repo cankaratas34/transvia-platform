@@ -1,0 +1,134 @@
+{
+  "lang": "tr",
+  "announce": "Yeni: Kargo modülü yayında. Şube, depo ve mahalle bazlı dağıtım tek platformda.",
+  "hotline": "Destek hattı: +90 500 000 00 00",
+  "notices": "Servis duyuruları",
+  "about": "Hakkımızda",
+  "nav": [
+    { "t": "Hizmetler", "h": "#hizmetler" },
+    { "t": "Gönderi Takibi", "h": "#takip" },
+    { "t": "Paketler", "h": "#paketler" },
+    { "t": "Transvia Panel", "h": "#panel" },
+    { "t": "Destek", "h": "#destek" },
+    { "t": "Hakkımızda", "h": "#hakkimizda" }
+  ],
+  "signin": "Oturum Aç",
+  "h0": "Taşıma operasyonunuzu tek platformdan yönetin",
+  "s0": "Kurye, kargo, deniz, hava ve demiryolu gönderilerini tek panelde izleyin. Müşterileriniz gönderilerini tek bir takip numarasıyla görsün.",
+  "h1": "Gönderinizi takip edin",
+  "sub": "Takip numaranızı girin, gönderinizin nerede olduğunu görün.",
+  "ph": "Takip numarası (örn. KO-30419)",
+  "track": "Takip Et",
+  "hl": [
+    { "t": "Bildirim kur", "h": "#destek" },
+    { "t": "Teslimatı yeniden planla", "h": "#destek" },
+    { "t": "Destek al", "h": "#destek" }
+  ],
+  "c1t": "Kurumsal teklif",
+  "c1p": "Operasyonunuza uygun paket ve fiyat bilgisi alın.",
+  "c1b": "Teklif iste",
+  "c2t": "Paketleri karşılaştırın",
+  "c2p": "Starter, Growth ve Scale paketlerinin kapsamını inceleyin.",
+  "c2b": "Paketleri gör",
+  "qh": "İhtiyacınız olanı hızla bulun",
+  "tiles": [
+    { "t": "Gönderi Takibi", "l": "Takip numarası girin", "h": "#takip" },
+    { "t": "Kurumsal Teklif", "l": "Teklif isteyin", "h": "#teklif" },
+    { "t": "Paket Karşılaştırma", "l": "Paketleri inceleyin", "h": "#paketler" },
+    { "t": "Kargo Dağıtım", "l": "Hizmeti inceleyin", "h": "#kargo" },
+    { "t": "Liman ve Havalimanı Operasyonları", "l": "Panel özelliklerine bakın", "h": "#panel" },
+    { "t": "Destek Hattı", "l": "Bize ulaşın", "h": "#destek" }
+  ],
+  "sh": "Hizmetlerimiz",
+  "svc": [
+    { "id": "kurye", "t": "Şehir İçi Kurye", "p": "Anlık siparişlerde otomatik kurye ataması, canlı konum takibi ve müşteriye gönderilen takip bağlantısı." },
+    { "id": "kargo", "t": "Kargo ve Dağıtım", "p": "Her kargocu kendi mahalle bölgesindeki gönderilerden sorumludur. Şube, aktarma merkezi ve depolar haritada izlenir; durum bilgisi dağıtıma çıkıştan teslimata kadar güncellenir." },
+    { "id": "deniz", "t": "Deniz Taşımacılığı", "p": "Konteyner ve gemi hareketlerinin harita üzerinden izlenmesi. Liman operasyonları, boş konteyner çıkışı, gate-in ve demuraj takibi." },
+    { "id": "hava", "t": "Hava Kargo", "p": "Uçuş bazlı yük takibi. Hava konşimentosu (AWB), manifesto ve havalimanı operasyon adımları tek ekranda." },
+    { "id": "demiryolu", "t": "Demiryolu Taşımacılığı", "p": "Tren ve vagon takibi. İstasyon geçişleri, sınır işlemleri ve CIM/SMGS taşıma belgesi durumları." }
+  ],
+  "ph2": "Transvia Panel ile operasyonunuzu tek yerden yönetin",
+  "pp": "Sipariş ve gönderilerinizi canlı harita, kilometre taşları ve durum geçmişi ile izleyin. Her kullanıcı yalnızca yetkili olduğu taşıma moduna ait ekranlara erişir.",
+  "pl": [
+    "Şirket hesabınızla giriş yapın.",
+    "Üyelik ve firma bilgilerinizi hesabınızdan güncelleyin.",
+    "Yetkili olduğunuz operasyon paneline tek adımda geçin."
+  ],
+  "pb": "Panele giriş yap",
+  "cap": "Örnek veriyle hazırlanmış ekran görüntüsü.",
+  "tabs": [ "Deniz", "Hava", "Demiryolu" ],
+  "plh": "Paketler",
+  "pls": "Operasyonunuza uygun paketi seçin; fiyat bilgisi için kurumsal teklif isteyin. Yapay zeka asistanı ek modül olarak etkinleştirilir.",
+  "plcols": [
+    { "n": "Starter", "s": "Şehir içi kurye operasyonları için", "b": "" },
+    { "n": "Growth", "s": "Çok modlu, büyüyen operasyonlar için", "b": "Önerilen" },
+    { "n": "Scale", "s": "Tüm taşıma modları ve kurumsal ölçek için", "b": "Kurumsal" }
+  ],
+  "rows": [
+    { "n": "Taşıma modülleri", "a": "", "b": "", "c": "", "tip": "" },
+    { "n": "Şehir içi kurye", "a": "✓", "b": "✓", "c": "✓", "tip": "Yemek, market ve belge gibi şehir içi teslimatların yönetimi: kurye atama, canlı konum takibi ve teslim kaydı.", "feature": "mode_courier" },
+    { "n": "Kargo ve dağıtım", "a": "–", "b": "✓", "c": "✓", "tip": "Şube, aktarma merkezi ve depo ağıyla çalışan kargo operasyonu. Gönderiler mahalle bazlı bölgelere ve kuryelere otomatik atanır.", "feature": "mode_cargo" },
+    { "n": "Deniz taşımacılığı", "a": "–", "b": "✓", "c": "✓", "tip": "Konteyner ve gemi hareketlerinin harita üzerinde izlenmesi. Liman çıkışı, gate-in ve demuraj süreçlerinin takibi.", "feature": "mode_sea" },
+    { "n": "Hava kargo", "a": "–", "b": "✓", "c": "✓", "tip": "Uçuş bazlı yük takibi. Hava konşimentosu (AWB), manifesto ve havalimanı operasyon adımlarının yönetimi.", "feature": "mode_air" },
+    { "n": "Demiryolu taşımacılığı", "a": "–", "b": "–", "c": "✓", "tip": "Tren ve vagon takibi, istasyon ve sınır geçişleri, CIM/SMGS taşıma belgesi durumları.", "feature": "mode_rail" },
+    { "n": "Entegrasyon", "a": "", "b": "", "c": "", "tip": "" },
+    { "n": "API anahtarı", "a": "Temel kapsam", "b": "Genişletilmiş kapsam", "c": "Tüm kapsamlar", "tip": "Yazılımınızın Transvia'ya güvenli biçimde bağlanmasını sağlayan şifre benzeri bir anahtar. Sipariş ve gönderi oluşturmak, durum sorgulamak için kullanılır. Yetki kapsamı paketinize göre belirlenir." },
+    { "n": "Webhook", "a": "–", "b": "✓", "c": "✓", "tip": "Bir gönderide değişiklik olduğunda (oluşturuldu, yola çıktı, teslim edildi gibi) Transvia'nın yazılımınıza otomatik bildirim göndermesi. Durumu sürekli sorgulamanız gerekmez.", "feature": "webhooks" },
+    { "n": "Özel entegrasyon desteği", "a": "–", "b": "–", "c": "✓", "tip": "ERP, depo veya muhasebe yazılımınızla Transvia arasındaki bağlantının Transvia ekibiyle birlikte kurulması." },
+    { "n": "Ölçek ve yönetim", "a": "", "b": "", "c": "", "tip": "" },
+    { "n": "Aylık gönderi kotası", "a": "Başlangıç kotası", "b": "Genişletilmiş kota", "c": "Yüksek hacim, özel kota", "tip": "Bir ayda oluşturabileceğiniz sipariş ve gönderi sayısı. Her gönderi kotada bir sipariş olarak sayılır." },
+    { "n": "Kullanıcı sayısı", "a": "Küçük ekip", "b": "Orta ölçekli ekip", "c": "Sınırsız", "tip": "Panele giriş yapacak operasyon, dağıtım ve saha ekibiniz. Her kullanıcı yalnızca yetkili olduğu taşıma modunu görür." },
+    { "n": "Raporlama", "a": "Temel raporlar", "b": "Gelişmiş raporlar", "c": "Özel raporlar ve veri dışa aktarma", "tip": "Teslim performansı, gecikmeler ve operasyon yoğunluğu gibi göstergelerin raporlanması." },
+    { "n": "Destek", "a": "", "b": "", "c": "", "tip": "" },
+    { "n": "Destek", "a": "E-posta", "b": "Öncelikli destek", "c": "7/24 destek ve özel hesap yöneticisi", "tip": "Teknik ve operasyonel sorularınız için ulaşabileceğiniz destek kanalı ve yanıt önceliği." },
+    { "n": "Kurulum ve eğitim", "a": "Dokümantasyon", "b": "Online eğitim", "c": "Yerinde kurulum ve eğitim", "tip": "Platformun şirketinizde devreye alınması ve ekibinizin eğitimi." },
+    { "n": "Hizmet seviyesi (SLA)", "a": "–", "b": "Standart SLA", "c": "Özel SLA", "tip": "Platformun erişilebilirliği ve destek yanıt süreleri için verilen taahhüt." }
+  ],
+  "plb": "Teklif alın",
+  "qth": "Kurumsal teklif alın",
+  "qtp": "Formu doldurun, satış ekibimiz en kısa sürede sizinle iletişime geçsin.",
+  "f": { "n": "Ad soyad", "c": "Şirket", "e": "E-posta", "p": "Telefon", "m": "Taşıma modları", "v": "Aylık tahmini gönderi sayısı", "x": "Mesajınız", "s": "Teklif talebini gönder", "k": "Verileriniz yalnızca teklif sürecinde kullanılır." },
+  "modes": [ "Kurye", "Kargo", "Deniz", "Hava", "Demiryolu" ],
+  "dh": "Destek",
+  "faq": [
+    { "q": "Gönderimi nasıl takip ederim?", "a": "Ana sayfadaki takip alanına gönderi numaranızı girin. Kurye, kargo, deniz, hava ve demiryolu gönderileri aynı alandan sorgulanır." },
+    { "q": "Teslimat zamanını değiştirebilir miyim?", "a": "Teslimat planı gönderen firma tarafından yönetilir. Yeniden planlama için gönderen firmayla iletişime geçin; firma, panelden yeni teslimat planı oluşturabilir." },
+    { "q": "Gönderim gecikti, ne yapmalıyım?", "a": "Takip sayfasındaki son durumu ve tahmini zamanı kontrol edin. Gecikme sürerse destek hattımızı arayın veya aşağıdaki e-posta adresine yazın." },
+    { "q": "Şirketim için hesap nasıl açılır?", "a": "Kurumsal teklif formunu doldurun. Satış ekibimiz paket seçimi ve hesap kurulumu için sizinle iletişime geçer." },
+    { "q": "API anahtarını nereden alırım?", "a": "Panele giriş yaptıktan sonra Entegrasyonum sayfasından anahtar oluşturabilirsiniz. Yetki kapsamları paketinize göre belirlenir." },
+    { "q": "Hasar veya kayıp bildirimi nasıl yapılır?", "a": "Takip numaranızla birlikte destek e-posta adresimize yazın. Başvurunuz kayıt altına alınır ve incelenir." }
+  ],
+  "ct": [
+    { "t": "Telefon", "v": "+90 500 000 00 00", "h": "tel:+905000000000" },
+    { "t": "E-posta", "v": "destek@transvia.example", "h": "mailto:destek@transvia.example" },
+    { "t": "Adres", "v": "Şile, İstanbul", "h": "https://www.google.com/maps/search/?api=1&query=%C5%9Eile%2C%20%C4%B0stanbul" },
+    { "t": "Çalışma saatleri", "v": "7/24, haftanın her günü", "h": "" }
+  ],
+  "abh": "Hakkımızda",
+  "abp": "Transvia, kurye, kargo, deniz, hava ve demiryolu operasyonlarını tek platformda toplayan bir B2B lojistik operasyon yazılımıdır. Kurumsal müşterilerin gönderileri uçtan uca izlemesini, ekiplerini taşıma moduna göre yetkilendirmesini ve sistemlerini API ile entegre etmesini sağlar.",
+  "lh": "Yasal Bilgiler",
+  "legal": [
+    { "q": "Hüküm ve Koşullar", "a": "Transvia hizmetleri, kurumsal müşterilerle yapılan hizmet sözleşmesi çerçevesinde sunulur. Taşıma süreleri ve sorumluluk sınırları sözleşmede belirtilir." },
+    { "q": "Gizlilik Bildirimi (KVKK)", "a": "Kişisel veriler 6698 sayılı KVKK kapsamında yalnızca hizmetin sunulması, teklif ve destek süreçleri için işlenir. Veri sahibi olarak başvuru haklarınızı destek e-postası üzerinden kullanabilirsiniz." },
+    { "q": "Çerez Politikası", "a": "Site, oturum ve dil tercihi için zorunlu çerezleri kullanır. İsteğe bağlı çerezler yalnızca onayınızla etkinleştirilir." }
+  ],
+  "fc": [
+    { "t": "Bu Site", "l": [ { "t": "Gönderi Takibi", "h": "#takip" }, { "t": "Hizmetler", "h": "#hizmetler" }, { "t": "Destek", "h": "#destek" }, { "t": "Teklif Al", "h": "#teklif" } ] },
+    { "t": "Hizmetler", "l": [ { "t": "Kurye", "h": "#kurye" }, { "t": "Kargo", "h": "#kargo" }, { "t": "Deniz", "h": "#deniz" }, { "t": "Hava", "h": "#hava" }, { "t": "Demiryolu", "h": "#demiryolu" } ] },
+    { "t": "Transvia", "l": [ { "t": "Hakkımızda", "h": "#hakkimizda" }, { "t": "Servis Durumu", "h": "/Durum" }, { "t": "Yasal Bilgiler", "h": "#yasal" } ] }
+  ],
+  "copy": "© 2026 Transvia. Tüm hakları saklıdır. Bu site, Işık Üniversitesi İleri Web Tasarım dersi kapsamında hazırlanmış bir proje demosudur.",
+
+  "x_notfound": "Bu numara ile gönderi bulunamadı",
+  "x_account": "Hesabım",
+  "x_thanks_h": "Teşekkürler",
+  "x_thanks_p": "Teklif talebiniz alındı. Satış ekibimiz en kısa sürede sizinle iletişime geçecek.",
+  "x_home": "Ana sayfaya dön",
+  "x_required": "Bu alan zorunlu.",
+  "x_email": "Geçerli bir e-posta adresi girin.",
+  "x_toolong": "Bu alan çok uzun.",
+  "x_toomany": "Çok fazla deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.",
+  "x_menu": "Menü",
+  "x_lang": "Dil",
+  "x_hero_video": "Gemi, uçak, tren ve kamyon görüntüleri"
+}

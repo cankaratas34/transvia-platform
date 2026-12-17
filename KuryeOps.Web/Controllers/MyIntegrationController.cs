@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Services.MerchantPortal;
@@ -59,7 +59,7 @@ public sealed class MyIntegrationController(IMerchantPortalService portal, IWebH
         var (_, raw) = await portal.CreateKeyAsync(m, input.Name, input.Scopes, ct, UserId);
         NoStore();
         return await Page(m, ct, revealTitle: "Yeni API anahtarı", revealValue: raw,
-            revealNote: "Anahtarı şimdi kopyalayıp sunucunuzun gizli ayarlarına koyun. Bu sayfadan çıkınca bir daha gösterilmez; KuryeOps yalnızca özetini saklar.");
+            revealNote: "Anahtarı şimdi kopyalayıp sunucunuzun gizli ayarlarına koyun. Bu sayfadan çıkınca bir daha gösterilmez; Transvia yalnızca özetini saklar.");
     }
 
     [HttpPost("anahtar/{id:int}/iptal"), ValidateAntiForgeryToken]

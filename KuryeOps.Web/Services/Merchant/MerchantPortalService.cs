@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using KuryeOps.Web.Data;
@@ -183,7 +183,7 @@ public sealed class MerchantPortalService(
             @event = TestEvent,
             orderNo = (string?)null,
             status = (string?)null,
-            message = "KuryeOps test olayı: imza doğrulamanız ve adresiniz çalışıyor.",
+            message = "Transvia test olayı: imza doğrulamanız ve adresiniz çalışıyor.",
             occurredAt = clock.GetUtcNow().ToOffset(clock.LocalTimeZone.GetUtcOffset(now))
         }, WebhookDispatcher.Json);
 

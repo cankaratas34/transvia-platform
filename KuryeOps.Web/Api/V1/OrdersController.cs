@@ -1,4 +1,4 @@
-﻿using KuryeOps.Web.Constants;
+using KuryeOps.Web.Constants;
 using KuryeOps.Web.Services.Api;
 using KuryeOps.Web.Services.Billing;
 using KuryeOps.Web.Services.Orders;
@@ -31,7 +31,7 @@ public sealed class OrdersController(IOrderIntakeService intake, IQuotaService q
     [RequireScope(ApiScopes.OrdersWrite)]
     [Consumes("application/json")]
     [EndpointSummary("Sipariş oluştur")]
-    [EndpointDescription("Siparişi KuryeOps'a iletir. Yanıttaki `trackingUrl` müşteriye gönderilebilecek takip bağlantısıdır. "
+    [EndpointDescription("Siparişi Transvia'ya iletir. Yanıttaki `trackingUrl` müşteriye gönderilebilecek takip bağlantısıdır. "
         + "Kota siparişi asla reddetmez: aşım faturada fazla kullanım olarak görünür ve `X-KuryeOps-Overage: true` başlığı eklenir.")]
     [ProducesResponseType(typeof(IntakeResult), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(IntakeResult), StatusCodes.Status200OK)]

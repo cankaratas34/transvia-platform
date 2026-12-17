@@ -9,6 +9,10 @@ public static class HttpPipeline
 {
     public const string TrackingPolicy = "tracking";
     public const string CourierLocationPolicy = "courier-location";
+    /// <summary>Açılış sitesindeki takip kutusu (/t?no=): numara tahminini zorlaştırmak için IP başına dakikada 20.</summary>
+    public const string LookupPolicy = "tracking-lookup";
+    /// <summary>Kurumsal teklif formu: IP başına 10 dakikada 5 gönderim.</summary>
+    public const string QuotePolicy = "quote";
     public const string ProblemJson = "application/problem+json";
 
     /// <summary>/api altındaki isteklerde en büyük gövde (1 MB). Sipariş gövdesi pratikte birkaç KB'dir.</summary>
@@ -43,6 +47,16 @@ public static class HttpPipeline
             {
                 var http = context.HttpContext;
                 http.Response.Headers.RetryAfter = "60";
+                if (http.Request.Path.StartsWithSegments("/Teklif") || string.Equals(http.Request.Path.Value, "/t", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Site formları: tarayıcıda okunur Türkçe/İngilizce sayfa.
+                    var en = KuryeOps.Web.Services.Site.SiteLanguage.Current(http) == "en";
+                    http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                    http.Response.ContentType = "text/html; charset=utf-8";
+                    var msg = en ? "Too many attempts. Please try again in a few minutes." : "Çok fazla deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.";
+                    await http.Response.WriteAsync($"<!DOCTYPE html><html lang=\"{(en ? "en" : "tr")}\"><meta charset=\"utf-8\"><title>Transvia</title><p>{msg}</p><p><a href=\"/\">Transvia</a></p></html>", ct);
+                    return;
+                }
                 var detail = http.Request.Path.StartsWithSegments("/api/courier")
                     ? "Konum çok sık gönderildi. Bir dakika içinde en fazla " + courierLocationPermitsPerMinute + " konum kabul edilir."
                     : "Takip bilgisi çok sık istendi. Lütfen bir dakika sonra tekrar deneyin.";
@@ -59,6 +73,10 @@ public static class HttpPipeline
                     QueueLimit = 0
                 });
             });
+            options.AddPolicy(LookupPolicy, http => RateLimitPartition.GetFixedWindowLimiter("lookup|" + http.Connection.RemoteIpAddress,
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            options.AddPolicy(QuotePolicy, http => RateLimitPartition.GetFixedWindowLimiter("quote|" + http.Connection.RemoteIpAddress,
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
             // Kurye konumu: oturumdaki kullanıcı başına (IP değil). Kimlik doğrulamadan sonra çalışır; girişsiz istek 401 alır.
             options.AddPolicy(CourierLocationPolicy, http =>
             {

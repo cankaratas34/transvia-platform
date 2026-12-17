@@ -1,0 +1,83 @@
+@using KuryeOps.Web.Services.Site
+@inject ISiteText SiteTexts
+@{
+    // Transvia herkese açık düzeni: açılış sitesi, teşekkür, servis durumu. Dil çerezden (TR/EN).
+    var t = SiteTexts.For(SiteLanguage.Current(Context));
+    var here = Context.Request.Path + Context.Request.QueryString;
+    var home = Context.Request.Path == "/" ? "" : "/";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    string Href(string h) => h.StartsWith('#') ? home + h : h;
+}
+<!DOCTYPE html>
+<html lang="@t.Lang">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string title ? "Transvia · " + title : "Transvia")</title>
+    <meta name="description" content="@t.S0" />
+    <link rel="icon" href="/img/transvia-uygulama-ikonu.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,700&display=swap" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/transvia.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="tv">
+    <a class="skip" href="#icerik">@t.Menu</a>
+    <div class="announce">@t.Announce</div>
+    <div class="util">
+        <div class="wrap">
+            <a class="hot" href="tel:+905000000000">@t.Hotline</a>
+            <div class="links">
+                <a href="/Durum">@t.Notices</a>
+                <a href="@Href("#hakkimizda")">@t.About</a>
+                <span class="lang" aria-label="@t.Language">
+                    <a href="/dil/tr?r=@Uri.EscapeDataString(here)" lang="tr" hreflang="tr" aria-current="@(t.Lang == "tr" ? "true" : "false")">TR</a>|<a href="/dil/en?r=@Uri.EscapeDataString(here)" lang="en" hreflang="en" aria-current="@(t.Lang == "en" ? "true" : "false")">EN</a>
+                </span>
+            </div>
+        </div>
+    </div>
+    <header class="site-head" id="ust">
+        <div class="wrap">
+            <a class="logo" href="/" aria-label="Transvia"><img src="/img/transvia-logo.svg" alt="Transvia" width="172" height="46" /></a>
+            <button type="button" class="btn alt small menu-toggle" aria-expanded="false" aria-controls="site-nav">@t.Menu</button>
+            <nav class="site-nav" id="site-nav" aria-label="@t.Menu">
+                @foreach (var n in t.Nav)
+                {
+                    <a href="@Href(n.H)">@n.T</a>
+                }
+            </nav>
+            @if (signedIn)
+            {
+                <a class="btn small signin" href="/Hesap">@t.Account</a>
+            }
+            else
+            {
+                <a class="btn small signin" href="/Account/Login">@t.Signin</a>
+            }
+        </div>
+    </header>
+    <main id="icerik">
+        @RenderBody()
+    </main>
+    <footer class="site-foot">
+        <div class="brandline"><img src="/img/transvia-logo-beyaz.svg" alt="Transvia" width="150" height="40" loading="lazy" /></div>
+        <div class="cols">
+            @foreach (var g in t.Fc)
+            {
+                <div>
+                    <div class="ct">@g.T</div>
+                    @foreach (var i in g.L)
+                    {
+                        <a href="@Href(i.H)">@i.T</a>
+                    }
+                </div>
+            }
+        </div>
+        <div class="copy">@t.Copy</div>
+    </footer>
+    <script src="~/js/transvia.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

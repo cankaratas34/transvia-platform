@@ -23,4 +23,16 @@ public static class RoleRoutes
         if (set.Contains(Roles.Customer)) return Portal;
         return "/Account/AccessDenied";
     }
+
+    public const string Account = "/Hesap";
+
+    /// <summary>
+    /// Girişten sonra: hesap sayfası (/Hesap: bilgiler + "Panele git"). Saha kuryeleri (telefonda) doğrudan kendi ekranına gider.
+    /// </summary>
+    public static string AfterLogin(IEnumerable<string> roles)
+    {
+        var list = roles.ToList();
+        var home = HomeFor(list);
+        return list.Count > 0 && list.All(r => r is Roles.Courier or Roles.CargoCourier) ? home : Account;
+    }
 }

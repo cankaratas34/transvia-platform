@@ -47,6 +47,30 @@ public sealed class FreightWebHost
             Task.FromResult<KuryeOps.Web.Services.Tracking.TrackingViewModel?>(null);
     }
 
+    /// <summary>/Hesap'ın Identity işlemleri için sahte kayıt (Identity tabloları testte yok).</summary>
+    public sealed class FakeProfiles : KuryeOps.Web.Services.Account.IAccountProfiles
+    {
+        public Dictionary<string, KuryeOps.Web.Services.Account.AccountProfile> Users { get; } = [];
+        public List<(string User, string Current, string New)> PasswordChanges { get; } = [];
+
+        public Task<KuryeOps.Web.Services.Account.AccountProfile?> GetAsync(string userId, CancellationToken ct = default) =>
+            Task.FromResult(Users.GetValueOrDefault(userId));
+
+        public Task<bool> UpdateAsync(string userId, string fullName, string? phoneNumber, CancellationToken ct = default)
+        {
+            if (!Users.TryGetValue(userId, out var u)) return Task.FromResult(false);
+            Users[userId] = u with { FullName = fullName, PhoneNumber = phoneNumber };
+            return Task.FromResult(true);
+        }
+
+        public Task<string?> ChangePasswordAsync(string userId, string currentPassword, string newPassword, CancellationToken ct = default)
+        {
+            PasswordChanges.Add((userId, currentPassword, newPassword));
+            return Task.FromResult<string?>(null);
+        }
+    }
+
+    public FakeProfiles Profiles => profilesField!;
     public KuryeOpsDbContext Db { get; }
     public HttpClient Client { get; }
     public PositionCache Cache { get; }
@@ -62,6 +86,9 @@ public sealed class FreightWebHost
 
     private IServiceProvider root = null!;
 
+    private FreightWebHost WithProfiles(FakeProfiles p) { profilesField = p; return this; }
+    private FakeProfiles? profilesField;
+
     /// <summary>Uygulamanın kayıtlı bir servisini yeni bir kapsamda çözer (servis düzeyi testler için).</summary>
     public T Services<T>() where T : notnull =>
         Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<T>(root.CreateScope().ServiceProvider);
@@ -71,6 +98,7 @@ public sealed class FreightWebHost
         var db = FreightTestDb.Create(plan);
         var clock = new UtcFixedTime(FreightTestDb.Now);
         var cache = new PositionCache(clock);
+        var profiles = new FakeProfiles();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
@@ -111,13 +139,20 @@ public sealed class FreightWebHost
         builder.Services.AddScoped<KuryeOps.Web.Services.Ai.RuleBasedExplainer>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Ai.IOperationsAssistant, KuryeOps.Web.Services.Ai.OperationsAssistant>();
         builder.Services.Configure<KuryeOps.Web.Services.Ai.AiOptions>(_ => { });
+        builder.Services.AddSingleton<KuryeOps.Web.Services.Site.ISiteText, KuryeOps.Web.Services.Site.SiteText>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Site.ITrackingLookup, KuryeOps.Web.Services.Site.TrackingLookup>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Site.IQuoteService, KuryeOps.Web.Services.Site.QuoteService>();
+        builder.Services.AddSingleton<KuryeOps.Web.Services.Account.IAccountProfiles>(profiles);
+        KuryeOps.Web.Infrastructure.HttpPipeline.AddKuryeOpsRateLimits(builder.Services);
         var app = builder.Build();
         app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseRateLimiter();
         app.MapControllers();
         await app.StartAsync();
-        return new FreightWebHost(db, app.GetTestClient(), cache, clock) { root = app.Services };
+        var host = new FreightWebHost(db, app.GetTestClient(), cache, clock) { root = app.Services };
+        return host.WithProfiles(profiles);
     }
 
     public async Task<(HttpStatusCode Status, string Html, HttpResponseMessage Response)> SendAsync(

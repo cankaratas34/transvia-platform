@@ -1,4 +1,4 @@
-﻿using KuryeOps.Web.Constants;
+using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.ViewModels;
 using KuryeOps.Web.Services.Api;
@@ -32,7 +32,7 @@ public sealed class ApiKeysController(IntegrationService integrations, IApiKeySe
         return View(nameof(Index), await BuildAsync(ct,
             revealTitle: "Yeni API anahtarı",
             revealValue: raw,
-            revealNote: "Bu anahtar yalnızca şimdi gösteriliyor; KuryeOps yalnızca özetini saklar. Mağazanın sunucusuna X-Api-Key başlığı olarak girin."));
+            revealNote: "Bu anahtar yalnızca şimdi gösteriliyor; Transvia yalnızca özetini saklar. Mağazanın sunucusuna X-Api-Key başlığı olarak girin."));
     }
 
     [HttpPost, ValidateAntiForgeryToken]

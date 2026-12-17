@@ -18,11 +18,14 @@ public class AuthorizationMatrixTests
     [
         // Geliştirici belgesi (/docs/api): herkese açık, mağazaya özel veri yok.
         "Account.Login", "Account.AccessDenied", "Home.Index", "Home.Status", "Home.Error",
-        "Tracking.Index", "Tracking.Data", "Tracking.Rate", "Docs.Api"
+        "Tracking.Index", "Tracking.Data", "Tracking.Rate", "Docs.Api",
+        // Transvia açılış sitesi: dil seçimi, takip kutusu, kurumsal teklif formu (CSRF + bal küpü + hız sınırı).
+        "Site.Language", "Site.Lookup", "Site.Quote", "Site.Thanks"
     ];
 
     /// <summary>Rol sınırı olmadan her girişli kullanıcıya açık eylemler.</summary>
-    private static readonly HashSet<string> AnyAuthenticatedAllowList = ["Account.Logout"];
+    private static readonly HashSet<string> AnyAuthenticatedAllowList =
+        ["Account.Logout", "AccountPage.Index", "AccountPage.Membership", "AccountPage.Password"];
 
     [Fact]
     public void Catalog_Finds_All_Controllers()

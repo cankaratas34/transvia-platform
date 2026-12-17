@@ -29,6 +29,21 @@ public static class OpsModes
         Courier => "/Courier", Cargo => "/Kargo", Sea => "/Deniz", Air => "/Hava", Rail => "/Demiryolu", _ => "/"
     };
 
+    /// <summary>
+    /// Kullanıcının bu moddaki ekranı: kurye modunda saha kuryesi /Courier, panel kullanıcıları sipariş paneli /Orders;
+    /// kargo modunda kargocu /Kargo/Kargocu, diğerleri /Kargo.
+    /// </summary>
+    public static string ScreenFor(string mode, System.Security.Claims.ClaimsPrincipal user) => mode switch
+    {
+        Courier => user.IsInRole(KuryeOps.Web.Constants.Roles.Courier) && !user.IsInRole(KuryeOps.Web.Constants.Roles.Admin)
+                   && !user.IsInRole(KuryeOps.Web.Constants.Roles.Dispatcher) && !user.IsInRole(KuryeOps.Web.Constants.Roles.MerchantStaff)
+            ? "/Courier" : "/Orders",
+        Cargo => user.IsInRole(KuryeOps.Web.Constants.Roles.CargoCourier) && !user.IsInRole(KuryeOps.Web.Constants.Roles.Admin)
+                 && !user.IsInRole(KuryeOps.Web.Constants.Roles.CargoOperator) && !user.IsInRole(KuryeOps.Web.Constants.Roles.MerchantStaff)
+            ? "/Kargo/Kargocu" : "/Kargo",
+        _ => PathOf(mode)
+    };
+
     /// <summary>Mod rengi (açılış sitesi ve menü rozetleri).</summary>
     public static string Color(string mode) => mode switch
     {

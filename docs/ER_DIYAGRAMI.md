@@ -1,6 +1,6 @@
 # ER diyagramı
 
-EF Core modelinden otomatik üretildi (17.12.2026 14:12): `dotnet run --project KuryeOps.Web -- generate-er`. 68 alan tablosu, 94 yabancı anahtar. Identity tabloları (`auth` şeması) ayrı DbContext'te olduğundan dahil değildir; görünümler (view) gösterilmez.
+EF Core modelinden otomatik üretildi (17.12.2026 15:55): `dotnet run --project KuryeOps.Web -- generate-er`. 71 alan tablosu, 94 yabancı anahtar. Identity tabloları (`auth` şeması) ayrı DbContext'te olduğundan dahil değildir; görünümler (view) gösterilmez.
 
 Gösterim: `||--o{` bire-çok (zorunlu), `|o--o{` bire-çok (isteğe bağlı yabancı anahtar), `||--o|` bire-bir. Grup diyagramlarında başka gruptan gelen tablolar yalnızca adıyla görünür.
 
@@ -348,10 +348,12 @@ erDiagram
     Merchants {
         int MerchantId PK
         nvarchar AddressLine
+        nvarchar Email
         bit IsActive
         nvarchar MerchantName
         nvarchar Phone
         int SectorProfileId FK
+        nvarchar TaxNumber
         int ZoneId FK
     }
     PackageTypes {
@@ -816,6 +818,42 @@ erDiagram
     Merchants ||--o{ CargoShipments : "MerchantId"
 ```
 
+## Açılış sitesi ve servis durumu
+
+```mermaid
+erDiagram
+    QuoteRequests {
+        int QuoteRequestId PK
+        nvarchar Company
+        datetime2 CreatedAt
+        nvarchar Email
+        nvarchar FullName
+        nvarchar Language
+        nvarchar Message
+        nvarchar Modes
+        nvarchar MonthlyVolume
+        nvarchar Phone
+        nvarchar Status
+    }
+    ServiceHealthSamples {
+        bigint ServiceHealthSampleId PK
+        datetime2 CheckedAtUtc
+        int ResponseMs
+        nvarchar Service
+        nvarchar Status
+    }
+    ServiceIncidents {
+        int ServiceIncidentId PK
+        bit IsAutomatic
+        datetime2 ResolvedUtc
+        nvarchar Service
+        datetime2 StartedUtc
+        nvarchar Status
+        nvarchar Title
+        nvarchar Updates
+    }
+```
+
 ## Tüm tablolar
 
 ```mermaid
@@ -1108,10 +1146,12 @@ erDiagram
     Merchants {
         int MerchantId PK
         nvarchar AddressLine
+        nvarchar Email
         bit IsActive
         nvarchar MerchantName
         nvarchar Phone
         int SectorProfileId FK
+        nvarchar TaxNumber
         int ZoneId FK
     }
     MilestoneTemplates {
@@ -1251,6 +1291,19 @@ erDiagram
         int StockQty
         decimal WeightKg
     }
+    QuoteRequests {
+        int QuoteRequestId PK
+        nvarchar Company
+        datetime2 CreatedAt
+        nvarchar Email
+        nvarchar FullName
+        nvarchar Language
+        nvarchar Message
+        nvarchar Modes
+        nvarchar MonthlyVolume
+        nvarchar Phone
+        nvarchar Status
+    }
     Ratings {
         int RatingId PK
         nvarchar Comment
@@ -1292,6 +1345,23 @@ erDiagram
         nvarchar MapLayer
         nvarchar ProfileName
         nvarchar UnitTerm
+    }
+    ServiceHealthSamples {
+        bigint ServiceHealthSampleId PK
+        datetime2 CheckedAtUtc
+        int ResponseMs
+        nvarchar Service
+        nvarchar Status
+    }
+    ServiceIncidents {
+        int ServiceIncidentId PK
+        bit IsAutomatic
+        datetime2 ResolvedUtc
+        nvarchar Service
+        datetime2 StartedUtc
+        nvarchar Status
+        nvarchar Title
+        nvarchar Updates
     }
     Shifts {
         int ShiftId PK
