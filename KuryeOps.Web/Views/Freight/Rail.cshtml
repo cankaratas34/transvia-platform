@@ -3,6 +3,11 @@
     Layout = "_ModeShell";
     ViewData["Title"] = "Demiryolu";
     var sel = Model.Selected?.Shipment.Reference;
+    var network = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        stations = KuryeOps.Web.Services.Feeds.RailNetwork.Stations.Select(st => new { name = st.Name, lat = st.Lat, lon = st.Lon, border = st.IsBorder }),
+        lines = KuryeOps.Web.Services.Feeds.RailNetwork.Lines.Select(l => new { name = l.Name, pts = l.Points.Select(p => new[] { p.Lat, p.Lon }) })
+    });
 }
 @Html.AntiForgeryToken()
 <form method="get" action="/Demiryolu" class="m-glass rail-pick" aria-label="Sevkiyat seç">
@@ -34,6 +39,7 @@
     }
 </div>
 <div class="m-toast" data-toast role="status" hidden></div>
+<script type="application/json" id="ko-rail-network">@Html.Raw(network)</script>
 
 @section Scripts {
     <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>

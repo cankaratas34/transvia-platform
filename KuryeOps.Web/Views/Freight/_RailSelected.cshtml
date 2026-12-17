@@ -1,6 +1,8 @@
 @using KuryeOps.Web.Services.Freight
 @model FreightPanel
+@inject TimeProvider Clock
 @{
+    var trip = RailTrip.For(Model.Shipment, Clock.GetUtcNow().UtcDateTime);
     // Demiryolu: üstte hat şeması (CIM | SMGS bantları, istasyonlar, sınır kare düğüm, tren), solda altta vagon tablosu,
     // sağda taşıma senedi kartı + kilometre taşları. /yuk/rail/{ref}/panel ile yenilenir.
     var s = Model.Shipment;
@@ -85,5 +87,30 @@
             <dt>İç not</dt><dd>@s.InternalNote</dd>
         }
     </dl>
+    <h3 class="m-sub">Duraklar ve beklemeler</h3>
+    <table class="rail-stops m-sm">
+        <thead><tr><th scope="col">Durak</th><th scope="col">Varış</th><th scope="col">Çıkış</th><th scope="col">Bekleme</th></tr></thead>
+        <tbody>
+            @foreach (var st in trip.Stops)
+            {
+                <tr class="@(st.Waiting ? "is-waiting" : null)">
+                    <td>@st.Name <span class="m-mut">· @st.Role</span></td>
+                    <td>@(st.Arrived is null ? "—" : TrTime.Short(st.Arrived))</td>
+                    <td>@(st.Departed is null ? (st.Waiting ? "bekliyor" : "—") : TrTime.Short(st.Departed))</td>
+                    <td>@RailTrip.Duration(st.Dwell)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (trip.Border is { } bc)
+    {
+        <h3 class="m-sub">Sınır geçişi</h3>
+        <dl class="m-facts">
+            <dt>Sınır kapısı</dt><dd>@bc.Name</dd>
+            <dt>Durum</dt><dd><span class="m-tag">@bc.State</span>@(bc.Waiting is { } w && bc.State != "Henüz ulaşmadı" ? " · " + RailTrip.Duration(w) : "")</dd>
+            <dt>Gümrük</dt><dd>@(bc.CustomsCleared ? "Serbest" : bc.ArrivedAt is null ? "—" : "İşlemde")</dd>
+            <dt>CIM/SMGS</dt><dd>@(bc.Reconsigned ? "SMGS: yeniden konsinye yapıldı" : "CIM: sınırda SMGS'ye yeniden konsinye gerekir")</dd>
+        </dl>
+    }
     <partial name="_FreightMilestones" model="Model" />
 </aside>

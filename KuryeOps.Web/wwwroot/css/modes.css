@@ -431,3 +431,9 @@ a { color: var(--m-ac); }
   .air-tools { left: var(--sp-2); right: var(--sp-2); width: auto; bottom: auto; top: 64px; }
   .airport-box { right: var(--sp-2) !important; left: var(--sp-2) !important; }
 }
+
+/* Demiryolu: duraklar ve beklemeler */
+.rail-stops { width: 100%; border-collapse: collapse; margin-bottom: var(--sp-3); }
+.rail-stops th, .rail-stops td { text-align: left; padding: 2px var(--sp-1); border-bottom: 1px solid var(--m-line); }
+.rail-stops th { color: var(--m-mut); font-weight: 500; }
+.rail-stops tr.is-waiting td { color: var(--m-ac); }

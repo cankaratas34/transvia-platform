@@ -131,16 +131,11 @@ public static class FreightRoutes
         LonLat([27.1, 38.4], [25.8, 37.4], [24.5, 36.3], [22.9, 36.2]),
     ];
 
-    /// <summary>Arka plan tren hatları (Türkiye ana hatları, yaklaşık).</summary>
-    public static readonly IReadOnlyList<(double, double)[]> RailLines =
-    [
-        RailMain,
-        LonLat([29.02, 40.99], [29.9, 40.77], [30.4, 40.7], [31.6, 40.2], [32.85, 39.93]),
-        LonLat([27.15, 38.42], [28.3, 38.6], [30.5, 38.75], [31.2, 39.1], [32.85, 39.93]),
-        LonLat([32.85, 39.93], [33.5, 39.85], [35.5, 39.4], [37.02, 39.75], [38.3, 38.35], [39.2, 38.67]),
-        LonLat([35.32, 37.0], [36.2, 36.6], [36.4, 37.07], [37.38, 37.07], [38.8, 37.15]),
-        LonLat([29.9, 40.77], [30.4, 39.78], [30.55, 38.75]),
-    ];
+    /// <summary>Arka plan tren hatları: <see cref="RailNetwork"/> (TCDD ana hatları, Marmaray, BTK).</summary>
+    public static readonly IReadOnlyList<(double, double)[]> RailLines = RailNetwork.Lines.Select(l => l.Points.ToArray()).ToList();
+
+    /// <summary>Arka plan tren hatlarının adları (RailLines ile aynı sıra).</summary>
+    public static readonly IReadOnlyList<string> RailLineNames = RailNetwork.Lines.Select(l => l.Name).ToList();
 
     public static readonly (string Code, double Lat, double Lon)[] Airports =
     [
@@ -151,12 +146,9 @@ public static class FreightRoutes
         ("BEY", 33.82, 35.49), ("SVO", 55.97, 37.41)
     ];
 
-    /// <summary>Hat şemasında gösterilen ara istasyonlar (prototipteki STN); rotaya 25 km'den yakın olanlar şemaya girer.</summary>
+    /// <summary>Hat şemasında gösterilen ara istasyonlar (ağdaki tüm istasyonlar); rotaya 25 km'den yakın olanlar şemaya girer.</summary>
     public static readonly (string Name, double Lat, double Lon)[] RailStations =
-    [
-        ("Mersin", 36.8, 34.64), ("Adana", 37.0, 35.32), ("Konya", 37.87, 32.48), ("Ankara", 39.93, 32.85), ("Sivas", 39.75, 37.02),
-        ("Erzurum", 39.9, 41.27), ("Kars", 40.6, 43.09), ("Ahılkelek", 41.4, 43.49), ("Tiflis", 41.72, 44.8), ("Gence", 40.68, 46.36), ("Bakü", 40.4, 49.87)
-    ];
+        RailNetwork.Stations.Select(st => (st.Name, st.Lat, st.Lon)).ToArray();
 
     /// <summary>Duraklar arası birleşik rota ve her durağın rotadaki km'si.</summary>
     public static (SimPath Path, double[] StopKm) Build(string mode, IReadOnlyList<StopSpec> stops)
@@ -169,6 +161,7 @@ public static class FreightRoutes
             var b = stops[i];
             IEnumerable<(double, double)> seg = mode == TransportModes.Air
                 ? SimPath.GreatCircle(a.Lat, a.Lon, b.Lat, b.Lon).Points
+                : mode == TransportModes.Rail && RailNetwork.Path(a.Lat, a.Lon, b.Lat, b.Lon) is { Count: > 1 } onRails ? onRails
                 : Segments.TryGetValue($"{a.Code}-{b.Code}", out var known) ? known
                 : Segments.TryGetValue($"{b.Code}-{a.Code}", out var rev) ? rev.Reverse()
                 : [(a.Lat, a.Lon), (b.Lat, b.Lon)];

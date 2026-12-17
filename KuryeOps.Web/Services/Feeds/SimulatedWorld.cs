@@ -237,7 +237,8 @@ public sealed class SimulatedWorld
                 background.Add(new Mover
                 {
                     Id = $"sim:rail:{line}:{j}", Mode = TransportModes.Rail, Path = path, D = rnd.NextDouble() * path.LengthKm,
-                    Dir = rnd.Next(2) == 0 ? 1 : -1, Speed = 50 + rnd.NextDouble() * 60, Label = $"BT-{rnd.Next(1000, 9999)}"
+                    Dir = rnd.Next(2) == 0 ? 1 : -1, Speed = 50 + rnd.NextDouble() * 60,
+                    Label = FreightRoutes.RailLineNames[line] == "Marmaray" ? $"Marmaray {j + 1}" : $"BT-{rnd.Next(1000, 9999)}"
                 });
             line++;
         }
