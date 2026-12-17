@@ -3,7 +3,8 @@
     Çalışan KuryeOps'u her rolle gezer ve beklenen durum kodlarını doğrular.
 .DESCRIPTION
     1. Rotaları controller eylemlerinden çıkarır: `dotnet run --project KuryeOps.Web -- crawl-plan <dosya>` (Development).
-    2. Her rol için giriş yapar (Admin, Dispatcher, MerchantStaff, Courier) ve girişsiz gezer; yalnızca GET istekleri atar.
+    2. Her rol için giriş yapar (Admin, Dispatcher, MerchantStaff, Courier ve mod rolleri: deniz, hava, demiryolu, kargo şube,
+       kargocu) ve girişsiz gezer; yalnızca GET istekleri atar.
     3. 500 ve zaman aşımını yakalar, sonucu docs/QA_RAPORU.md içindeki "Tarama sonucu" bölümüne yazar.
     Parolalar user-secrets'tan okunur ve ekrana basılmaz. Uygulama ayrı pencerede çalışıyor olmalı (run-demo.ps1).
 .EXAMPLE
@@ -36,6 +37,11 @@ $users = [ordered]@{
     "Dispatcher"    = @{ Email = "kargo@kuryeops.local";  Password = $secrets["SeedDemo:Password"] }
     "MerchantStaff" = @{ Email = "magaza@kuryeops.local"; Password = $secrets["SeedDemo:Password"] }
     "Courier"       = @{ Email = "kurye1@kuryeops.local"; Password = $secrets["SeedDemo:Password"] }
+    "SeaOperator"   = @{ Email = "deniz@kuryeops.local"; Password = $secrets["SeedDemo:Password"] }
+    "AirOperator"   = @{ Email = "hava@kuryeops.local"; Password = $secrets["SeedDemo:Password"] }
+    "RailOperator"  = @{ Email = "demiryolu@kuryeops.local"; Password = $secrets["SeedDemo:Password"] }
+    "CargoOperator" = @{ Email = "sube@kuryeops.local"; Password = $secrets["SeedDemo:Password"] }
+    "CargoCourier"  = @{ Email = "kargocu1@kuryeops.local"; Password = $secrets["SeedDemo:Password"] }
 }
 
 function New-Client {

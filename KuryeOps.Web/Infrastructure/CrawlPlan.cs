@@ -17,7 +17,8 @@ public sealed record CrawlTarget(string Path, string Route, IReadOnlyDictionary<
 /// </summary>
 public static class CrawlPlan
 {
-    public static readonly string[] Roles = ["anon", Constants.Roles.Admin, Constants.Roles.Dispatcher, Constants.Roles.MerchantStaff, Constants.Roles.Courier];
+    public static readonly string[] Roles = ["anon", Constants.Roles.Admin, Constants.Roles.Dispatcher, Constants.Roles.MerchantStaff, Constants.Roles.Courier,
+        Constants.Roles.SeaOperator, Constants.Roles.AirOperator, Constants.Roles.RailOperator, Constants.Roles.CargoOperator, Constants.Roles.CargoCourier];
     private static readonly string[] UserOrders = ["KO-30419", "KO-30757"];
 
     public static async Task<IReadOnlyList<CrawlTarget>> BuildAsync(KuryeOpsDbContext db, AdminRegistry registry, int merchantId)
@@ -33,6 +34,9 @@ public static class CrawlPlan
         var shipment = await db.Shipments.AsNoTracking().Where(s => s.Mode == "sea" && s.Status != "Cancelled")
             .OrderBy(s => s.MerchantId == merchantId ? 0 : 1).ThenBy(s => s.ShipmentId)
             .Select(s => new { s.ReferenceNo, s.TrackingToken }).FirstOrDefaultAsync();
+
+        var port = await db.Locations.AsNoTracking().Where(l => l.Kind == "Port").OrderBy(l => l.LocationId).Select(l => l.Code).FirstOrDefaultAsync() ?? "YOK";
+        var airport = await db.Locations.AsNoTracking().Where(l => l.Kind == "Airport").OrderBy(l => l.LocationId).Select(l => l.Code).FirstOrDefaultAsync() ?? "YOK";
 
         var targets = new List<CrawlTarget>();
         foreach (var e in RouteCatalog.FromAssembly(typeof(CrawlPlan).Assembly).Where(e => e.Method == "GET"))
@@ -64,6 +68,8 @@ public static class CrawlPlan
 
             var p = e.Template
                 .Replace("{mode}", "sea")
+                .Replace("{lang}", "tr")
+                .Replace("{code}", e.Template.Contains("havalimani") ? airport : port)
                 .Replace("{reference}", Uri.EscapeDataString(shipment?.ReferenceNo ?? "YOK"))
                 .Replace("{trackId}", "sim:air:1")
                 .Replace("{token}", order?.TrackingToken ?? "yok")
@@ -75,7 +81,10 @@ public static class CrawlPlan
             {
                 "Documents" => role => role is Constants.Roles.Admin or Constants.Roles.Dispatcher ? "200|404" : "403",
                 // Mağaza personeli: paketinde olmayan mod 403 (yükseltme ekranı); başka firmanın sevkiyatı 404.
-                "Freight" => role => role == Constants.Roles.MerchantStaff ? "200|403|404" : e.Template.Contains("{reference}") || e.Template.Contains("{trackId}") ? "200|404" : "200",
+                // Mod işletmecisi: {mode} = sea olduğundan başka modun işletmecisi eylem içinde 403 alır.
+                "Freight" => role => role == Constants.Roles.MerchantStaff ? "200|403|404"
+                    : role is Constants.Roles.AirOperator or Constants.Roles.RailOperator && e.Template.Contains("{mode}") ? "403"
+                    : e.Template.Contains("{reference}") || e.Template.Contains("{trackId}") ? "200|404" : "200",
                 _ => null
             };
             targets.Add(new(p, e.Key, Expect(e, inner, p != e.Template)));

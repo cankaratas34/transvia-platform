@@ -3,9 +3,9 @@
 Tarama: uygulama çalışırken `.\scripts\smoke-crawl.ps1`. Rotalar controller eylemlerinden yansıma ile çıkar (`crawl-plan` komutu, `Infrastructure/RouteCatalog.cs`); yeni bir eylem eklenince betik onu kendiliğinden gezer. Yalnızca GET atar, veri değiştirmez. Aşağıdaki bölüm her çalıştırmada yeniden yazılır.
 
 <!-- tarama-başlangıç -->
-## Tarama sonucu (2026-12-10 16:22)
+## Tarama sonucu (2026-12-17 16:21)
 
-Betik: `scripts/smoke-crawl.ps1`. 160 adres × 5 rol = 800 GET isteği. Beklenmeyen: **0**, 5xx: **0**, zaman aşımı: **0**, 2 sn üstü: **0**.
+Betik: `scripts/smoke-crawl.ps1`. 177 adres × 10 rol = 1770 GET isteği. Beklenmeyen: **0**, 5xx: **0**, zaman aşımı: **0**, 2 sn üstü: **0**.
 
 Beklenen değerler: `login` = giriş sayfasına yönlendirme, `denied` = erişim reddi sayfasına yönlendirme, `200|404` = örnek kayıt o role ait olmayabilir.
 
@@ -13,11 +13,16 @@ Beklenen değerler: `login` = giriş sayfasına yönlendirme, `denied` = erişim
 
 | Rol | İstek | Uygun | En yavaş (ms) | En yavaş adres |
 |---|---|---|---|---|
-| anon | 160 | 160 | 215 | `/t/b74bf8acdbab2c6868ca584cb7256a4b510b5986fc507d0471712c2d342906d4` |
-| Admin | 160 | 160 | 376 | `/Demiryolu` |
-| Dispatcher | 160 | 160 | 10 | `/t/b74bf8acdbab2c6868ca584cb7256a4b510b5986fc507d0471712c2d342906d4` |
-| MerchantStaff | 160 | 160 | 186 | `/Deniz` |
-| Courier | 160 | 160 | 40 | `/Courier` |
+| anon | 177 | 177 | 151 | `/` |
+| Admin | 177 | 177 | 345 | `/Demiryolu` |
+| Dispatcher | 177 | 177 | 11 | `/api/dashboard/overview` |
+| MerchantStaff | 177 | 177 | 194 | `/yuk/air/havalimani/ADB` |
+| Courier | 177 | 177 | 43 | `/Courier` |
+| SeaOperator | 177 | 177 | 7 | `/Durum` |
+| AirOperator | 177 | 177 | 6 | `/Hava` |
+| RailOperator | 177 | 177 | 7 | `/Demiryolu` |
+| CargoOperator | 177 | 177 | 9 | `/Kargo` |
+| CargoCourier | 177 | 177 | 27 | `/Kargo/Kargocu` |
 <!-- tarama-bitiş -->
 
 ## Elle gezme ve hata durumları
@@ -47,3 +52,43 @@ Beklenen değerler: `login` = giriş sayfasına yönlendirme, `denied` = erişim
 
 - 390 px panelde alt durum satırı (trafik/rota kaynağı, karo uyarısı) kaydırılan panelin altında kalıyor; masaüstünde görünür. Küçük, ertelendi.
 - Görünüm (Razor) düzeyinde otomatik test altyapısı yok; düzen düzeltmeleri ekran görüntüsüyle doğrulandı.
+
+<!-- tarama-baÅŸlangÄ±Ã§ -->
+## Tarama sonucu (2026-12-17 16:20)
+
+Betik: `scripts/smoke-crawl.ps1`. 177 adres Ã— 10 rol = 1770 GET isteÄŸi. Beklenmeyen: **12**, 5xx: **0**, zaman aÅŸÄ±mÄ±: **0**, 2 sn Ã¼stÃ¼: **0**.
+
+Beklenen deÄŸerler: `login` = giriÅŸ sayfasÄ±na yÃ¶nlendirme, `denied` = eriÅŸim reddi sayfasÄ±na yÃ¶nlendirme, `200|404` = Ã¶rnek kayÄ±t o role ait olmayabilir.
+
+### Beklenmeyen sonuÃ§lar
+
+| Rol | Adres | Beklenen | Gelen | ms |
+|---|---|---|---|---|
+| Admin | `/yuk/air/havalimani/{code}` | 200 | 404 | 28 |
+| Admin | `/yuk/sea/liman/{code}` | 200 | 404 | 19 |
+| SeaOperator | `/yuk/sea/liman/{code}` | 200 | 404 | 3 |
+| AirOperator | `/yuk/air/havalimani/{code}` | 200 | 404 | 3 |
+| AirOperator | `/yuk/sea/liste` | 200 | 403 | 1 |
+| AirOperator | `/yuk/sea/tasitlar` | 200 | 403 | 1 |
+| AirOperator | `/yuk/sea/BKG-24-08817/panel` | 200 / 404 | 403 | 1 |
+| AirOperator | `/yuk/sea/BKG-24-08817/veri` | 200 / 404 | 403 | 0 |
+| RailOperator | `/yuk/sea/liste` | 200 | 403 | 1 |
+| RailOperator | `/yuk/sea/tasitlar` | 200 | 403 | 0 |
+| RailOperator | `/yuk/sea/BKG-24-08817/panel` | 200 / 404 | 403 | 0 |
+| RailOperator | `/yuk/sea/BKG-24-08817/veri` | 200 / 404 | 403 | 0 |
+
+### Rol baÅŸÄ±na Ã¶zet
+
+| Rol | Ä°stek | Uygun | En yavaÅŸ (ms) | En yavaÅŸ adres |
+|---|---|---|---|---|
+| anon | 177 | 177 | 187 | `/t/b74bf8acdbab2c6868ca584cb7256a4b510b5986fc507d0471712c2d342906d4` |
+| Admin | 177 | 175 | 448 | `/Demiryolu` |
+| Dispatcher | 177 | 177 | 25 | `/Yonetim/olaylar/yeni` |
+| MerchantStaff | 177 | 177 | 172 | `/Deniz` |
+| Courier | 177 | 177 | 44 | `/Courier` |
+| SeaOperator | 177 | 176 | 7 | `/Durum` |
+| AirOperator | 177 | 172 | 7 | `/Hava` |
+| RailOperator | 177 | 173 | 7 | `/Demiryolu` |
+| CargoOperator | 177 | 177 | 10 | `/Kargo` |
+| CargoCourier | 177 | 177 | 28 | `/Kargo/harita` |
+<!-- tarama-bitiÅŸ -->

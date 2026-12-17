@@ -450,3 +450,6 @@ a { color: var(--m-ac); }
 .m-more > :not(summary) { margin-top: var(--sp-2); }
 .m-more select { width: 100%; }
 .rail-empty { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); max-width: 420px; padding: var(--sp-4); text-align: center; z-index: 900; }
+
+/* Hat şeması: sıkışık istasyonların adı gizlenir (başlıkta görünür). */
+.rail-line .node.nolabel b { display: none; }

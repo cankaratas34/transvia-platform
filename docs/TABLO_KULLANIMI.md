@@ -2,7 +2,7 @@
 
 Her alan tablosunu hangi ekranın, servisin ya da API uç noktasının yazdığı ve okuduğu. Kaynak koddaki `db.<Tablo>` erişimleri ve yönetim kaynakları taranarak çıkarıldı, sonra elle doğrulandı (9 Aralık 2026). Identity tabloları (`auth` şeması) ayrıca: AspNetUsers, AspNetRoles, AspNetUserRoles, AspNetUserClaims (mağaza personelinin `merchant_id`'si) vb.
 
-**Özet:** 62 alan tablosunun 58'i tam kullanımda, 2'si kısmen (Payments: yalnızca okunur örnek veri; ShipmentCharges: demuraj anlık hesaplanır), 2'si kullanılmıyor (Carts, CartItems). Gece maratonunda (9 Aralık 2026) Plans, Subscriptions, MerchantAddOns, UsageCounters; deniz-hava-demiryolu planında (10 Aralık 2026, `scripts_v5_freight.sql`) 11 yük tablosu eklendi.
+**Özet (17 Aralık 2026):** 71 alan tablosunun 67'si tam kullanımda, 2'si kısmen (Payments: yalnızca okunur örnek veri; ShipmentCharges: demuraj anlık hesaplanır), 2'si kullanılmıyor (Carts, CartItems). Gece maratonunda (9 Aralık 2026) Plans, Subscriptions, MerchantAddOns, UsageCounters; deniz-hava-demiryolu planında (10 Aralık 2026, `scripts_v5_freight.sql`) 11 yük tablosu; portal-kargo planında (17 Aralık 2026, `scripts_v6_portal_cargo.sql`) 6 kargo, 1 teklif ve 2 servis durumu tablosu eklendi.
 
 | Grup | Tablo | Yazan | Okuyan / ekran | Durum |
 |---|---|---|---|---|
@@ -68,6 +68,15 @@ Her alan tablosunu hangi ekranın, servisin ya da API uç noktasının yazdığ�
 | Yük | ShipmentMilestones | ShipmentService.RecordMilestoneAsync: panel “işaretle”, `POST /api/v1/shipments/{ref}/milestones`, MilestoneAutoEvaluator (Auto) | Tüm yük ekranları, takip sayfası, `shipment.milestone` webhook'u, asistan | Kullanılıyor |
 | Yük | PositionSnapshots | FeedHost (dakikada bir, bizim taşıtlarımızın son konumu; Live/Sim) | DbPositionLookup (önbellek boşken son konum) | Kullanılıyor (salt sistem yazar) |
 | Yük | ShipmentCharges | — (uygulama yazmıyor) | — | **Kısmen**: demuraj DemurrageCalculator ile anlık hesaplanır (çekmece, API, asistan); tablo tahakkuk kaydı için şemada hazır |
+| Kargo | CargoHubs | `scripts_v6_portal_cargo.sql` seed (şube, aktarma merkezi, depo) | /Kargo haritası, kargo formu (çıkış şubesi), kargocu ekranı | Kullanılıyor (sabit liste) |
+| Kargo | DistributionZones | Seed (mahalle bazlı dağıtım bölgeleri) | Otomatik bölge ataması (CargoService), /Kargo bölge katmanı | Kullanılıyor (sabit liste) |
+| Kargo | DistributionZoneAreas | Seed (ilçe + mahalle → bölge, tekil) | CargoService: adresten bölge bulma | Kullanılıyor (sabit liste) |
+| Kargo | CargoCourierZones | `scripts/demo-cargo.sql` (kargocu kullanıcı ↔ bölge) | Kargocu kapsamı: yalnızca kendi bölgesinin kargoları (başka bölge 404) | Kullanılıyor |
+| Kargo | CargoShipments | CargoService: `/Kargo` yeni kargo, durum düğmeleri, kargocu ekranı | /Kargo, /Kargo/Kargocu, `/t/{token}`, `/t?no=KG-…` | Kullanılıyor |
+| Kargo | CargoEvents | CargoService (her durum geçişi) | Kargo ayrıntısı, takip sayfası süreç çizelgesi | Kullanılıyor (salt sistem yazar) |
+| Site | QuoteRequests | `POST /Teklif` (açılış sitesi, CSRF + bal küpü + hız sınırı) | /Teklifler (Admin; durum: Yeni / İletişime geçildi / Kapandı) | Kullanılıyor |
+| Durum | ServiceHealthSamples | ServiceHealthSampler (60 sn, 6 hizmet; 90 günden eskisi silinir) | /Durum, /Durum.json (erişilebilirlik, gün çubukları, 24 saat grafiği) | Kullanılıyor (salt sistem yazar) |
+| Durum | ServiceIncidents | ServiceStatusRecorder (kesintide otomatik aç/kapat), /Durum/Duyurular (Admin) | /Durum güncel ve geçmiş olaylar | Kullanılıyor |
 
 ## Görünümler (view)
 

@@ -1,4 +1,4 @@
-@using KuryeOps.Web.Services.Freight
+﻿@using KuryeOps.Web.Services.Freight
 @model FreightPanel
 @inject TimeProvider Clock
 @{
@@ -18,6 +18,14 @@
     var history = s.Documents.Where(d => d.Superseded).ToList();
     var currentNode = line.LastOrDefault(n => n.Reached) ?? line.FirstOrDefault();
     var nextNode = line.FirstOrDefault(n => !n.Reached);
+    // Etiket çakışması: başlangıç, varış, sınır, geçerli ve sonraki istasyon her zaman; diğerleri yalnızca gösterilen
+    // etiketlere en az %6 uzaksa (gizlenen ad üzerine gelince görünür).
+    var labelled = new HashSet<LineNode>(ReferenceEqualityComparer.Instance);
+    foreach (var n in line.Where(n => ReferenceEquals(n, line.FirstOrDefault()) || ReferenceEquals(n, line.LastOrDefault()) || n.IsBorder
+                 || ReferenceEquals(n, currentNode) || ReferenceEquals(n, nextNode)))
+        labelled.Add(n);
+    foreach (var n in line.Where(n => !labelled.Contains(n)))
+        if (labelled.All(l => Math.Abs(l.Km - n.Km) / total >= 0.06)) labelled.Add(n);
 }
 <section class="m-glass rail-strip" data-sheet-top aria-label="Hat şeması" data-ref="@s.Reference" data-unit="@(s.Unit?.Id)" data-regime="@regime">
     <div class="rail-head">
@@ -42,7 +50,7 @@
         {
             // Mobilde yalnızca geçerli (son ulaşılan), sonraki ve sınır düğümünün etiketi görünür.
             var state = ReferenceEquals(n, currentNode) ? "is-current" : ReferenceEquals(n, nextNode) ? "is-next" : null;
-            <span class="node @(n.IsStop ? "stop" : null) @(n.Reached ? "is-reached" : null) @state" style="left:@Pct(n.Km)%" @(n.IsBorder ? "data-border" : null)>
+            <span class="node @(n.IsStop ? "stop" : null) @(n.Reached ? "is-reached" : null) @state @(labelled.Contains(n) ? null : "nolabel")" style="left:@Pct(n.Km)%" title="@n.Name" @(n.IsBorder ? "data-border" : null)>
                 <i aria-hidden="true"></i><b>@n.Name</b>
             </span>
         }

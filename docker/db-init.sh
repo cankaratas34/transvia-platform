@@ -14,7 +14,7 @@ fi
 
 echo "KuryeOpsDb kuruluyor..."
 run -i /scripts/scripts.sql
-for f in scripts_v2_api.sql scripts_v3_admin.sql scripts_v3_plans.sql scripts_v4_webhooks.sql scripts_v4_indexes.sql; do
+for f in scripts_v2_api.sql scripts_v3_admin.sql scripts_v3_plans.sql scripts_v4_webhooks.sql scripts_v4_indexes.sql scripts_v5_freight.sql scripts_v6_portal_cargo.sql; do
   echo "  $f"
   run -d KuryeOpsDb -i "/scripts/$f"
 done

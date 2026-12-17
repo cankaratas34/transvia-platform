@@ -33,7 +33,7 @@ Hocanın örneğindeki hata: `Create(Parcel parcel)` entity'yi doğrudan bind ed
 Gizli bilgiler repoda tutulmaz. İsteğe bağlı: Docker (multi-stage + SQL Server 2022 compose), GitHub Actions CI, Azure (sadece ek puan).
 Not: Identity (code-first) ile alan şeması (DB-first) iki ayrı DbContext'te; pipeline ikisini de yönetmeli.
 
-## Veritabanı (62 tablo: 37 + 6 + 4 API + 4 paket + 11 yük; Identity ayrı `auth` şemasında 8 tablo)
+## Veritabanı (71 tablo: 37 + 6 + 4 API + 4 paket + 11 yük + 9 portal/kargo; Identity ayrı `auth` şemasında 8 tablo)
 - Filo: VehicleTypes, Vehicles, Couriers, CourierZones, Shifts, CourierShifts
 - Müşteri: Customers, CustomerAddresses, Zones
 - Sipariş: SlaPolicies, OrderStatuses, Orders, Deliveries, DeliveryEvents, FailureReasons
@@ -96,14 +96,22 @@ Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "
 - Konum: `Services/Feeds` (`FeedHost`, `FeedSupervisor` geri düşüş, `SimulatedWorld`, `/hubs/feed`). `Feeds:Sea|Air|Rail` = Simulated | Replay | Live; canlı: AISStream, OpenSky, Digitraffic (`docs/KANAL_KURULUMU.md`). Rozet her zaman dürüst.
 - Asistan araçları `Services/Ai/FreightTools.cs` (salt okunur, firma kapsamlı). Demo: `scripts/demo-shipment.ps1`, `scripts/record-feeds.ps1`, `scripts/screenshots.mjs`; anlatı `docs/DEMO_AKISI.md` bölüm 7.
 
+## Portal, rol izolasyonu, kargo, Transvia (17 Aralık 2026, plan: docs/superpowers/plans/2026-12-17-portal-rol-kargo.md, rapor: docs/GECE_RAPORU_4.md, dal `portal-kargo`)
+- Arayüzdeki marka **Transvia** (`Constants/Brand.cs`); kod/namespace/`X-KuryeOps-*` başlıkları değişmedi.
+- Mod rolleri: SeaOperator, AirOperator, RailOperator, CargoOperator, CargoCourier (`ModeAccess`, politika `Mode:<kod>`). Dispatcher yalnızca kurye modu; MerchantStaff paketindeki modlar.
+- Kargo (`scripts_v6_portal_cargo.sql`): CargoHubs, DistributionZones, DistributionZoneAreas, CargoCourierZones, CargoShipments, CargoEvents; `/Kargo`, `/Kargo/Kargocu` (yalnızca kendi bölgesi).
+- Açılış sitesi `/` (TR/EN, metinler `Resources/Site/site.{tr,en}.json` ← `docs/site-icerik.md`), `/t?no=`, `/Teklif` → QuoteRequests (Admin `/Teklifler`), `/Hesap`.
+- Servis durumu `/Durum` + `/Durum.json` (ServiceHealthSamples, ServiceIncidents; `Status:*` ayarları), Admin `/Durum/Duyurular`.
+- Demo kullanıcıları ek: deniz@, hava@, demiryolu@, sube@, kargocu1@kuryeops.local (SeedDemo:Password).
+
 ## Çalıştırma
-- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 439 test).
+- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 636 test).
 - Sırlar user-secrets'ta: KuryeOps.Web'de `SeedAdmin:Password`, `SeedDemo:Password`, isteğe bağlı `Ai:ApiKey`, `Feeds:AisStream:ApiKey`, `Feeds:OpenSky:ClientId`/`ClientSecret` (magaza@, kargo@, kurye1@, kurye2@kuryeops.local); KuryeOps.DemoStore'da `KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`. Repoda parola/anahtar yok.
-- Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`, `scripts_v5_freight.sql`; `sqlcmd -I -f 65001` ile. Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
+- Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`, `scripts_v5_freight.sql`, `scripts_v6_portal_cargo.sql`; `sqlcmd -I -f 65001` ile. Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
 - Demo adımları: `docs/DEMO_AKISI.md` (iki pencereli senaryo); `scripts/run-demo.ps1`; tek sipariş: `scripts/demo-order.ps1 -ApiKey ko_live_...`.
 
 ## Sıradaki işler
-1. Can'ın elle kontrol listesi: `docs/GECE_RAPORU_2.md` sonu; `gece-2` dalını kontrol edip `main`'e `--ff-only` birleştirmek. `Ai:ApiKey` eklenirse asistanı gerçek modelle dene.
+1. Can'ın elle kontrol listesi: `docs/GECE_RAPORU_4.md` (10 adım); `portal-kargo` dalını kontrol edip `deniz-hava-demiryolu`'na, sonra `main`'e `--ff-only` birleştirmek. `Ai:ApiKey` eklenirse asistanı gerçek modelle dene.
 2. Rapor ve sunum: `RAPOR_TASLAGI.md` içindeki [Can doldurur] yerleri, pazar kaynaklarının özeti.
 3. İsteğe bağlı: Docker'ı kurulu bir makinede `docker compose up --build` ile doğrulamak; CI'ı GitHub'da koşturmak; Azure.
 4. İleride: gerçek çok kiracılılık, `priority_assignment` bayrağını atamaya bağlamak, Carts/CartItems için karar, padding/margin değerlerini `--sp-*` ölçeğine taşımak.
