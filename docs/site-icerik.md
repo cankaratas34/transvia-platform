@@ -142,7 +142,7 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
   - q=Hasar veya kayıp bildirimi nasıl yapılır? | a=Takip numaranızla birlikte destek e-posta adresimize yazın. Başvurunuz kayıt altına alınır ve incelenir.
 - `ct`:
   - t=Telefon | v=+90 500 000 00 00 | bağlantı `tel:+905000000000`
-  - t=E-posta | v=destek@transvia.example | bağlantı `mailto:` (Can adresi doğrulamalı: e-posta adreslerinde Ö ve İ harfi normalde bulunmaz, destek@transvia.example olabilir)
+  - t=E-posta | v=destek@transvia.example | bağlantı `mailto:destek@transvia.example` (küçük harf, Türkçe karaktersiz; eski `destek@transvia.example` yazımı yanlıştı, her yerde değiştir)
   - t=Adres | v=Şile, İstanbul | bağlantı Google Haritalar araması
   - t=Çalışma saatleri | v=7/24, haftanın her günü
 - `abh`: Hakkımızda
@@ -260,7 +260,7 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
   - q=How do I report damage or loss? | a=Write to our support email with your tracking number. Your report will be logged and reviewed.
 - `ct`:
   - t=Phone | v=+90 500 000 00 00 | link `tel:+905000000000`
-  - t=Email | v=destek@transvia.example | link `mailto:`
+  - t=Email | v=destek@transvia.example | link `mailto:destek@transvia.example`
   - t=Address | v=Şile, Istanbul | link Google Maps search
   - t=Working hours | v=24/7, every day of the week
 - `abh`: About us
@@ -297,3 +297,254 @@ Durum etiketleri: Çalışıyor, Performans düşüşü, Kesinti
 Geçmiş olaylar bölümü: Geçmiş olaylar (son 30 gün); destek bandı: Sorun mu yaşıyorsunuz? Destek ekibimize 7/24 ulaşabilirsiniz.
 
 Bölümler: durum başlığı, 4 özet kutusu (genel durum, 90 günlük erişilebilirlik, ortalama API yanıt süresi, son 30 günde olay), güncel olay (sadece sorun varsa; saat saat güncellemeler), planlı bakım kutusu (sorun yoksa), hizmet satırları (durum, yanıt süresi, 90 gün erişilebilirlik, 90 günlük çubuk), API yanıt süresi grafiği (son 24 saat, ortalama ve p95), geçmiş olaylar (30 gün), destek bandı (telefon, e-posta).
+
+## Giriş, şifremi unuttum ve hesap ayarları (Türkçe)
+
+Giriş sayfası `/Account/Login`, şifre sıfırlama `/Account/ForgotPassword` ve `/Account/ResetPassword`, hesap ayarları `/Hesap`. Tasarım: `docs/tasarim/Giris.dc.html` ve `Hesap.dc.html` (+ `giris-*.png`, `hesap-*.png`). Tasarımdaki sarı kesik çizgili "Tasarım önizlemesi" seçicisi canlı sayfada YOKTUR. Örnek değerler (Ayşe Demir, Örnek Lojistik, anahtarlar, giriş geçmişi, 1.284 gönderi) tasarım örneğidir; canlıda gerçek veri gelir, veri yoksa "—".
+
+### Giriş / şifre sıfırlama metinleri
+
+- `crumb`: Ana sayfa
+- `t_login`: Oturum aç
+- `s_login`: Transvia hesabınızla devam edin.
+- `email`: E-posta
+- `pass`: Şifre
+- `show`: Göster
+- `hide`: Gizle
+- `remember`: Beni hatırla
+- `btn_login`: Oturum aç
+- `forgot`: Şifremi unuttum
+- `noacc`: Hesabınız yok mu?
+- `quote`: Kurumsal teklif alın
+- `err`: E-posta veya şifre hatalı. Tekrar deneyin ya da şifrenizi sıfırlayın.
+- `lock`: Çok fazla hatalı deneme yapıldı. Güvenliğiniz için hesap 15 dakika kilitlendi. Beklemek istemezseniz şifrenizi sıfırlayabilirsiniz.
+- `t_forgot`: Şifrenizi mi unuttunuz?
+- `s_forgot`: Hesabınızın e-posta adresini girin. Şifre sıfırlama bağlantısı göndereceğiz.
+- `btn_forgot`: Sıfırlama bağlantısı gönder
+- `back`: Girişe dön
+- `t_sent`: E-postanızı kontrol edin
+- `s_sent`: Bu adres bir hesaba kayıtlıysa şifre sıfırlama bağlantısı gönderdik. Bağlantı 30 dakika geçerlidir. E-posta gelmezse gereksiz klasörüne de bakın.
+- `resend`: Bağlantı gelmedi mi? Tekrar gönder
+- `t_reset`: Yeni şifre belirleyin
+- `s_reset`: Hesabınız için yeni bir şifre seçin.
+- `np`: Yeni şifre
+- `np2`: Yeni şifre (tekrar)
+- `rule`: En az 8 karakter olmalı, harf ve rakam içermelidir.
+- `btn_reset`: Şifreyi kaydet
+- `t_exp`: Bağlantı geçersiz
+- `s_exp`: Bu bağlantının süresi dolmuş veya daha önce kullanılmış. Yeni bir sıfırlama bağlantısı isteyin.
+- `btn_exp`: Yeni bağlantı iste
+- `t_done`: Şifreniz güncellendi
+- `s_done`: Yeni şifrenizle oturum açabilirsiniz. Güvenliğiniz için diğer cihazlardaki oturumlar kapatıldı.
+- `btn_done`: Oturum aç
+
+### Hesap ayarları metinleri
+
+- `crumb`: Ana sayfa
+- `h1`: Hesabım
+- `who`: Örnek Lojistik A.Ş.
+- `go`: Panele git
+- `logout`: Çıkış yap
+- `tabs`: Profil / Firma bilgileri / Güvenlik / Bildirimler / API anahtarları / Paket ve kullanım
+- `save`: Değişiklikleri kaydet
+- `p_t`: Profil
+- `p_s`: Kişisel bilgileriniz ve dil tercihiniz.
+- `f_name`: Ad soyad
+- `f_email`: E-posta
+- `f_phone`: Telefon
+- `f_lang`: Arayüz dili
+- `f_role`: Rol
+- `v_name`: Ayşe Demir
+- `v_email`: ayse.demir@ornek.com
+- `v_phone`: +90 532 000 00 00
+- `v_role`: Firma yöneticisi
+- `email_note`: E-posta adresi giriş bilgisidir. Değiştirmek için destek ekibine yazın.
+- `langs`: Türkçe / English
+- `c_t`: Firma bilgileri
+- `c_s`: Faturalarda ve gönderi belgelerinde bu bilgiler kullanılır.
+- `c_name`: Firma adı
+- `c_tax`: Vergi numarası
+- `c_email`: Firma e-postası
+- `c_phone`: Firma telefonu
+- `c_addr`: Adres
+- `cv_name`: Örnek Lojistik A.Ş.
+- `cv_tax`: 1234567890
+- `cv_email`: operasyon@ornek.com
+- `cv_phone`: +90 212 000 00 00
+- `cv_addr`: Şile, İstanbul
+- `c_note`: Firma bilgilerini yalnızca firma yöneticisi düzenleyebilir.
+- `s_t`: Güvenlik
+- `s_s`: Şifrenizi değiştirin ve hesabınıza yapılan girişleri izleyin.
+- `s_cur`: Mevcut şifre
+- `s_new`: Yeni şifre
+- `s_new2`: Yeni şifre (tekrar)
+- `s_btn`: Şifreyi değiştir
+- `s_rule`: En az 8 karakter olmalı, harf ve rakam içermelidir.
+- `l_t`: Son oturum açmalar
+- `l_h`: Tarih / Cihaz / Durum
+- `logins`:
+  - d=17 Ara 2026 13:12 | v=Chrome · Windows | r=Başarılı
+  - d=16 Ara 2026 09:48 | v=Safari · iPhone | r=Başarılı
+  - d=15 Ara 2026 22:03 | v=Chrome · Windows | r=Hatalı şifre
+- `out_all`: Tüm cihazlardaki oturumları kapat
+- `out_btn`: Tüm oturumları kapat
+- `out_note`: Bu cihaz dahil her yerde yeniden giriş yapmanız gerekir.
+- `n_t`: Bildirimler
+- `n_s`: Hangi e-postaları almak istediğinizi seçin.
+- `notes`:
+  - t=Teslimat durumu | d=Gönderileriniz durum değiştirdiğinde e-posta alın.
+  - t=Servis duyuruları | d=Kesinti ve planlı bakım duyurularını alın.
+  - t=Webhook hata uyarısı | d=Webhook gönderimleri başarısız olursa haber alın.
+  - t=Haftalık özet | d=Her pazartesi önceki haftanın gönderi özetini alın.
+- `k_t`: API anahtarları
+- `k_s`: Sistemlerinizi Transvia'ya bağlamak için kullanılır. Anahtar yalnızca oluşturulurken bir kez gösterilir.
+- `k_h`: Ad / Anahtar / Oluşturulma / Son kullanım / Durum
+- `keys`:
+  - n=Üretim | k=tvk_••••••••9f2c | c=2 Ara 2026 | u=Bugün | s=Etkin
+  - n=Test ortamı | k=tvk_••••••••41ab | c=20 Kas 2026 | u=3 gün önce | s=Etkin
+  - n=Eski entegrasyon | k=tvk_••••••••07de | c=4 Eki 2026 | u=— | s=İptal edildi
+- `k_new`: Yeni anahtar oluştur
+- `k_rev`: İptal et
+- `k_hint`: Webhook ve genişletilmiş kapsam yalnızca Growth ve Scale paketlerinde bulunur.
+- `pl_t`: Paket ve kullanım
+- `pl_s`: Mevcut paketiniz ve bu ayki kullanımınız.
+- `pl_name`: Growth
+- `pl_lab`: Mevcut paket
+- `pl_mod`: Dahil modüller
+- `mods`: Şehir içi kurye / Kargo ve dağıtım / Deniz taşımacılığı / Hava kargo
+- `us`:
+  - l=Bu ay oluşturulan gönderi | v=1.284
+  - l=Etkin kullanıcı | v=6
+  - l=Etkin API anahtarı | v=2
+- `pl_up`: Paketi değiştirmek için teklif isteyin
+- `pl_btn`: Teklif iste
+- `saved`: Kaydedildi
+
+## Sign-in, forgot password and account settings (English)
+
+Giriş sayfası `/Account/Login`, şifre sıfırlama `/Account/ForgotPassword` ve `/Account/ResetPassword`, hesap ayarları `/Hesap`. Tasarım: `docs/tasarim/Giris.dc.html` ve `Hesap.dc.html` (+ `giris-*.png`, `hesap-*.png`). Tasarımdaki sarı kesik çizgili "Tasarım önizlemesi" seçicisi canlı sayfada YOKTUR. Örnek değerler (Ayşe Demir, Örnek Lojistik, anahtarlar, giriş geçmişi, 1.284 gönderi) tasarım örneğidir; canlıda gerçek veri gelir, veri yoksa "—".
+
+### Giriş / şifre sıfırlama metinleri
+
+- `crumb`: Home
+- `t_login`: Sign in
+- `s_login`: Continue with your Transvia account.
+- `email`: Email
+- `pass`: Password
+- `show`: Show
+- `hide`: Hide
+- `remember`: Remember me
+- `btn_login`: Sign in
+- `forgot`: Forgot password
+- `noacc`: Don't have an account?
+- `quote`: Request a business quote
+- `err`: Email or password is incorrect. Try again or reset your password.
+- `lock`: Too many failed attempts. For your security the account is locked for 15 minutes. You can reset your password instead of waiting.
+- `t_forgot`: Forgot your password?
+- `s_forgot`: Enter your account email. We will send you a password reset link.
+- `btn_forgot`: Send reset link
+- `back`: Back to sign in
+- `t_sent`: Check your email
+- `s_sent`: If this address belongs to an account, we sent a password reset link. The link is valid for 30 minutes. If you don't see it, check your spam folder.
+- `resend`: No link? Send again
+- `t_reset`: Set a new password
+- `s_reset`: Choose a new password for your account.
+- `np`: New password
+- `np2`: Confirm new password
+- `rule`: Use at least 8 characters, with letters and numbers.
+- `btn_reset`: Save password
+- `t_exp`: This link is not valid
+- `s_exp`: This link has expired or was already used. Request a new reset link.
+- `btn_exp`: Request a new link
+- `t_done`: Your password was updated
+- `s_done`: You can now sign in with your new password. For your security, sessions on other devices were signed out.
+- `btn_done`: Sign in
+
+### Hesap ayarları metinleri
+
+- `crumb`: Home
+- `h1`: My account
+- `who`: Sample Logistics Inc.
+- `go`: Go to panel
+- `logout`: Sign out
+- `tabs`: Profile / Company / Security / Notifications / API keys / Plan and usage
+- `save`: Save changes
+- `p_t`: Profile
+- `p_s`: Your personal details and language preference.
+- `f_name`: Full name
+- `f_email`: Email
+- `f_phone`: Phone
+- `f_lang`: Interface language
+- `f_role`: Role
+- `v_name`: Jane Smith
+- `v_email`: ayse.demir@ornek.com
+- `v_phone`: +90 532 000 00 00
+- `v_role`: Company manager
+- `email_note`: Your email is your sign-in. Contact support to change it.
+- `langs`: Türkçe / English
+- `c_t`: Company details
+- `c_s`: These details appear on invoices and shipment documents.
+- `c_name`: Company name
+- `c_tax`: Tax number
+- `c_email`: Company email
+- `c_phone`: Company phone
+- `c_addr`: Address
+- `cv_name`: Sample Logistics Inc.
+- `cv_tax`: 1234567890
+- `cv_email`: operasyon@ornek.com
+- `cv_phone`: +90 212 000 00 00
+- `cv_addr`: Şile, Istanbul
+- `c_note`: Only a company manager can edit company details.
+- `s_t`: Security
+- `s_s`: Change your password and review sign-ins to your account.
+- `s_cur`: Current password
+- `s_new`: New password
+- `s_new2`: Confirm new password
+- `s_btn`: Change password
+- `s_rule`: Use at least 8 characters, with letters and numbers.
+- `l_t`: Recent sign-ins
+- `l_h`: Date / Device / Result
+- `logins`:
+  - d=17 Dec 2026 13:12 | v=Chrome · Windows | r=Successful
+  - d=16 Dec 2026 09:48 | v=Safari · iPhone | r=Successful
+  - d=15 Dec 2026 22:03 | v=Chrome · Windows | r=Wrong password
+- `out_all`: Sign out of all devices
+- `out_btn`: Sign out everywhere
+- `out_note`: You will need to sign in again everywhere, including this device.
+- `n_t`: Notifications
+- `n_s`: Choose which emails you want to receive.
+- `notes`:
+  - t=Delivery status | d=Get an email when your shipments change status.
+  - t=Service announcements | d=Get outage and planned maintenance announcements.
+  - t=Webhook failure alert | d=Get notified when webhook deliveries fail.
+  - t=Weekly summary | d=Receive last week's shipment summary every Monday.
+- `k_t`: API keys
+- `k_s`: Used to connect your systems to Transvia. A key is shown only once, when it is created.
+- `k_h`: Name / Key / Created / Last used / Status
+- `keys`:
+  - n=Production | k=tvk_••••••••9f2c | c=2 Dec 2026 | u=Today | s=Active
+  - n=Test | k=tvk_••••••••41ab | c=20 Nov 2026 | u=3 days ago | s=Active
+  - n=Old integration | k=tvk_••••••••07de | c=4 Oct 2026 | u=— | s=Revoked
+- `k_new`: Create new key
+- `k_rev`: Revoke
+- `k_hint`: Webhooks and extended scope are available on Growth and Scale plans only.
+- `pl_t`: Plan and usage
+- `pl_s`: Your current plan and this month's usage.
+- `pl_name`: Growth
+- `pl_lab`: Current plan
+- `pl_mod`: Included modules
+- `mods`: City courier / Parcel and distribution / Sea freight / Air cargo
+- `us`:
+  - l=Shipments created this month | v=1.284
+  - l=Active users | v=6
+  - l=Active API keys | v=2
+- `pl_up`: Request a quote to change your plan
+- `pl_btn`: Request a quote
+- `saved`: Saved
+
+## Bağlantı haritası (giriş ve hesap)
+- Üst çubuk "Oturum Aç" → `/Account/Login`. Giriş yapılmışsa aynı buton "Çıkış yap" olur (POST + CSRF), yanına "Hesabım" bağlantısı gelir.
+- Giriş sayfası: "Şifremi unuttum" → `/Account/ForgotPassword`; "Kurumsal teklif alın" → `/#teklif`; başarılı giriş → rolün kendi paneli (Admin için mevcut panel), `returnUrl` varsa ona.
+- E-postadaki bağlantı → `/Account/ResetPassword?token=...&email=...`. Geçersiz/süresi dolmuş/kullanılmış token aynı "Bağlantı geçersiz" ekranını gösterir.
+- `/Hesap` sekmeleri (soldaki liste): Profil, Firma bilgileri, Güvenlik, Bildirimler, API anahtarları, Paket ve kullanım. "Panele git" kullanıcının moduna göre `/Courier`, `/Kargo`, `/Deniz`, `/Hava`, `/Demiryolu`, Admin için mevcut panel.
+- "Tüm oturumları kapat" → tüm oturumlar düşer, `/Account/Login`.

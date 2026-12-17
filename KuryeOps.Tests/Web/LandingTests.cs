@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text.RegularExpressions;
 using KuryeOps.Tests.Freight;
 using KuryeOps.Web.Constants;
@@ -30,6 +30,19 @@ public class LandingTests
         Assert.Contains("rel=\"icon\" href=\"/img/transvia-uygulama-ikonu.svg\"", html);
         Assert.Contains("<title>Transvia", html);
         Assert.DoesNotContain("KuryeOps", html);
+    }
+
+    [Theory]
+    [InlineData("/", "")]
+    [InlineData("/Durum", "")]
+    [InlineData("/", "en")]
+    public async Task Support_email_is_the_corrected_lowercase_address(string path, string lang)
+    {
+        var host = await FreightWebHost.StartAsync();
+        if (lang != "") await host.GetAsync($"/dil/{lang}?r=/", "");
+        var (_, html, _) = await host.GetAsync(path, "");
+        Assert.Contains("href=\"mailto:destek@transvia.example\"", html);
+        Assert.DoesNotContain("OGRENCI-NO", html);
     }
 
     [Fact]
