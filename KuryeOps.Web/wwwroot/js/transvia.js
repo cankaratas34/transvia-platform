@@ -52,21 +52,37 @@
         var p = v.play(); if (p && p.catch) p.catch(function () { });
     });
 
-    // Panel ekran görüntüsü sekmeleri.
+    // Panel ekran görüntüsü sekmeleri: sekme düğmeleri, çerçevedeki iç menü ve "transvia:tab" olayı (hızlı bulma kartları)
+    // aynı selectTab'ı çağırır. Ok tuşlarıyla sekmeler arasında gezilir.
     var shots = document.querySelector('[data-shots]');
     if (shots) {
-        var tabs = shots.querySelectorAll('[role="tab"]');
+        var tabs = Array.prototype.slice.call(shots.querySelectorAll('[role="tab"]'));
+        var inner = shots.querySelectorAll('.frame-menu [data-tab]');
         var name = shots.querySelector('[data-shot-name]');
-        Array.prototype.forEach.call(tabs, function (tab) {
-            tab.addEventListener('click', function () {
-                Array.prototype.forEach.call(tabs, function (t) {
-                    var on = t === tab;
-                    t.setAttribute('aria-selected', on ? 'true' : 'false');
-                    document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
-                });
-                if (name) name.textContent = 'Transvia Panel · ' + tab.getAttribute('data-name');
+        var selectTab = function (key, focus) {
+            var tab = tabs.filter(function (t) { return t.getAttribute('data-tab') === key; })[0];
+            if (!tab) return;
+            tabs.forEach(function (t) {
+                var on = t === tab;
+                t.setAttribute('aria-selected', on ? 'true' : 'false');
+                t.setAttribute('tabindex', on ? '0' : '-1');
+                document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+            });
+            Array.prototype.forEach.call(inner, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-tab') === key ? 'true' : 'false'); });
+            if (name) name.textContent = 'Transvia Panel · ' + tab.getAttribute('data-name');
+            if (focus) tab.focus();
+        };
+        tabs.forEach(function (tab, i) {
+            tab.addEventListener('click', function () { selectTab(tab.getAttribute('data-tab')); });
+            tab.addEventListener('keydown', function (e) {
+                var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+                if (!d) return;
+                e.preventDefault();
+                selectTab(tabs[(i + d + tabs.length) % tabs.length].getAttribute('data-tab'), true);
             });
         });
+        Array.prototype.forEach.call(inner, function (b) { b.addEventListener('click', function () { selectTab(b.getAttribute('data-tab')); }); });
+        document.addEventListener('transvia:tab', function (e) { selectTab(e.detail); });
     }
 
     // SSS akordeonu: düğme aria-expanded'ı ve panelin .open sınıfını birlikte değiştirir (Enter/Space düğmede yerleşik).

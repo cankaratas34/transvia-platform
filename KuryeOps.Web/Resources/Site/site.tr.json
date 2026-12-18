@@ -78,12 +78,14 @@
     {
       "t": "Kargo Dağıtım",
       "l": "Hizmeti inceleyin",
-      "h": "#kargo"
+      "h": "#panel",
+      "tab": "kargo"
     },
     {
       "t": "Liman ve Havalimanı Operasyonları",
       "l": "Panel özelliklerine bakın",
-      "h": "#panel"
+      "h": "#panel",
+      "tab": "deniz"
     },
     {
       "t": "Destek Hattı",
@@ -129,6 +131,8 @@
   "pb": "Panele giriş yap",
   "cap": "Örnek veriyle hazırlanmış ekran görüntüsü.",
   "tabs": [
+    "Kurye",
+    "Kargo",
     "Deniz",
     "Hava",
     "Demiryolu"

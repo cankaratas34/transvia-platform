@@ -74,8 +74,8 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
   - t=Gönderi Takibi | l=Takip numarası girin | h=#takip
   - t=Kurumsal Teklif | l=Teklif isteyin | h=#teklif
   - t=Paket Karşılaştırma | l=Paketleri inceleyin | h=#paketler
-  - t=Kargo Dağıtım | l=Hizmeti inceleyin | h=#kargo
-  - t=Liman ve Havalimanı Operasyonları | l=Panel özelliklerine bakın | h=#panel
+  - t=Kargo Dağıtım | l=Hizmeti inceleyin | h=#panel | tab=kargo
+  - t=Liman ve Havalimanı Operasyonları | l=Panel özelliklerine bakın | h=#panel | tab=deniz
   - t=Destek Hattı | l=Bize ulaşın | h=#destek
 - `sh`: Hizmetlerimiz
 - `svc`:
@@ -93,6 +93,8 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
 - `pb`: Panele giriş yap
 - `cap`: Örnek veriyle hazırlanmış ekran görüntüsü.
 - `tabs`:
+  - Kurye
+  - Kargo
   - Deniz
   - Hava
   - Demiryolu
@@ -191,8 +193,8 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
   - t=Shipment Tracking | l=Enter a tracking number | h=#takip
   - t=Business Quote | l=Request a quote | h=#teklif
   - t=Plan Comparison | l=Compare plans | h=#paketler
-  - t=Parcel Distribution | l=Learn more | h=#kargo
-  - t=Port and Airport Operations | l=See platform features | h=#panel
+  - t=Parcel Distribution | l=Learn more | h=#panel | tab=kargo
+  - t=Port and Airport Operations | l=See platform features | h=#panel | tab=deniz
   - t=Support Line | l=Contact us | h=#destek
 - `sh`: Our services
 - `svc`:
@@ -210,6 +212,8 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
 - `pb`: Go to the platform
 - `cap`: Screenshot with sample data.
 - `tabs`:
+  - Courier
+  - Parcel
   - Sea
   - Air
   - Rail

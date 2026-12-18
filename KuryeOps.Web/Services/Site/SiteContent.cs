@@ -12,7 +12,8 @@ public sealed class SiteContent
 {
     /// <summary>Bağlantı: metin, adres; B = yeni sekmede aç (üst menüdeki ayrı sayfalar, "Destek al").</summary>
     public sealed record Link(string T, string H, bool B = false);
-    public sealed record Tile(string T, string L, string H);
+    /// <summary>Hızlı bulma kartı; Tab doluysa panel önizlemesinde o sekmeyi seçer (kurye, kargo, deniz, hava, demiryolu).</summary>
+    public sealed record Tile(string T, string L, string H, string? Tab = null);
     public sealed record Service(string Id, string T, string P);
     public sealed record PlanColumn(string N, string S, string B);
     public sealed record PlanRow(string N, string A, string B, string C, string Tip, string? Feature = null)

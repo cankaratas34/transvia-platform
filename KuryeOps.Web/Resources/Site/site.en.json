@@ -78,12 +78,14 @@
     {
       "t": "Parcel Distribution",
       "l": "Learn more",
-      "h": "#kargo"
+      "h": "#panel",
+      "tab": "kargo"
     },
     {
       "t": "Port and Airport Operations",
       "l": "See platform features",
-      "h": "#panel"
+      "h": "#panel",
+      "tab": "deniz"
     },
     {
       "t": "Support Line",
@@ -129,6 +131,8 @@
   "pb": "Go to the platform",
   "cap": "Screenshot with sample data.",
   "tabs": [
+    "Courier",
+    "Parcel",
     "Sea",
     "Air",
     "Rail"

@@ -116,6 +116,11 @@
 .tv .frame-bar { display: flex; align-items: center; height: 34px; padding: 0 14px; background: #1A2230; }
 .tv .frame-bar .dots { display: flex; gap: 7px; width: 60px; }
 .tv .frame-bar .dots i { width: 10px; height: 10px; border-radius: 50%; background: #61C554; }
+.tv .frame-menu { display: flex; gap: 4px; margin-left: auto; }
+.tv .frame-menu button { all: unset; cursor: pointer; font-size: 12px; color: var(--tv-foot-ink); padding: 3px 8px; border-radius: 4px; }
+.tv .frame-menu button[aria-pressed="true"] { background: var(--tv-navy-2); color: var(--tv-white); }
+.tv .frame-menu button:focus-visible { outline: 2px solid var(--tv-amber); }
+@media (max-width: 760px) { .tv .frame-menu { display: none; } }
 .tv .frame-bar .dots i:first-child { background: #EC6A5E; }
 .tv .frame-bar .dots i:nth-child(2) { background: #F4BF4F; }
 .tv .frame-bar .spacer { width: 60px; }
