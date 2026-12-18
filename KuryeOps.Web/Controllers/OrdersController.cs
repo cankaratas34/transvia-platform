@@ -14,7 +14,7 @@ namespace KuryeOps.Web.Controllers;
 /// Mağaza personeli yalnızca kendi mağazasının siparişlerini görür; başkasınınki 404'tür.
 /// </summary>
 [Authorize(Roles = Roles.Admin + "," + Roles.Dispatcher + "," + Roles.MerchantStaff)]
-public sealed class OrdersController(OrderPanelService panel, ITrackingLinks links) : Controller
+public sealed class OrdersController(OrderPanelService panel, ITrackingLinks links, KuryeOps.Web.Services.Reschedule.IRescheduleService reschedules) : Controller
 {
     private PanelScope Scope => PanelScope.For(User)!;
     /// <summary>Olay kaydındaki "yapan": çizelgede okunabilsin diye kullanıcı adı (e-posta).</summary>
@@ -49,6 +49,7 @@ public sealed class OrdersController(OrderPanelService panel, ITrackingLinks lin
     {
         var detail = await panel.DetailAsync(Scope, id, ct);
         if (detail is null) return NotFound();
+        ViewData["Reschedules"] = await reschedules.ForOrderAsync(id, KuryeOps.Web.Services.Reschedule.RescheduleActor.For(User), ct);
         return View(new OrderDetailsViewModel { Detail = detail, TrackingUrl = links.For(detail.TrackingToken) });
     }
 

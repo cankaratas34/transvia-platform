@@ -23,6 +23,8 @@ public class AuthorizationMatrixTests
         "Site.Language", "Site.Lookup", "Site.Quote", "Site.Thanks",
         // Ayrı herkese açık sayfalar: hizmetler, hizmet sayfaları, gönderi takibi, paketler, destek (yalnızca metin).
         "SitePages.Services", "SitePages.Service", "SitePages.Tracking", "SitePages.Plans", "SitePages.Support",
+        // Teslimatı yeniden planla: telefonun son 4 hanesiyle doğrulama, sipariş başına kilit, IP başına hız sınırı, CSRF.
+        "Reschedule.Index", "Reschedule.Find", "Reschedule.Verify", "Reschedule.Form", "Reschedule.Submit",
         // Servis Durumu: yalnızca hizmet durumları ve kamuya açık duyurular.
         "StatusPage.Index", "StatusPage.Json"
     ];

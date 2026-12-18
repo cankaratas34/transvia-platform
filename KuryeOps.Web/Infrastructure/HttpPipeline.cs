@@ -13,6 +13,8 @@ public static class HttpPipeline
     public const string LookupPolicy = "tracking-lookup";
     /// <summary>Kurumsal teklif formu: IP başına 10 dakikada 5 gönderim.</summary>
     public const string QuotePolicy = "quote";
+    /// <summary>Teslimatı yeniden planla adımları: IP başına dakikada 10 istek (sipariş başına kilit ayrıca servis içinde).</summary>
+    public const string ReschedulePolicy = "reschedule";
     public const string ProblemJson = "application/problem+json";
 
     /// <summary>/api altındaki isteklerde en büyük gövde (1 MB). Sipariş gövdesi pratikte birkaç KB'dir.</summary>
@@ -77,6 +79,8 @@ public static class HttpPipeline
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             options.AddPolicy(QuotePolicy, http => RateLimitPartition.GetFixedWindowLimiter("quote|" + http.Connection.RemoteIpAddress,
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+            options.AddPolicy(ReschedulePolicy, http => RateLimitPartition.GetFixedWindowLimiter("reschedule|" + http.Connection.RemoteIpAddress,
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             // Kurye konumu: oturumdaki kullanıcı başına (IP değil). Kimlik doğrulamadan sonra çalışır; girişsiz istek 401 alır.
             options.AddPolicy(CourierLocationPolicy, http =>
             {

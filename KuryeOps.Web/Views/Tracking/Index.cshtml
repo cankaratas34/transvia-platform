@@ -64,6 +64,19 @@ else
                 <div><b>@m.Courier?.Name</b><small>@(m.Courier?.VehicleType ?? "Kurye")</small></div>
             </div>
 
+            @if (ViewData["Reschedule"] is KuryeOps.Web.Services.Reschedule.RescheduleRow rs)
+            {
+                @* Alıcının yeniden planlama talebi: yalnızca durum ve istenen zaman (not, telefon gösterilmez). *@
+                <div class="reschedule-state" role="status">
+                    <b>Yeniden planlama talebi:</b> @KuryeOps.Web.Services.Reschedule.RescheduleRules.StatusLabel(rs.Status)
+                    <small>@rs.RequestedDate.ToString("dd.MM.yyyy") @rs.Window</small>
+                </div>
+            }
+            else
+            {
+                <p class="reschedule-link"><a href="/yeniden-planla">Teslimatı yeniden planla</a></p>
+            }
+
             <h2 class="ev-h">Hareketler</h2>
             <ol class="events" id="events">
                 @foreach (var e in m.Events.Reverse())

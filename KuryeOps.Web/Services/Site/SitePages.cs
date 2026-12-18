@@ -44,7 +44,25 @@ public sealed class PagesContent
         public string StatusB { get; init; } = "";
     }
 
+    public sealed class RescheduleText
+    {
+        public string Title { get; init; } = ""; public string Lead { get; init; } = "";
+        public string NoLabel { get; init; } = ""; public string NoRequired { get; init; } = ""; public string NotFound { get; init; } = "";
+        public string NotEligible { get; init; } = ""; public string Next { get; init; } = "";
+        public string VerifyH { get; init; } = ""; public string VerifyP { get; init; } = ""; public string Last4Label { get; init; } = "";
+        public string Mismatch { get; init; } = ""; public string Locked { get; init; } = "";
+        public string FormH { get; init; } = ""; public string DateLabel { get; init; } = ""; public string DateHelp { get; init; } = "";
+        public string WindowLabel { get; init; } = ""; public string ReasonLabel { get; init; } = "";
+        public IReadOnlyDictionary<string, string> Reasons { get; init; } = new Dictionary<string, string>();
+        public string NoteLabel { get; init; } = ""; public string Submit { get; init; } = "";
+        public string InvalidDate { get; init; } = ""; public string InvalidWindow { get; init; } = ""; public string InvalidReason { get; init; } = "";
+        public string AlreadyPending { get; init; } = "";
+        public string DoneH { get; init; } = ""; public string DoneP { get; init; } = ""; public string DoneB { get; init; } = "";
+        public string StartOver { get; init; } = "";
+    }
+
     public string Back { get; init; } = "";
+    public RescheduleText Reschedule { get; init; } = new();
     public Labels Label { get; init; } = new("", "", "", "", "", "", "");
     public ServicesText Services { get; init; } = new();
     public IReadOnlyDictionary<string, Mode> Modes { get; init; } = new Dictionary<string, Mode>();
@@ -86,6 +104,7 @@ public sealed class SitePages : ISitePages
         public PagesContent.TrackingText? Tracking { get; init; }
         public PagesContent.ServicesText? Plans { get; init; }
         public PagesContent.SupportText? Support { get; init; }
+        public PagesContent.RescheduleText? Reschedule { get; init; }
     }
 
     private static PagesContent Load(string lang)
@@ -97,7 +116,7 @@ public sealed class SitePages : ISitePages
         return new PagesContent
         {
             Back = raw.Back, Label = raw.Labels!, Services = raw.Services!, Modes = raw.Modes!, Tracking = raw.Tracking!,
-            Plans = raw.Plans!, Support = raw.Support!
+            Plans = raw.Plans!, Support = raw.Support!, Reschedule = raw.Reschedule!
         };
     }
 }

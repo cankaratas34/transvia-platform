@@ -83,7 +83,16 @@ public enum RescheduleDecision { Done, NotFound, AlreadyDecided, InvalidReason }
 public sealed record RescheduleTicket(int OrderId, string OrderNo, string TrackingToken);
 
 /// <summary>Talebi karara bağlayan: Admin/Dispatcher hepsini görür, firma kullanıcısı yalnızca kendi firmasını.</summary>
-public sealed record RescheduleActor(string UserName, bool SeesAll, int? MerchantId);
+public sealed record RescheduleActor(string UserName, bool SeesAll, int? MerchantId)
+{
+    /// <summary>Firması tanımsız personel hiçbir talebi görmez (MerchantId 0).</summary>
+    public static RescheduleActor For(System.Security.Claims.ClaimsPrincipal user)
+    {
+        var name = user.Identity?.Name ?? user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "panel";
+        if (user.IsInRole(Constants.Roles.Admin) || user.IsInRole(Constants.Roles.Dispatcher)) return new(name, true, null);
+        return new(name, false, int.TryParse(user.FindFirst(Constants.AppClaims.MerchantId)?.Value, out var m) ? m : 0);
+    }
+}
 
 public sealed record RescheduleRow(int Id, int OrderId, string OrderNo, string? MerchantName, DateOnly RequestedDate, string Window,
     string ReasonCode, string? Note, string Status, string? RejectReason, DateTime CreatedAt, DateTime? DecidedAt, string? DecidedBy);
@@ -96,6 +105,11 @@ public interface IRescheduleService
     Task<RescheduleDecision> DecideAsync(int requestId, bool approve, string? rejectReason, RescheduleActor actor, CancellationToken ct = default);
     Task<IReadOnlyList<RescheduleRow>> ListAsync(RescheduleActor actor, string? status, CancellationToken ct = default);
     Task<RescheduleRow?> LatestForOrderAsync(int orderId, CancellationToken ct = default);
+    /// <summary>Takip sayfası için: token'ın siparişindeki son talep (kişisel veri yok).</summary>
+    Task<RescheduleRow?> LatestForTokenAsync(string token, CancellationToken ct = default);
+    /// <summary>Sipariş detayı için: siparişin tüm talepleri (kapsam dışıysa boş).</summary>
+    Task<IReadOnlyList<RescheduleRow>> ForOrderAsync(int orderId, RescheduleActor actor, CancellationToken ct = default);
+    Task<string?> TrackingTokenAsync(int orderId, CancellationToken ct = default);
 }
 
 public sealed class RescheduleService(KuryeOpsDbContext db, RescheduleLockout lockout, IRescheduleNotifier notifier, TimeProvider clock)
@@ -222,6 +236,16 @@ public sealed class RescheduleService(KuryeOpsDbContext db, RescheduleLockout lo
         return rows.Select(r => new RescheduleRow(r.DeliveryRescheduleRequestId, r.OrderId, r.OrderNo, r.MerchantName, r.RequestedDate,
             $"{r.WindowStart:HH\\:mm}-{r.WindowEnd:HH\\:mm}", r.ReasonCode, r.Note, r.Status, r.RejectReason, r.CreatedAt, r.DecidedAt, r.DecidedBy)).ToList();
     }
+
+    public async Task<RescheduleRow?> LatestForTokenAsync(string token, CancellationToken ct = default) =>
+        await db.Orders.AsNoTracking().Where(o => o.TrackingToken == token).Select(o => (int?)o.OrderId).FirstOrDefaultAsync(ct) is { } id
+            ? await LatestForOrderAsync(id, ct) : null;
+
+    public async Task<IReadOnlyList<RescheduleRow>> ForOrderAsync(int orderId, RescheduleActor actor, CancellationToken ct = default) =>
+        (await ListAsync(actor, null, ct)).Where(r => r.OrderId == orderId).ToList();
+
+    public Task<string?> TrackingTokenAsync(int orderId, CancellationToken ct = default) =>
+        db.Orders.AsNoTracking().Where(o => o.OrderId == orderId).Select(o => (string?)o.TrackingToken).FirstOrDefaultAsync(ct);
 
     public async Task<RescheduleRow?> LatestForOrderAsync(int orderId, CancellationToken ct = default)
     {

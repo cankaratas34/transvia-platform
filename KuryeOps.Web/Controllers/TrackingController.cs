@@ -14,7 +14,7 @@ namespace KuryeOps.Web.Controllers;
 [AllowAnonymous]
 [Route("t")]
 public sealed class TrackingController(ITrackingService tracking, IRatingService ratings, IShipmentTracking shipments,
-    KuryeOps.Web.Services.Cargo.ICargoService cargo) : Controller
+    KuryeOps.Web.Services.Cargo.ICargoService cargo, KuryeOps.Web.Services.Reschedule.IRescheduleService reschedules) : Controller
 {
     [HttpGet("{token}")]
     public async Task<IActionResult> Index(string token, CancellationToken ct)
@@ -34,6 +34,7 @@ public sealed class TrackingController(ITrackingService tracking, IRatingService
         if (model is null) Response.StatusCode = StatusCodes.Status404NotFound;
         ViewData["Token"] = model is null ? null : token;
         if (model is not null) ViewData["Rating"] = await ratings.StateAsync(token, ct);
+        if (model is not null) ViewData["Reschedule"] = await reschedules.LatestForTokenAsync(token, ct);
         return View(model);
     }
 

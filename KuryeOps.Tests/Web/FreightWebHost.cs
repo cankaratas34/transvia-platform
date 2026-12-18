@@ -93,7 +93,7 @@ public sealed class FreightWebHost
     public T Services<T>() where T : notnull =>
         Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<T>(root.CreateScope().ServiceProvider);
 
-    public static async Task<FreightWebHost> StartAsync(string plan = "scale")
+    public static async Task<FreightWebHost> StartAsync(string plan = "scale", Action<IServiceCollection>? configure = null)
     {
         var db = FreightTestDb.Create(plan);
         var clock = new UtcFixedTime(FreightTestDb.Now);
@@ -148,7 +148,12 @@ public sealed class FreightWebHost
         builder.Services.AddSingleton<KuryeOps.Web.Services.Status.StatusSnapshot>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Status.ServiceStatusQuery>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Status.ServiceStatusRecorder>();
+        builder.Services.AddSingleton<KuryeOps.Web.Services.Reschedule.RescheduleLockout>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Realtime.IRealtimePublisher, KuryeOps.Tests.Reschedule.RecordingRealtime>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Reschedule.IRescheduleNotifier, KuryeOps.Web.Services.Reschedule.RescheduleNotifier>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Reschedule.IRescheduleService, KuryeOps.Web.Services.Reschedule.RescheduleService>();
         KuryeOps.Web.Infrastructure.HttpPipeline.AddKuryeOpsRateLimits(builder.Services);
+        configure?.Invoke(builder.Services);
         var app = builder.Build();
         app.UseRouting();
         app.UseAuthentication();

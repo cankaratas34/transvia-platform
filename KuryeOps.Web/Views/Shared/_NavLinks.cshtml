@@ -21,6 +21,7 @@
 {
     <a asp-controller="Orders" asp-action="Index" aria-current="@Current("Orders")">Siparişler</a>
     <a asp-controller="Notifications" asp-action="Index" aria-current="@Current("Notifications")">Bildirimler</a>
+    <a href="/YenidenPlanlama" aria-current="@Current("RescheduleAdmin")">Yeniden planlama</a>
 }
 @{
     // Mod izolasyonu: yalnızca kullanıcının izinli modları (rol ∩ firma paketi; Admin hepsi) menüde çizilir.

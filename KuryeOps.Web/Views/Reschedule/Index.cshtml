@@ -1,0 +1,95 @@
+@model KuryeOps.Web.Models.ViewModels.RescheduleViewModel
+@using KuryeOps.Web.Services.Reschedule
+@{
+    Layout = "_SiteLayout";
+    var r = Model.Pages.Reschedule;
+    ViewData["Title"] = r.Title;
+    var hasError = Model.Error is not null;
+}
+<section class="page-hero" aria-labelledby="page-title">
+    <partial name="_SiteBackdrop" model="Model.Clip" />
+    <div class="wrap page-hero-copy">
+        <a class="back-home" href="/"><span aria-hidden="true">←</span> @Model.Pages.Back</a>
+        <h1 id="page-title">@r.Title</h1>
+        <p>@r.Lead</p>
+    </div>
+</section>
+<section aria-labelledby="step-h">
+    <div class="inner narrow">
+        <div class="card reschedule">
+            @if (Model.Step == "number")
+            {
+                <h2 class="h3" id="step-h">@r.Title</h2>
+                <form method="post" action="/yeniden-planla/ara" asp-antiforgery="true" novalidate>
+                    <label for="rs-no">@r.NoLabel</label>
+                    <input id="rs-no" name="no" class="in" value="@Model.Number" maxlength="40" autocomplete="off"
+                           aria-invalid="@(hasError ? "true" : "false")" aria-describedby="@(hasError ? "rs-err" : null)" />
+                    @if (hasError)
+                    {
+                        <p class="err" id="rs-err" role="alert">@Model.Error</p>
+                    }
+                    <button type="submit" class="btn">@r.Next</button>
+                </form>
+            }
+            else if (Model.Step == "verify")
+            {
+                <h2 class="h3" id="step-h">@r.VerifyH</h2>
+                <p>@r.VerifyP</p>
+                <form method="post" action="/yeniden-planla/dogrula" asp-antiforgery="true" novalidate>
+                    <input type="hidden" name="no" value="@Model.Number" />
+                    <p class="muted"><b>@r.NoLabel:</b> @Model.Number</p>
+                    <label for="rs-last4">@r.Last4Label</label>
+                    <input id="rs-last4" name="last4" class="in" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required
+                           aria-invalid="@(hasError ? "true" : "false")" aria-describedby="@(hasError ? "rs-err" : null)" />
+                    @if (hasError)
+                    {
+                        <p class="err" id="rs-err" role="alert">@Model.Error</p>
+                    }
+                    <button type="submit" class="btn">@r.Next</button>
+                </form>
+                <p><a href="/yeniden-planla">@r.StartOver</a></p>
+            }
+            else if (Model.Step == "form")
+            {
+                <h2 class="h3" id="step-h">@r.FormH</h2>
+                <form method="post" action="/yeniden-planla/gonder" asp-antiforgery="true" novalidate class="rs-form">
+                    @if (hasError)
+                    {
+                        <p class="err" id="rs-err" role="alert">@Model.Error</p>
+                    }
+                    <label for="rs-date">@r.DateLabel</label>
+                    <input id="rs-date" type="date" name="date" class="in" required min="@Model.Today.ToString("yyyy-MM-dd")"
+                           max="@Model.Today.AddDays(RescheduleRules.MaxDaysAhead).ToString("yyyy-MM-dd")" value="@Model.Date?.ToString("yyyy-MM-dd")"
+                           aria-describedby="rs-date-help" />
+                    <small id="rs-date-help" class="muted">@r.DateHelp</small>
+                    <fieldset>
+                        <legend>@r.WindowLabel</legend>
+                        @foreach (var w in RescheduleRules.Windows)
+                        {
+                            <label class="opt"><input type="radio" name="window" value="@w" checked="@(Model.Window == w)" required /> @w.Replace("-", " – ")</label>
+                        }
+                    </fieldset>
+                    <fieldset>
+                        <legend>@r.ReasonLabel</legend>
+                        @foreach (var code in RescheduleRules.Reasons)
+                        {
+                            <label class="opt"><input type="radio" name="reason" value="@code" checked="@(Model.Reason == code)" required /> @r.Reasons.GetValueOrDefault(code, code)</label>
+                        }
+                    </fieldset>
+                    <label for="rs-note">@r.NoteLabel</label>
+                    <textarea id="rs-note" name="note" class="in" rows="3" maxlength="@RescheduleRules.NoteMax">@Model.Note</textarea>
+                    <button type="submit" class="btn">@r.Submit</button>
+                </form>
+            }
+            else
+            {
+                <h2 class="h3" id="step-h">@r.DoneH</h2>
+                <p role="status">@r.DoneP</p>
+                @if (Model.TrackingToken is { } token)
+                {
+                    <a class="btn" href="/t/@token">@r.DoneB</a>
+                }
+            }
+        </div>
+    </div>
+</section>

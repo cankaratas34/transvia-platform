@@ -30,6 +30,23 @@ public sealed class SitePageViewModel
     public IReadOnlyDictionary<string, string> QuoteErrors { get; init; } = new Dictionary<string, string>();
 }
 
+/// <summary>Teslimatı yeniden planla adımları: number → verify → form → done.</summary>
+public sealed record RescheduleViewModel
+{
+    public required SiteContent Site { get; init; }
+    public required PagesContent Pages { get; init; }
+    public required string Clip { get; init; }
+    public required string Step { get; init; }
+    public required DateOnly Today { get; init; }
+    public string? Number { get; init; }
+    public string? Error { get; init; }
+    public DateOnly? Date { get; init; }
+    public string? Window { get; init; }
+    public string? Reason { get; init; }
+    public string? Note { get; init; }
+    public string? TrackingToken { get; init; }
+}
+
 public sealed class AccountPageViewModel
 {
     public required KuryeOps.Web.Services.Account.AccountProfile Profile { get; init; }

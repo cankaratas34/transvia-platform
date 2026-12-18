@@ -86,6 +86,27 @@ public class HttpPipelineTests
 
     private readonly FakeWork Work = new();
 
+    /// <summary>Takip sayfası yeniden planlama durumunu sorar; bu testlerde talep yok.</summary>
+    private sealed class NoReschedules : KuryeOps.Web.Services.Reschedule.IRescheduleService
+    {
+        public Task<KuryeOps.Web.Services.Reschedule.RescheduleLookup> FindAsync(string? number, CancellationToken ct = default) =>
+            Task.FromResult(KuryeOps.Web.Services.Reschedule.RescheduleLookup.NotFound);
+        public Task<(KuryeOps.Web.Services.Reschedule.RescheduleLookup Result, KuryeOps.Web.Services.Reschedule.RescheduleTicket? Ticket)> VerifyAsync(
+            string? number, string? last4, CancellationToken ct = default) =>
+            Task.FromResult<(KuryeOps.Web.Services.Reschedule.RescheduleLookup, KuryeOps.Web.Services.Reschedule.RescheduleTicket?)>((KuryeOps.Web.Services.Reschedule.RescheduleLookup.Mismatch, null));
+        public Task<KuryeOps.Web.Services.Reschedule.RescheduleCreateResult> CreateAsync(int orderId, DateOnly date, string? window, string? reason, string? note, CancellationToken ct = default) =>
+            Task.FromResult(KuryeOps.Web.Services.Reschedule.RescheduleCreateResult.NotEligible);
+        public Task<KuryeOps.Web.Services.Reschedule.RescheduleDecision> DecideAsync(int requestId, bool approve, string? rejectReason, KuryeOps.Web.Services.Reschedule.RescheduleActor actor, CancellationToken ct = default) =>
+            Task.FromResult(KuryeOps.Web.Services.Reschedule.RescheduleDecision.NotFound);
+        public Task<IReadOnlyList<KuryeOps.Web.Services.Reschedule.RescheduleRow>> ListAsync(KuryeOps.Web.Services.Reschedule.RescheduleActor actor, string? status, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<KuryeOps.Web.Services.Reschedule.RescheduleRow>>([]);
+        public Task<KuryeOps.Web.Services.Reschedule.RescheduleRow?> LatestForOrderAsync(int orderId, CancellationToken ct = default) => Task.FromResult<KuryeOps.Web.Services.Reschedule.RescheduleRow?>(null);
+        public Task<KuryeOps.Web.Services.Reschedule.RescheduleRow?> LatestForTokenAsync(string token, CancellationToken ct = default) => Task.FromResult<KuryeOps.Web.Services.Reschedule.RescheduleRow?>(null);
+        public Task<IReadOnlyList<KuryeOps.Web.Services.Reschedule.RescheduleRow>> ForOrderAsync(int orderId, KuryeOps.Web.Services.Reschedule.RescheduleActor actor, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<KuryeOps.Web.Services.Reschedule.RescheduleRow>>([]);
+        public Task<string?> TrackingTokenAsync(int orderId, CancellationToken ct = default) => Task.FromResult<string?>(null);
+    }
+
     private async Task<HttpClient> Client(int trackingLimit = 60, int courierLimit = 30)
     {
         var builder = WebApplication.CreateBuilder();
@@ -96,6 +117,7 @@ public class HttpPipelineTests
         builder.Services.AddSingleton<KuryeOps.Web.Services.Freight.IShipmentTracking, NoShipments>();
         builder.Services.AddSingleton<KuryeOps.Web.Services.Cargo.ICargoService, NoCargo>();
         builder.Services.AddSingleton<ICourierWorkService>(Work);
+        builder.Services.AddSingleton<KuryeOps.Web.Services.Reschedule.IRescheduleService, NoReschedules>();
         builder.Services.AddKuryeOpsRateLimits(trackingLimit, courierLimit);
         builder.Services.AddAuthentication("smart")
             .AddPolicyScheme("smart", null, o => o.ForwardDefaultSelector = http =>

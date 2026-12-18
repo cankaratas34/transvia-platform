@@ -1,0 +1,30 @@
+@model IReadOnlyList<KuryeOps.Web.Services.Reschedule.RescheduleRow>
+@using KuryeOps.Web.Services.Reschedule
+@{
+    ViewData["Title"] = "Yeniden planlama talepleri";
+    var current = ViewData["Status"] as string;
+    var showMerchant = User.IsInRole(KuryeOps.Web.Constants.Roles.Admin) || User.IsInRole(KuryeOps.Web.Constants.Roles.Dispatcher);
+}
+<div class="page-head">
+    <h1>Yeniden planlama talepleri</h1>
+    <p class="muted">Alıcıların takip sayfasından gönderdiği teslimat günü ve saat aralığı talepleri. Bekleyenler üstte.</p>
+</div>
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success" role="status">@flash</div>
+}
+<nav class="d-flex gap-2 mb-3" aria-label="Durum filtresi">
+    <a href="/YenidenPlanlama" aria-current="@(current is null ? "page" : null)">Tümü</a>
+    @foreach (var s in new[] { "Pending", "Approved", "Rejected" })
+    {
+        <a href="/YenidenPlanlama?status=@s" aria-current="@(current == s ? "page" : null)">@RescheduleRules.StatusLabel(s)</a>
+    }
+</nav>
+@if (Model.Count == 0)
+{
+    <p class="muted">Talep yok.</p>
+}
+else
+{
+    <partial name="_RescheduleTable" model="@((Model, showMerchant))" />
+}

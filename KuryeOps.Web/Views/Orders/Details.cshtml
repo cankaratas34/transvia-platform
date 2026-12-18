@@ -75,6 +75,13 @@
                 }
             </section>
 
+            @if (ViewData["Reschedules"] is IReadOnlyList<KuryeOps.Web.Services.Reschedule.RescheduleRow> { Count: > 0 } rs)
+            {
+                <section class="card glass" aria-labelledby="rs-h">
+                    <h2 id="rs-h">Yeniden planlama talepleri</h2>
+                    <partial name="_RescheduleTable" model="@((rs, false))" />
+                </section>
+            }
             <section class="card glass" aria-labelledby="ev-h">
                 <h2 id="ev-h">Süreç çizelgesi</h2>
                 <ol class="tl">

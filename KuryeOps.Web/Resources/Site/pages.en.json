@@ -138,11 +138,26 @@
     ],
     "formatsH": "Tracking number examples",
     "formats": [
-      { "t": "Courier", "v": "KO-69003" },
-      { "t": "Parcel", "v": "KG-910004" },
-      { "t": "Sea", "v": "BKG-26-51002" },
-      { "t": "Air", "v": "880-4120 0316" },
-      { "t": "Rail", "v": "DY-26-52002" }
+      {
+        "t": "Courier",
+        "v": "KO-69003"
+      },
+      {
+        "t": "Parcel",
+        "v": "KG-910004"
+      },
+      {
+        "t": "Sea",
+        "v": "BKG-26-51002"
+      },
+      {
+        "t": "Air",
+        "v": "880-4120 0316"
+      },
+      {
+        "t": "Rail",
+        "v": "DY-26-52002"
+      }
     ],
     "rescheduleH": "Reschedule your delivery",
     "rescheduleP": "If you cannot receive your courier order, you can ask for a new day and time slot. The sending company approves the request.",
@@ -166,5 +181,40 @@
     "statusH": "Service status",
     "statusP": "The service status page shows the current state of the panel, the tracking page and the API, along with past incidents.",
     "statusB": "Open service status"
+  },
+  "reschedule": {
+    "title": "Reschedule delivery",
+    "lead": "If you cannot receive your courier order, ask for a new day and time slot. The sending company approves the request.",
+    "noLabel": "Tracking number",
+    "noRequired": "Enter a tracking number",
+    "notFound": "No shipment that can be rescheduled was found with this number. Check the number.",
+    "notEligible": "This order cannot be rescheduled.",
+    "next": "Continue",
+    "verifyH": "Phone check",
+    "verifyP": "Enter the last 4 digits of the recipient's phone number on the order. This step stops other people from changing your delivery.",
+    "last4Label": "Last 4 digits of the phone",
+    "mismatch": "The details did not match. Check the tracking number and the last 4 digits of the phone.",
+    "locked": "Too many wrong attempts. Try again in 15 minutes.",
+    "formH": "New delivery time",
+    "dateLabel": "Date",
+    "dateHelp": "From today up to 7 days ahead.",
+    "windowLabel": "Time slot",
+    "reasonLabel": "Reason",
+    "reasons": {
+      "not_home": "I will not be at home",
+      "other_address": "Deliver to another address",
+      "other_day": "I want another day",
+      "other": "Other"
+    },
+    "noteLabel": "Note (optional)",
+    "submit": "Send request",
+    "invalidDate": "Choose a date from today up to 7 days ahead.",
+    "invalidWindow": "Choose a valid time slot that has not started yet.",
+    "invalidReason": "Choose a reason.",
+    "alreadyPending": "There is already a pending request for this order. You can send a new one after the company replies.",
+    "doneH": "Your request has been received",
+    "doneP": "The company will review your request. You can see the result on the tracking page.",
+    "doneB": "Open the tracking page",
+    "startOver": "Start again"
   }
 }

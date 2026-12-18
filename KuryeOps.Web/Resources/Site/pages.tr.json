@@ -138,11 +138,26 @@
     ],
     "formatsH": "Takip numarası örnekleri",
     "formats": [
-      { "t": "Kurye", "v": "KO-69003" },
-      { "t": "Kargo", "v": "KG-910004" },
-      { "t": "Deniz", "v": "BKG-26-51002" },
-      { "t": "Hava", "v": "880-4120 0316" },
-      { "t": "Demiryolu", "v": "DY-26-52002" }
+      {
+        "t": "Kurye",
+        "v": "KO-69003"
+      },
+      {
+        "t": "Kargo",
+        "v": "KG-910004"
+      },
+      {
+        "t": "Deniz",
+        "v": "BKG-26-51002"
+      },
+      {
+        "t": "Hava",
+        "v": "880-4120 0316"
+      },
+      {
+        "t": "Demiryolu",
+        "v": "DY-26-52002"
+      }
     ],
     "rescheduleH": "Teslimatı yeniden planlayın",
     "rescheduleP": "Kurye siparişinizi teslim alamayacaksanız yeni bir gün ve saat aralığı isteyebilirsiniz. Talebi gönderen firma onaylar.",
@@ -166,5 +181,40 @@
     "statusH": "Servis durumu",
     "statusP": "Panel, takip sayfası ve API'nin anlık durumunu ve geçmiş olayları servis durumu sayfasında görebilirsiniz.",
     "statusB": "Servis durumunu aç"
+  },
+  "reschedule": {
+    "title": "Teslimatı yeniden planla",
+    "lead": "Kurye siparişinizi teslim alamayacaksanız yeni bir gün ve saat aralığı isteyin. Talebi gönderen firma onaylar.",
+    "noLabel": "Takip numarası",
+    "noRequired": "Takip numarası giriniz",
+    "notFound": "Bu numarayla yeniden planlanabilecek bir gönderi bulunamadı. Numarayı kontrol edin.",
+    "notEligible": "Bu sipariş için yeniden planlama yapılamaz.",
+    "next": "Devam et",
+    "verifyH": "Telefon doğrulama",
+    "verifyP": "Siparişteki alıcı telefonunun son 4 hanesini girin. Bu adım başkasının sizin teslimatınızı değiştirmesini önler.",
+    "last4Label": "Telefonun son 4 hanesi",
+    "mismatch": "Bilgiler eşleşmedi. Takip numarasını ve telefonun son 4 hanesini kontrol edin.",
+    "locked": "Çok fazla hatalı deneme yapıldı. 15 dakika sonra tekrar deneyin.",
+    "formH": "Yeni teslimat zamanı",
+    "dateLabel": "Tarih",
+    "dateHelp": "Bugünden en fazla 7 gün sonrasına kadar.",
+    "windowLabel": "Saat aralığı",
+    "reasonLabel": "Neden",
+    "reasons": {
+      "not_home": "Evde olmayacağım",
+      "other_address": "Başka adrese teslim edilsin",
+      "other_day": "Başka bir gün istiyorum",
+      "other": "Diğer"
+    },
+    "noteLabel": "Not (isteğe bağlı)",
+    "submit": "Talebi gönder",
+    "invalidDate": "Bugünden en fazla 7 gün sonrasına kadar bir tarih seçin.",
+    "invalidWindow": "Geçerli ve henüz başlamamış bir saat aralığı seçin.",
+    "invalidReason": "Bir neden seçin.",
+    "alreadyPending": "Bu sipariş için zaten bekleyen bir talep var. Firma yanıtlayınca yeni talep açabilirsiniz.",
+    "doneH": "Talebiniz alındı",
+    "doneP": "Firma talebinizi inceleyecek. Sonucu takip sayfasında görebilirsiniz.",
+    "doneB": "Takip sayfasını aç",
+    "startOver": "Baştan başla"
   }
 }
