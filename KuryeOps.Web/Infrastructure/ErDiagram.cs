@@ -22,7 +22,8 @@ public static class ErDiagram
         ("Entegrasyon ve denetim", ["ApiKeys", "WebhookEndpoints", "WebhookDeliveries", "AuditLogs"]),
         ("Yük taşımacılığı (deniz, hava, demiryolu)", ["Shipments", "ShipmentLegs", "ShipmentEquipment", "ShipmentDocuments", "ShipmentMilestones",
             "MilestoneTemplates", "ShipmentCharges", "Locations", "Carriers", "TransportUnits", "PositionSnapshots"]),
-        ("Kargo ve dağıtım", ["CargoHubs", "DistributionZones", "DistributionZoneAreas", "CargoCourierZones", "CargoShipments", "CargoEvents"]),
+        ("Kargo ve dağıtım", ["CargoHubs", "DistributionZones", "DistributionZoneAreas", "CargoCourierZones", "CargoShipments", "CargoEvents", "MerchantCargoHubs", "CargoVehicles"]),
+        ("Teslimat yeniden planlama", ["DeliveryRescheduleRequests"]),
         ("Açılış sitesi ve servis durumu", ["QuoteRequests", "ServiceHealthSamples", "ServiceIncidents"])
     ];
 

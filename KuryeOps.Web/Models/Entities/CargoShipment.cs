@@ -51,7 +51,15 @@ public partial class CargoShipment
 
     public byte[] RowVersion { get; set; } = null!;
 
+    public int? DestinationHubId { get; set; }
+
+    public int? CargoVehicleId { get; set; }
+
     public virtual ICollection<CargoEvent> CargoEvents { get; set; } = new List<CargoEvent>();
+
+    public virtual CargoVehicle? CargoVehicle { get; set; }
+
+    public virtual CargoHub? DestinationHub { get; set; }
 
     public virtual DistributionZone? DistributionZone { get; set; }
 

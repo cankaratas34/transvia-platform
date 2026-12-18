@@ -26,4 +26,6 @@ public partial class QuoteRequest
     public string Status { get; set; } = null!;
 
     public DateTime CreatedAt { get; set; }
+
+    public string? PlanCode { get; set; }
 }

@@ -23,13 +23,19 @@ public partial class Merchant
 
     public string? Email { get; set; }
 
+    public string? Slug { get; set; }
+
     public virtual ICollection<ApiKey> ApiKeys { get; set; } = new List<ApiKey>();
 
     public virtual ICollection<CargoShipment> CargoShipments { get; set; } = new List<CargoShipment>();
 
+    public virtual ICollection<CargoVehicle> CargoVehicles { get; set; } = new List<CargoVehicle>();
+
     public virtual ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
 
     public virtual ICollection<MerchantAddOn> MerchantAddOns { get; set; } = new List<MerchantAddOn>();
+
+    public virtual ICollection<MerchantCargoHub> MerchantCargoHubs { get; set; } = new List<MerchantCargoHub>();
 
     public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
 

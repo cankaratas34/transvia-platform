@@ -24,6 +24,8 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<CargoShipment> CargoShipments { get; set; }
 
+    public virtual DbSet<CargoVehicle> CargoVehicles { get; set; }
+
     public virtual DbSet<Carrier> Carriers { get; set; }
 
     public virtual DbSet<Cart> Carts { get; set; }
@@ -50,6 +52,8 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<DeliveryEvent> DeliveryEvents { get; set; }
 
+    public virtual DbSet<DeliveryRescheduleRequest> DeliveryRescheduleRequests { get; set; }
+
     public virtual DbSet<DistributionZone> DistributionZones { get; set; }
 
     public virtual DbSet<DistributionZoneArea> DistributionZoneAreas { get; set; }
@@ -71,6 +75,8 @@ public partial class KuryeOpsDbContext : DbContext
     public virtual DbSet<Merchant> Merchants { get; set; }
 
     public virtual DbSet<MerchantAddOn> MerchantAddOns { get; set; }
+
+    public virtual DbSet<MerchantCargoHub> MerchantCargoHubs { get; set; }
 
     public virtual DbSet<MilestoneTemplate> MilestoneTemplates { get; set; }
 
@@ -243,6 +249,7 @@ public partial class KuryeOpsDbContext : DbContext
             entity.HasIndex(e => e.Code, "UQ_CargoHubs_Code").IsUnique();
 
             entity.Property(e => e.AddressLine).HasMaxLength(200);
+            entity.Property(e => e.City).HasMaxLength(40);
             entity.Property(e => e.Code).HasMaxLength(12);
             entity.Property(e => e.District).HasMaxLength(40);
             entity.Property(e => e.HubName).HasMaxLength(80);
@@ -290,6 +297,14 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.UpdatedAt).HasPrecision(0);
             entity.Property(e => e.WeightKg).HasColumnType("decimal(8, 2)");
 
+            entity.HasOne(d => d.CargoVehicle).WithMany(p => p.CargoShipments)
+                .HasForeignKey(d => d.CargoVehicleId)
+                .HasConstraintName("FK_CargoShipments_CargoVehicles");
+
+            entity.HasOne(d => d.DestinationHub).WithMany(p => p.CargoShipmentDestinationHubs)
+                .HasForeignKey(d => d.DestinationHubId)
+                .HasConstraintName("FK_CargoShipments_DestinationHub");
+
             entity.HasOne(d => d.DistributionZone).WithMany(p => p.CargoShipments)
                 .HasForeignKey(d => d.DistributionZoneId)
                 .HasConstraintName("FK_CargoShipments_Zone");
@@ -299,10 +314,34 @@ public partial class KuryeOpsDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_CargoShipments_Merchants");
 
-            entity.HasOne(d => d.OriginHub).WithMany(p => p.CargoShipments)
+            entity.HasOne(d => d.OriginHub).WithMany(p => p.CargoShipmentOriginHubs)
                 .HasForeignKey(d => d.OriginHubId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_CargoShipments_OriginHub");
+        });
+
+        modelBuilder.Entity<CargoVehicle>(entity =>
+        {
+            entity.HasIndex(e => e.MerchantId, "IX_CargoVehicles_MerchantId");
+
+            entity.HasIndex(e => e.PlateNo, "UQ_CargoVehicles_PlateNo").IsUnique();
+
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_CargoVehicles_CreatedAt");
+            entity.Property(e => e.PlateNo).HasMaxLength(16);
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("Available", "DF_CargoVehicles_Status");
+            entity.Property(e => e.VehicleKind).HasMaxLength(20);
+
+            entity.HasOne(d => d.HomeHub).WithMany(p => p.CargoVehicles)
+                .HasForeignKey(d => d.HomeHubId)
+                .HasConstraintName("FK_CargoVehicles_CargoHubs");
+
+            entity.HasOne(d => d.Merchant).WithMany(p => p.CargoVehicles)
+                .HasForeignKey(d => d.MerchantId)
+                .HasConstraintName("FK_CargoVehicles_Merchants");
         });
 
         modelBuilder.Entity<Carrier>(entity =>
@@ -592,6 +631,32 @@ public partial class KuryeOpsDbContext : DbContext
                 .HasConstraintName("FK_DeliveryEvents_Deliveries");
         });
 
+        modelBuilder.Entity<DeliveryRescheduleRequest>(entity =>
+        {
+            entity.HasIndex(e => e.OrderId, "UX_DeliveryRescheduleRequests_Pending")
+                .IsUnique()
+                .HasFilter("([Status]=N'Pending')");
+
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_DeliveryRescheduleRequests_CreatedAt");
+            entity.Property(e => e.DecidedAt).HasPrecision(0);
+            entity.Property(e => e.DecidedBy).HasMaxLength(256);
+            entity.Property(e => e.Note).HasMaxLength(500);
+            entity.Property(e => e.ReasonCode).HasMaxLength(20);
+            entity.Property(e => e.RejectReason).HasMaxLength(300);
+            entity.Property(e => e.Status)
+                .HasMaxLength(12)
+                .HasDefaultValue("Pending", "DF_DeliveryRescheduleRequests_Status");
+            entity.Property(e => e.WindowEnd).HasPrecision(0);
+            entity.Property(e => e.WindowStart).HasPrecision(0);
+
+            entity.HasOne(d => d.Order).WithOne(p => p.DeliveryRescheduleRequest)
+                .HasForeignKey<DeliveryRescheduleRequest>(d => d.OrderId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_DeliveryRescheduleRequests_Orders");
+        });
+
         modelBuilder.Entity<DistributionZone>(entity =>
         {
             entity.HasIndex(e => e.Code, "UQ_DistributionZones_Code").IsUnique();
@@ -769,11 +834,16 @@ public partial class KuryeOpsDbContext : DbContext
 
             entity.HasIndex(e => e.MerchantName, "UQ_Merchants_Name").IsUnique();
 
+            entity.HasIndex(e => e.Slug, "UX_Merchants_Slug")
+                .IsUnique()
+                .HasFilter("([Slug] IS NOT NULL)");
+
             entity.Property(e => e.AddressLine).HasMaxLength(250);
             entity.Property(e => e.Email).HasMaxLength(256);
             entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Merchants_IsActive");
             entity.Property(e => e.MerchantName).HasMaxLength(120);
             entity.Property(e => e.Phone).HasMaxLength(20);
+            entity.Property(e => e.Slug).HasMaxLength(60);
             entity.Property(e => e.TaxNumber).HasMaxLength(20);
 
             entity.HasOne(d => d.SectorProfile).WithMany(p => p.Merchants)
@@ -800,6 +870,25 @@ public partial class KuryeOpsDbContext : DbContext
                 .HasForeignKey(d => d.MerchantId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_MerchantAddOns_Merchants");
+        });
+
+        modelBuilder.Entity<MerchantCargoHub>(entity =>
+        {
+            entity.HasIndex(e => new { e.MerchantId, e.CargoHubId }, "UQ_MerchantCargoHubs").IsUnique();
+
+            entity.Property(e => e.ContractedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_MerchantCargoHubs_ContractedAt");
+
+            entity.HasOne(d => d.CargoHub).WithMany(p => p.MerchantCargoHubs)
+                .HasForeignKey(d => d.CargoHubId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MerchantCargoHubs_CargoHubs");
+
+            entity.HasOne(d => d.Merchant).WithMany(p => p.MerchantCargoHubs)
+                .HasForeignKey(d => d.MerchantId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MerchantCargoHubs_Merchants");
         });
 
         modelBuilder.Entity<MilestoneTemplate>(entity =>
@@ -1129,6 +1218,7 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.Modes).HasMaxLength(100);
             entity.Property(e => e.MonthlyVolume).HasMaxLength(60);
             entity.Property(e => e.Phone).HasMaxLength(40);
+            entity.Property(e => e.PlanCode).HasMaxLength(20);
             entity.Property(e => e.Status)
                 .HasMaxLength(12)
                 .HasDefaultValue("New", "DF_QuoteRequests_Status");

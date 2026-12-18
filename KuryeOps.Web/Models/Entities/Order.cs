@@ -57,6 +57,8 @@ public partial class Order
 
     public virtual CustomerAddress DeliveryAddress { get; set; } = null!;
 
+    public virtual DeliveryRescheduleRequest? DeliveryRescheduleRequest { get; set; }
+
     public virtual Hub? Hub { get; set; }
 
     public virtual ICollection<Incident> Incidents { get; set; } = new List<Incident>();

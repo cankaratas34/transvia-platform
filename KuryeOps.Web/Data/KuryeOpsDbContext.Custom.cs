@@ -28,5 +28,13 @@ public partial class KuryeOpsDbContext
             .HasForeignKey(s => s.MerchantId)
             .OnDelete(DeleteBehavior.ClientSetNull)
             .HasConstraintName("FK_Subscriptions_Merchants");
+
+        // Yeniden planlama talepleri: siparişte çok talep, yalnızca biri "Pending" (filtreli tekil indeks). Order.Custom.cs.
+        modelBuilder.Entity<Order>().Ignore(o => o.DeliveryRescheduleRequest);
+        modelBuilder.Entity<DeliveryRescheduleRequest>()
+            .HasOne(r => r.Order).WithMany(o => o.DeliveryRescheduleRequests)
+            .HasForeignKey(r => r.OrderId)
+            .OnDelete(DeleteBehavior.ClientSetNull)
+            .HasConstraintName("FK_DeliveryRescheduleRequests_Orders");
     }
 }

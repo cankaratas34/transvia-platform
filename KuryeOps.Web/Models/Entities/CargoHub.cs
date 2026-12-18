@@ -29,9 +29,17 @@ public partial class CargoHub
 
     public bool IsActive { get; set; }
 
+    public string? City { get; set; }
+
     public virtual ICollection<CargoEvent> CargoEvents { get; set; } = new List<CargoEvent>();
 
-    public virtual ICollection<CargoShipment> CargoShipments { get; set; } = new List<CargoShipment>();
+    public virtual ICollection<CargoShipment> CargoShipmentDestinationHubs { get; set; } = new List<CargoShipment>();
+
+    public virtual ICollection<CargoShipment> CargoShipmentOriginHubs { get; set; } = new List<CargoShipment>();
+
+    public virtual ICollection<CargoVehicle> CargoVehicles { get; set; } = new List<CargoVehicle>();
 
     public virtual ICollection<DistributionZone> DistributionZones { get; set; } = new List<DistributionZone>();
+
+    public virtual ICollection<MerchantCargoHub> MerchantCargoHubs { get; set; } = new List<MerchantCargoHub>();
 }
