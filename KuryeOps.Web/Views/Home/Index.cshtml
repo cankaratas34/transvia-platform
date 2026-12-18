@@ -39,7 +39,7 @@
             <div class="quick">
                 @foreach (var k in t.Hl)
                 {
-                    <a href="@k.H">@k.T</a>
+                    <a href="@k.H" data-scroll="@(k.H.StartsWith("#") ? "" : null)">@k.T</a>
                 }
             </div>
         </div>
@@ -47,12 +47,12 @@
             <div class="card">
                 <div class="t">@t.C1t</div>
                 <p>@t.C1p</p>
-                <a class="btn" href="#teklif">@t.C1b</a>
+                <a class="btn" href="#teklif" data-scroll>@t.C1b</a>
             </div>
             <div class="card">
                 <div class="t">@t.C2t</div>
                 <p>@t.C2p</p>
-                <a class="btn alt" href="#paketler">@t.C2b</a>
+                <a class="btn alt" href="#paketler" data-scroll>@t.C2b</a>
             </div>
         </div>
     </div>
@@ -64,7 +64,7 @@
         <div class="grid">
             @foreach (var x in t.Tiles)
             {
-                <a class="tile" href="@x.H"><b>@x.T</b><span>@x.L</span></a>
+                <a class="tile" href="@x.H" data-scroll="@(x.H.StartsWith("#") ? "" : null)"><b>@x.T</b><span>@x.L</span></a>
             }
         </div>
     </div>
@@ -150,9 +150,9 @@
                 <tfoot>
                     <tr>
                         <td></td>
-                        <td><a class="btn alt" href="#teklif">@t.Plb</a></td>
-                        <td><a class="btn" href="#teklif">@t.Plb</a></td>
-                        <td><a class="btn alt" href="#teklif">@t.Plb</a></td>
+                        <td><a class="btn alt" href="#teklif" data-scroll>@t.Plb</a></td>
+                        <td><a class="btn" href="#teklif" data-scroll>@t.Plb</a></td>
+                        <td><a class="btn alt" href="#teklif" data-scroll>@t.Plb</a></td>
                     </tr>
                 </tfoot>
             </table>
@@ -193,10 +193,7 @@
         <h2 class="h2" id="dh">@t.Dh</h2><div class="bar"></div>
         <div class="support">
             <div class="faq">
-                @foreach (var q in t.Faq)
-                {
-                    <details><summary>@q.Q</summary><p>@q.A</p></details>
-                }
+                <partial name="_Faq" model="@(("sss", t.Faq))" />
             </div>
             <div class="contacts">
                 @foreach (var c in t.Ct)
@@ -228,9 +225,6 @@
 <section id="yasal" class="last" aria-labelledby="lh">
     <div class="inner narrow">
         <h2 class="h2" id="lh">@t.Lh</h2><div class="bar"></div>
-        @foreach (var q in t.Legal)
-        {
-            <details><summary>@q.Q</summary><p>@q.A</p></details>
-        }
+        <div class="faq"><partial name="_Faq" model="@(("yasal-s", t.Legal))" /></div>
     </div>
 </section>

@@ -28,6 +28,20 @@
 .tv details { border-bottom: 1px solid var(--tv-line-2); padding: 16px 0; }
 .tv summary { cursor: pointer; font-weight: 500; font-size: 17px; }
 .tv details p { margin: 10px 0 0; line-height: 1.6; color: var(--tv-muted); }
+/* SSS akordeonu: yükseklik geçişi 0fr → 1fr (450ms), ok döner; hareket azaltmada geçiş yok. */
+.tv .faq-item { border-bottom: 1px solid var(--tv-line-2); }
+.tv .faq-q { margin: 0; font: inherit; }
+.tv .faq-btn { all: unset; box-sizing: border-box; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 16px 0; cursor: pointer; font-weight: 500; font-size: 17px; }
+.tv .faq-btn:focus-visible { outline: 2px solid var(--tv-accent, currentColor); outline-offset: 4px; }
+.tv .faq-arrow { flex: none; width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(45deg); transition: transform 450ms ease; margin-top: -4px; }
+.tv .faq-btn[aria-expanded="true"] .faq-arrow { transform: rotate(225deg); margin-top: 4px; }
+.tv .faq-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 450ms ease; }
+.tv .faq-panel.open { grid-template-rows: 1fr; }
+.tv .faq-inner { overflow: hidden; min-height: 0; }
+.tv .faq-inner p { margin: 0 0 16px; line-height: 1.6; color: var(--tv-muted); }
+@media (prefers-reduced-motion: reduce) { .tv .faq-panel, .tv .faq-arrow { transition: none; } }
 
 /* Üst bantlar */
 .tv .announce { background: var(--tv-amber); text-align: center; padding: 10px 16px; font-weight: 500; font-size: 15px; }

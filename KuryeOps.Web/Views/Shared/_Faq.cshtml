@@ -1,0 +1,11 @@
+@model (string Id, IReadOnlyList<KuryeOps.Web.Services.Site.SiteContent.Qa> Items)
+@* Yavaş açılan SSS akordeonu: düğme + panel (aria-expanded), açılış transvia.js'te, geçiş CSS'te (grid-template-rows). *@
+@for (var i = 0; i < Model.Items.Count; i++)
+{
+    var q = Model.Items[i];
+    var pid = $"{Model.Id}-{i}";
+    <div class="faq-item">
+        <h3 class="faq-q"><button type="button" class="faq-btn" aria-expanded="false" aria-controls="@pid" id="@pid-b">@q.Q<span class="faq-arrow" aria-hidden="true"></span></button></h3>
+        <div class="faq-panel" id="@pid" role="region" aria-labelledby="@pid-b"><div class="faq-inner"><p>@q.A</p></div></div>
+    </div>
+}

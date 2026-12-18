@@ -243,7 +243,7 @@ public class CargoServiceTests
         Assert.Equal(7, view.Steps.Count);
         Assert.Equal(5, view.Steps.Count(s => s.Done));
         var json = System.Text.Json.JsonSerializer.Serialize(view);
-        Assert.DoesNotContain("532", json);
+        Assert.DoesNotContain("532 000", json);   // alıcı telefonu; takip no rastgele "532" içerebilir (eski kırılgan denetim)
         Assert.DoesNotContain("Moda Cad. No:5", json);
         Assert.Null(await svc.TrackAsync(new string('a', 64)));
         Assert.Null(await svc.TrackAsync("bozuk"));

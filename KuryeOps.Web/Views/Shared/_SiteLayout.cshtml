@@ -31,7 +31,7 @@
             <a class="hot" href="tel:+905000000000">@t.Hotline</a>
             <div class="links">
                 <a href="/Durum">@t.Notices</a>
-                <a href="@Href("#hakkimizda")">@t.About</a>
+                <a href="@Href("#hakkimizda")" data-scroll>@t.About</a>
                 <span class="lang" aria-label="@t.Language">
                     <a href="/dil/tr?r=@Uri.EscapeDataString(here)" lang="tr" hreflang="tr" aria-current="@(t.Lang == "tr" ? "true" : "false")">TR</a>|<a href="/dil/en?r=@Uri.EscapeDataString(here)" lang="en" hreflang="en" aria-current="@(t.Lang == "en" ? "true" : "false")">EN</a>
                 </span>
@@ -45,7 +45,7 @@
             <nav class="site-nav" id="site-nav" aria-label="@t.Menu">
                 @foreach (var n in t.Nav)
                 {
-                    <a href="@Href(n.H)">@n.T</a>
+                    <a href="@Href(n.H)" data-scroll="@(n.H.StartsWith("#") ? "" : null)">@n.T</a>
                 }
             </nav>
             @if (signedIn)
@@ -70,13 +70,14 @@
                     <div class="ct">@g.T</div>
                     @foreach (var i in g.L)
                     {
-                        <a href="@Href(i.H)">@i.T</a>
+                        <a href="@Href(i.H)" data-scroll="@(i.H.StartsWith("#") ? "" : null)">@i.T</a>
                     }
                 </div>
             }
         </div>
         <div class="copy">@t.Copy</div>
     </footer>
+    <script src="~/js/slow-scroll.js" asp-append-version="true"></script>
     <script src="~/js/transvia.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

@@ -60,6 +60,16 @@
         });
     }
 
+    // SSS akordeonu: düğme aria-expanded'ı ve panelin .open sınıfını birlikte değiştirir (Enter/Space düğmede yerleşik).
+    Array.prototype.forEach.call(document.querySelectorAll('.faq-btn'), function (btn) {
+        btn.addEventListener('click', function () {
+            var open = btn.getAttribute('aria-expanded') !== 'true';
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            var panel = document.getElementById(btn.getAttribute('aria-controls'));
+            if (panel) panel.classList.toggle('open', open);
+        });
+    });
+
     // Mobil menü.
     var toggle = document.querySelector('.menu-toggle');
     if (toggle) toggle.addEventListener('click', function () {
