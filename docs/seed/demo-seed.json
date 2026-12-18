@@ -1,0 +1,2058 @@
+{
+  "meta": {
+    "name": "Transvia demo seed",
+    "version": 1,
+    "timezone": "Europe/Istanbul",
+    "rules": [
+      "Tarihler bugüne göre gün/dakika farkıdır, yükleme günü hesaplanır.",
+      "Yalnızca ekleme yapılır: var olan satırı güncelleme, silme.",
+      "Eşleme anahtarları: firma=slug/ad, kullanıcı=e-posta, hub=kod, araç=plaka, sipariş=numara, sevkiyat=referans.",
+      "Şifre bu dosyada yoktur. Yükleyici şifreyi Seed:DemoPassword (user-secrets) ayarından okur.",
+      "Bu dosyadaki e-postalar .example uzantılıdır, gerçek adres yoktur. Firma, kişi ve araç adları uydurmadır.",
+      "Yeni tablo/sütun gereken bölümler (hub sözleşmesi, firma araçları, yeniden planlama) tablo henüz yoksa atlanır ve raporlanır."
+    ]
+  },
+  "hubsNew": [
+    {
+      "code": "IST-ATS",
+      "name": "Ataşehir Şubesi",
+      "type": "Şube",
+      "city": "İstanbul",
+      "district": "Ataşehir",
+      "lat": 40.9923,
+      "lon": 29.1244
+    },
+    {
+      "code": "IST-UMR",
+      "name": "Ümraniye Şubesi",
+      "type": "Şube",
+      "city": "İstanbul",
+      "district": "Ümraniye",
+      "lat": 41.0165,
+      "lon": 29.1245
+    },
+    {
+      "code": "IST-PND",
+      "name": "Pendik Şubesi",
+      "type": "Şube",
+      "city": "İstanbul",
+      "district": "Pendik",
+      "lat": 40.877,
+      "lon": 29.233
+    },
+    {
+      "code": "IST-MLT",
+      "name": "Maltepe Depo",
+      "type": "Depo",
+      "city": "İstanbul",
+      "district": "Maltepe",
+      "lat": 40.935,
+      "lon": 29.155
+    },
+    {
+      "code": "IST-TZL",
+      "name": "Tuzla Depo",
+      "type": "Depo",
+      "city": "İstanbul",
+      "district": "Tuzla",
+      "lat": 40.816,
+      "lon": 29.3
+    },
+    {
+      "code": "IST-GBZ",
+      "name": "Gebze Aktarma Merkezi",
+      "type": "Aktarma merkezi",
+      "city": "Kocaeli",
+      "district": "Gebze",
+      "lat": 40.8028,
+      "lon": 29.4307,
+      "mayAlreadyExist": true
+    },
+    {
+      "code": "IST-ESY",
+      "name": "Esenyurt Aktarma Merkezi",
+      "type": "Aktarma merkezi",
+      "city": "İstanbul",
+      "district": "Esenyurt",
+      "lat": 41.0343,
+      "lon": 28.6803
+    },
+    {
+      "code": "ANK-SNC",
+      "name": "Ankara Sincan Aktarma Merkezi",
+      "type": "Aktarma merkezi",
+      "city": "Ankara",
+      "district": "Sincan",
+      "lat": 39.965,
+      "lon": 32.575
+    },
+    {
+      "code": "IZM-KMP",
+      "name": "İzmir Kemalpaşa Aktarma Merkezi",
+      "type": "Aktarma merkezi",
+      "city": "İzmir",
+      "district": "Kemalpaşa",
+      "lat": 38.427,
+      "lon": 27.418
+    },
+    {
+      "code": "BRS-NLF",
+      "name": "Bursa Nilüfer Şubesi",
+      "type": "Şube",
+      "city": "Bursa",
+      "district": "Nilüfer",
+      "lat": 40.213,
+      "lon": 28.978
+    }
+  ],
+  "hubsExisting": [
+    "Kadıköy Sahil",
+    "Kadıköy İç",
+    "Üsküdar Merkez"
+  ],
+  "companies": [
+    {
+      "slug": "moda-kitabevi",
+      "name": "Moda Kitabevi A.Ş.",
+      "plan": null,
+      "sector": "Kitap ve kırtasiye",
+      "modes": null,
+      "existing": true,
+      "store": {
+        "district": "Kadıköy",
+        "lat": 40.9855,
+        "lon": 29.026,
+        "address": "Örnek Sk. No: 1, Kadıköy"
+      },
+      "taxNo": "9990000001",
+      "users": [],
+      "hubContracts": "mevcut sözleşmelere dokunma"
+    },
+    {
+      "slug": "uskudar-market",
+      "name": "Üsküdar Market",
+      "plan": null,
+      "sector": "Market",
+      "modes": null,
+      "existing": true,
+      "store": {
+        "district": "Üsküdar",
+        "lat": 41.023,
+        "lon": 29.015,
+        "address": "Örnek Sk. No: 1, Üsküdar"
+      },
+      "taxNo": "9990000002",
+      "users": [],
+      "hubContracts": "mevcut sözleşmelere dokunma"
+    },
+    {
+      "slug": "lale-cicekcilik",
+      "name": "Lale Çiçekçilik",
+      "plan": "Starter",
+      "sector": "Çiçek ve hediye",
+      "modes": [
+        "courier"
+      ],
+      "existing": false,
+      "store": {
+        "district": "Kadıköy",
+        "lat": 40.99,
+        "lon": 29.03,
+        "address": "Örnek Sk. No: 1, Kadıköy"
+      },
+      "taxNo": "9990000003",
+      "users": [
+        {
+          "fullName": "Selma Yavuz",
+          "email": "selma.yavuz@lale-cicekcilik.example",
+          "role": "MerchantStaff",
+          "isCompanyManager": true
+        },
+        {
+          "fullName": "Kaan Uslu",
+          "email": "kaan.uslu@lale-cicekcilik.example",
+          "role": "MerchantStaff",
+          "isCompanyManager": false
+        }
+      ],
+      "hubContracts": []
+    },
+    {
+      "slug": "lezzet-duragi",
+      "name": "Lezzet Durağı",
+      "plan": "Starter",
+      "sector": "Yemek kuryesi",
+      "modes": [
+        "courier"
+      ],
+      "existing": false,
+      "store": {
+        "district": "Ataşehir",
+        "lat": 40.993,
+        "lon": 29.123,
+        "address": "Örnek Sk. No: 1, Ataşehir"
+      },
+      "taxNo": "9990000004",
+      "users": [
+        {
+          "fullName": "Tolga Erdem",
+          "email": "tolga.erdem@lezzet-duragi.example",
+          "role": "MerchantStaff",
+          "isCompanyManager": true
+        },
+        {
+          "fullName": "Ece Bilgin",
+          "email": "ece.bilgin@lezzet-duragi.example",
+          "role": "MerchantStaff",
+          "isCompanyManager": false
+        }
+      ],
+      "hubContracts": []
+    },
+    {
+      "slug": "cinar-mobilya",
+      "name": "Çınar Mobilya Dağıtım",
+      "plan": "Growth",
+      "sector": "Mobilya ve beyaz eşya",
+      "modes": [
+        "courier",
+        "cargo",
+        "sea",
+        "air"
+      ],
+      "existing": false,
+      "store": {
+        "district": "Tuzla",
+        "lat": 40.82,
+        "lon": 29.305,
+        "address": "Örnek Sk. No: 1, Tuzla"
+      },
+      "taxNo": "9990000005",
+      "users": [
+        {
+          "fullName": "Gül Karaca",
+          "email": "gul.karaca@cinar-mobilya.example",
+          "role": "MerchantStaff",
+          "isCompanyManager": true
+        },
+        {
+          "fullName": "Ozan Kurt",
+          "email": "ozan.kurt@cinar-mobilya.example",
+          "role": "MerchantStaff",
+          "isCompanyManager": false
+        }
+      ],
+      "hubContracts": [
+        "IST-GBZ",
+        "IST-ESY",
+        "IST-TZL",
+        "IST-PND",
+        "BRS-NLF",
+        "ANK-SNC"
+      ]
+    },
+    {
+      "slug": "mavi-tekstil",
+      "name": "Mavi Tekstil İhracat",
+      "plan": "Growth",
+      "sector": "Tekstil ihracatı",
+      "modes": [
+        "courier",
+        "cargo",
+        "sea",
+        "air"
+      ],
+      "existing": false,
+      "store": {
+        "district": "Esenyurt",
+        "lat": 41.034,
+        "lon": 28.68,
+        "address": "Örnek Sk. No: 1, Esenyurt"
+      },
+      "taxNo": "9990000006",
+      "users": [
+        {
+          "fullName": "Barış Tekin",
+          "email": "baris.tekin@mavi-tekstil.example",
+          "role": "MerchantStaff",
+          "isCompanyManager": true
+        },
+        {
+          "fullName": "Pelin Demir",
+          "email": "pelin.demir@mavi-tekstil.example",
+          "role": "MerchantStaff",
+          "isCompanyManager": false
+        }
+      ],
+      "hubContracts": [
+        "IST-ESY",
+        "IST-TZL",
+        "IZM-KMP",
+        "IST-UMR"
+      ]
+    },
+    {
+      "slug": "kuzey-yildizi",
+      "name": "Kuzey Yıldızı Elektronik",
+      "plan": "Scale",
+      "sector": "Elektronik ticaret",
+      "modes": [
+        "courier",
+        "cargo",
+        "sea",
+        "air",
+        "rail"
+      ],
+      "existing": false,
+      "store": {
+        "district": "Ataşehir",
+        "lat": 40.99,
+        "lon": 29.12,
+        "address": "Örnek Sk. No: 1, Ataşehir"
+      },
+      "taxNo": "9990000007",
+      "users": [
+        {
+          "fullName": "Derya Çelik",
+          "email": "derya.celik@kuzey-yildizi.example",
+          "role": "MerchantStaff",
+          "isCompanyManager": true
+        },
+        {
+          "fullName": "Cem Aral",
+          "email": "cem.aral@kuzey-yildizi.example",
+          "role": "MerchantStaff",
+          "isCompanyManager": false
+        }
+      ],
+      "hubContracts": [
+        "IST-ATS",
+        "IST-MLT",
+        "IST-GBZ",
+        "IST-ESY",
+        "ANK-SNC",
+        "IZM-KMP",
+        "BRS-NLF"
+      ]
+    }
+  ],
+  "vehicles": [
+    {
+      "plate": "34 TRV 101",
+      "type": "Kamyon",
+      "capacityKg": 8000,
+      "company": "cinar-mobilya",
+      "homeHub": "IST-GBZ",
+      "status": "Müsait"
+    },
+    {
+      "plate": "34 TRV 102",
+      "type": "Kamyon",
+      "capacityKg": 8000,
+      "company": "cinar-mobilya",
+      "homeHub": "IST-ESY",
+      "status": "Yolda"
+    },
+    {
+      "plate": "34 TRV 103",
+      "type": "Kamyonet",
+      "capacityKg": 1500,
+      "company": "cinar-mobilya",
+      "homeHub": "IST-TZL",
+      "status": "Müsait"
+    },
+    {
+      "plate": "34 TRV 104",
+      "type": "Panelvan",
+      "capacityKg": 1000,
+      "company": "cinar-mobilya",
+      "homeHub": "IST-PND",
+      "status": "Bakımda"
+    },
+    {
+      "plate": "16 TRV 105",
+      "type": "TIR",
+      "capacityKg": 24000,
+      "company": "cinar-mobilya",
+      "homeHub": "BRS-NLF",
+      "status": "Yolda"
+    },
+    {
+      "plate": "34 TRV 201",
+      "type": "Kamyonet",
+      "capacityKg": 1500,
+      "company": "mavi-tekstil",
+      "homeHub": "IST-ESY",
+      "status": "Müsait"
+    },
+    {
+      "plate": "35 TRV 202",
+      "type": "Kamyon",
+      "capacityKg": 8000,
+      "company": "mavi-tekstil",
+      "homeHub": "IZM-KMP",
+      "status": "Yolda"
+    },
+    {
+      "plate": "34 TRV 203",
+      "type": "TIR",
+      "capacityKg": 24000,
+      "company": "mavi-tekstil",
+      "homeHub": "IST-TZL",
+      "status": "Müsait"
+    },
+    {
+      "plate": "34 TRV 301",
+      "type": "Panelvan",
+      "capacityKg": 1000,
+      "company": "kuzey-yildizi",
+      "homeHub": "IST-ATS",
+      "status": "Müsait"
+    },
+    {
+      "plate": "34 TRV 302",
+      "type": "Panelvan",
+      "capacityKg": 1000,
+      "company": "kuzey-yildizi",
+      "homeHub": "IST-MLT",
+      "status": "Yolda"
+    },
+    {
+      "plate": "34 TRV 303",
+      "type": "Kamyonet",
+      "capacityKg": 1500,
+      "company": "kuzey-yildizi",
+      "homeHub": "IST-GBZ",
+      "status": "Müsait"
+    },
+    {
+      "plate": "06 TRV 304",
+      "type": "Kamyon",
+      "capacityKg": 8000,
+      "company": "kuzey-yildizi",
+      "homeHub": "ANK-SNC",
+      "status": "Yolda"
+    },
+    {
+      "plate": "16 TRV 305",
+      "type": "Kamyonet",
+      "capacityKg": 1500,
+      "company": "kuzey-yildizi",
+      "homeHub": "BRS-NLF",
+      "status": "Müsait"
+    }
+  ],
+  "platformUsers": [
+    {
+      "fullName": "Mert Çakır",
+      "email": "mert.cakir@transvia.example",
+      "role": "Dispatcher"
+    },
+    {
+      "fullName": "Elif Sarıkaya",
+      "email": "elif.sarikaya@transvia.example",
+      "role": "Dispatcher"
+    },
+    {
+      "fullName": "Deniz Operatör",
+      "email": "deniz.operator@transvia.example",
+      "role": "ModeOperator",
+      "mode": "sea"
+    },
+    {
+      "fullName": "Hava Operatör",
+      "email": "hava.operator@transvia.example",
+      "role": "ModeOperator",
+      "mode": "air"
+    },
+    {
+      "fullName": "Demiryolu Operatör",
+      "email": "demiryolu.operator@transvia.example",
+      "role": "ModeOperator",
+      "mode": "rail"
+    },
+    {
+      "fullName": "Kargo Operatör",
+      "email": "kargo.operator@transvia.example",
+      "role": "ModeOperator",
+      "mode": "cargo"
+    }
+  ],
+  "couriersNew": [
+    {
+      "fullName": "Kerem Başaran",
+      "vehicle": "Motosiklet",
+      "homeHub": "IST-ATS",
+      "state": "Müsait"
+    },
+    {
+      "fullName": "Aylin Doğru",
+      "vehicle": "Motosiklet",
+      "homeHub": "IST-UMR",
+      "state": "Müsait"
+    },
+    {
+      "fullName": "Tuna Erol",
+      "vehicle": "Bisiklet",
+      "homeHub": "IST-ATS",
+      "state": "Müsait"
+    },
+    {
+      "fullName": "Melis Aksu",
+      "vehicle": "Araba",
+      "homeHub": "IST-MLT",
+      "state": "Meşgul"
+    },
+    {
+      "fullName": "Rıza Pehlivan",
+      "vehicle": "Motosiklet",
+      "homeHub": "IST-PND",
+      "state": "Müsait"
+    },
+    {
+      "fullName": "Sinem Korkmaz",
+      "vehicle": "Motosiklet",
+      "homeHub": "IST-MLT",
+      "state": "Çevrimdışı"
+    }
+  ],
+  "couriersExistingNames": [
+    "Burak Sönmez",
+    "Deniz Aydın",
+    "Emre Kaya",
+    "Naz Özkan",
+    "Okan Polat",
+    "Seda Tunç"
+  ],
+  "orderProfiles": [
+    {
+      "company": "moda-kitabevi",
+      "prefix": "KO-6",
+      "startSeq": 60001,
+      "perWeekday": 9,
+      "perWeekend": 4,
+      "hourWeights": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        5,
+        8,
+        9,
+        7,
+        6,
+        8,
+        8,
+        7,
+        5,
+        3,
+        1,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "districtWeights": {
+        "Kadıköy": 10,
+        "Üsküdar": 4,
+        "Ataşehir": 3,
+        "Maltepe": 1,
+        "Kartal": 1,
+        "Ümraniye": 1,
+        "Beşiktaş": 2,
+        "Şişli": 1,
+        "Beyoğlu": 1,
+        "Fatih": 1
+      },
+      "outcome": {
+        "deliveredOnTime": 0.78,
+        "deliveredLate": 0.16,
+        "failed": 0.03,
+        "cancelled": 0.02,
+        "returned": 0.01
+      },
+      "orderValueTry": [
+        120,
+        950
+      ],
+      "avgMinutes": [
+        35,
+        80
+      ],
+      "slaMinutes": 60,
+      "historyDays": 21,
+      "courierPool": [
+        "Burak Sönmez",
+        "Deniz Aydın",
+        "Emre Kaya",
+        "Naz Özkan",
+        "Okan Polat",
+        "Seda Tunç",
+        "Kerem Başaran",
+        "Aylin Doğru",
+        "Tuna Erol",
+        "Melis Aksu",
+        "Rıza Pehlivan"
+      ],
+      "ratings": {
+        "5": 0.68,
+        "4": 0.21,
+        "3": 0.07,
+        "2": 0.03,
+        "1": 0.01
+      },
+      "rngSeed": 20321219
+    },
+    {
+      "company": "uskudar-market",
+      "prefix": "KO-6",
+      "startSeq": 61001,
+      "perWeekday": 14,
+      "perWeekend": 12,
+      "hourWeights": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        3,
+        5,
+        6,
+        6,
+        5,
+        5,
+        6,
+        7,
+        8,
+        8,
+        6,
+        3,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "districtWeights": {
+        "Kadıköy": 4,
+        "Üsküdar": 10,
+        "Ataşehir": 3,
+        "Maltepe": 1,
+        "Kartal": 1,
+        "Ümraniye": 3,
+        "Beşiktaş": 1,
+        "Şişli": 1,
+        "Beyoğlu": 1,
+        "Fatih": 1
+      },
+      "outcome": {
+        "deliveredOnTime": 0.82,
+        "deliveredLate": 0.13,
+        "failed": 0.03,
+        "cancelled": 0.015,
+        "returned": 0.005
+      },
+      "orderValueTry": [
+        180,
+        1400
+      ],
+      "avgMinutes": [
+        25,
+        70
+      ],
+      "slaMinutes": 60,
+      "historyDays": 21,
+      "courierPool": [
+        "Burak Sönmez",
+        "Deniz Aydın",
+        "Emre Kaya",
+        "Naz Özkan",
+        "Okan Polat",
+        "Seda Tunç",
+        "Kerem Başaran",
+        "Aylin Doğru",
+        "Tuna Erol",
+        "Melis Aksu",
+        "Rıza Pehlivan"
+      ],
+      "ratings": {
+        "5": 0.68,
+        "4": 0.21,
+        "3": 0.07,
+        "2": 0.03,
+        "1": 0.01
+      },
+      "rngSeed": 20322219
+    },
+    {
+      "company": "lale-cicekcilik",
+      "prefix": "KO-6",
+      "startSeq": 62001,
+      "perWeekday": 6,
+      "perWeekend": 9,
+      "hourWeights": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        4,
+        9,
+        10,
+        8,
+        5,
+        4,
+        5,
+        5,
+        3,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "districtWeights": {
+        "Kadıköy": 8,
+        "Üsküdar": 1,
+        "Ataşehir": 4,
+        "Maltepe": 3,
+        "Kartal": 1,
+        "Ümraniye": 1,
+        "Beşiktaş": 1,
+        "Şişli": 1,
+        "Beyoğlu": 1,
+        "Fatih": 1
+      },
+      "outcome": {
+        "deliveredOnTime": 0.9,
+        "deliveredLate": 0.07,
+        "failed": 0.015,
+        "cancelled": 0.01,
+        "returned": 0.005
+      },
+      "orderValueTry": [
+        250,
+        1800
+      ],
+      "avgMinutes": [
+        30,
+        75
+      ],
+      "slaMinutes": 90,
+      "historyDays": 21,
+      "courierPool": [
+        "Burak Sönmez",
+        "Deniz Aydın",
+        "Emre Kaya",
+        "Naz Özkan",
+        "Okan Polat",
+        "Seda Tunç",
+        "Kerem Başaran",
+        "Aylin Doğru",
+        "Tuna Erol",
+        "Melis Aksu",
+        "Rıza Pehlivan"
+      ],
+      "ratings": {
+        "5": 0.68,
+        "4": 0.21,
+        "3": 0.07,
+        "2": 0.03,
+        "1": 0.01
+      },
+      "rngSeed": 20323219
+    },
+    {
+      "company": "lezzet-duragi",
+      "prefix": "KO-6",
+      "startSeq": 63001,
+      "perWeekday": 20,
+      "perWeekend": 26,
+      "hourWeights": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        4,
+        10,
+        9,
+        4,
+        0.0,
+        0.0,
+        0.0,
+        6,
+        10,
+        10,
+        6,
+        2,
+        0.0
+      ],
+      "districtWeights": {
+        "Kadıköy": 4,
+        "Üsküdar": 1,
+        "Ataşehir": 9,
+        "Maltepe": 3,
+        "Kartal": 1,
+        "Ümraniye": 5,
+        "Beşiktaş": 1,
+        "Şişli": 1,
+        "Beyoğlu": 1,
+        "Fatih": 1
+      },
+      "outcome": {
+        "deliveredOnTime": 0.74,
+        "deliveredLate": 0.19,
+        "failed": 0.03,
+        "cancelled": 0.03,
+        "returned": 0.01
+      },
+      "orderValueTry": [
+        160,
+        780
+      ],
+      "avgMinutes": [
+        18,
+        50
+      ],
+      "slaMinutes": 40,
+      "historyDays": 21,
+      "courierPool": [
+        "Burak Sönmez",
+        "Deniz Aydın",
+        "Emre Kaya",
+        "Naz Özkan",
+        "Okan Polat",
+        "Seda Tunç",
+        "Kerem Başaran",
+        "Aylin Doğru",
+        "Tuna Erol",
+        "Melis Aksu",
+        "Rıza Pehlivan"
+      ],
+      "ratings": {
+        "5": 0.68,
+        "4": 0.21,
+        "3": 0.07,
+        "2": 0.03,
+        "1": 0.01
+      },
+      "rngSeed": 20324219
+    },
+    {
+      "company": "cinar-mobilya",
+      "prefix": "KO-6",
+      "startSeq": 64001,
+      "perWeekday": 5,
+      "perWeekend": 2,
+      "hourWeights": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        5,
+        8,
+        9,
+        7,
+        6,
+        8,
+        8,
+        7,
+        5,
+        3,
+        1,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "districtWeights": {
+        "Kadıköy": 1,
+        "Üsküdar": 1,
+        "Ataşehir": 1,
+        "Maltepe": 4,
+        "Kartal": 4,
+        "Ümraniye": 3,
+        "Beşiktaş": 1,
+        "Şişli": 1,
+        "Beyoğlu": 1,
+        "Fatih": 1
+      },
+      "outcome": {
+        "deliveredOnTime": 0.86,
+        "deliveredLate": 0.1,
+        "failed": 0.02,
+        "cancelled": 0.015,
+        "returned": 0.005
+      },
+      "orderValueTry": [
+        900,
+        9500
+      ],
+      "avgMinutes": [
+        60,
+        180
+      ],
+      "slaMinutes": 180,
+      "historyDays": 21,
+      "courierPool": [
+        "Burak Sönmez",
+        "Deniz Aydın",
+        "Emre Kaya",
+        "Naz Özkan",
+        "Okan Polat",
+        "Seda Tunç",
+        "Kerem Başaran",
+        "Aylin Doğru",
+        "Tuna Erol",
+        "Melis Aksu",
+        "Rıza Pehlivan"
+      ],
+      "ratings": {
+        "5": 0.68,
+        "4": 0.21,
+        "3": 0.07,
+        "2": 0.03,
+        "1": 0.01
+      },
+      "rngSeed": 20325219
+    },
+    {
+      "company": "kuzey-yildizi",
+      "prefix": "KO-6",
+      "startSeq": 65001,
+      "perWeekday": 11,
+      "perWeekend": 5,
+      "hourWeights": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        5,
+        8,
+        9,
+        7,
+        6,
+        8,
+        8,
+        7,
+        5,
+        3,
+        1,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "districtWeights": {
+        "Kadıköy": 4,
+        "Üsküdar": 1,
+        "Ataşehir": 8,
+        "Maltepe": 1,
+        "Kartal": 3,
+        "Ümraniye": 4,
+        "Beşiktaş": 1,
+        "Şişli": 1,
+        "Beyoğlu": 1,
+        "Fatih": 1
+      },
+      "outcome": {
+        "deliveredOnTime": 0.88,
+        "deliveredLate": 0.08,
+        "failed": 0.015,
+        "cancelled": 0.015,
+        "returned": 0.01
+      },
+      "orderValueTry": [
+        450,
+        14000
+      ],
+      "avgMinutes": [
+        40,
+        110
+      ],
+      "slaMinutes": 90,
+      "historyDays": 21,
+      "courierPool": [
+        "Burak Sönmez",
+        "Deniz Aydın",
+        "Emre Kaya",
+        "Naz Özkan",
+        "Okan Polat",
+        "Seda Tunç",
+        "Kerem Başaran",
+        "Aylin Doğru",
+        "Tuna Erol",
+        "Melis Aksu",
+        "Rıza Pehlivan"
+      ],
+      "ratings": {
+        "5": 0.68,
+        "4": 0.21,
+        "3": 0.07,
+        "2": 0.03,
+        "1": 0.01
+      },
+      "rngSeed": 20326219
+    }
+  ],
+  "showcaseOrders": [
+    {
+      "number": "KO-69001",
+      "company": "moda-kitabevi",
+      "status": "Yolda",
+      "courier": "Burak Sönmez",
+      "pickup": {
+        "district": "Kadıköy",
+        "lat": 40.9855,
+        "lon": 29.026
+      },
+      "dropoff": {
+        "neighborhood": "Caferağa",
+        "district": "Kadıköy",
+        "lat": 40.989,
+        "lon": 29.027
+      },
+      "recipientName": "Defne Yılmaz",
+      "recipientPhoneLast4": "5386",
+      "createdMinutesAgo": 25,
+      "promisedMinutes": 60
+    },
+    {
+      "number": "KO-69002",
+      "company": "uskudar-market",
+      "status": "Yolda",
+      "courier": "Emre Kaya",
+      "pickup": {
+        "district": "Üsküdar",
+        "lat": 41.023,
+        "lon": 29.015
+      },
+      "dropoff": {
+        "neighborhood": "Aziz Mahmut Hüdayi",
+        "district": "Üsküdar",
+        "lat": 41.025,
+        "lon": 29.02
+      },
+      "recipientName": "İrem Kara",
+      "recipientPhoneLast4": "5714",
+      "createdMinutesAgo": 18,
+      "promisedMinutes": 60
+    },
+    {
+      "number": "KO-69003",
+      "company": "lezzet-duragi",
+      "status": "Yolda",
+      "courier": "Kerem Başaran",
+      "pickup": {
+        "district": "Ataşehir",
+        "lat": 40.993,
+        "lon": 29.123
+      },
+      "dropoff": {
+        "neighborhood": "Barbaros",
+        "district": "Ataşehir",
+        "lat": 40.9922,
+        "lon": 29.118
+      },
+      "recipientName": "Deniz Tan",
+      "recipientPhoneLast4": "8661",
+      "createdMinutesAgo": 22,
+      "promisedMinutes": 40
+    },
+    {
+      "number": "KO-69004",
+      "company": "lale-cicekcilik",
+      "status": "Kurye atandı",
+      "courier": "Aylin Doğru",
+      "pickup": {
+        "district": "Kadıköy",
+        "lat": 40.99,
+        "lon": 29.03
+      },
+      "dropoff": {
+        "neighborhood": "Fenerbahçe",
+        "district": "Kadıköy",
+        "lat": 40.97,
+        "lon": 29.038
+      },
+      "recipientName": "Duygu Öztürk",
+      "recipientPhoneLast4": "5179",
+      "createdMinutesAgo": 8,
+      "promisedMinutes": 90
+    },
+    {
+      "number": "KO-69005",
+      "company": "kuzey-yildizi",
+      "status": "Yolda",
+      "courier": "Naz Özkan",
+      "pickup": {
+        "district": "Ataşehir",
+        "lat": 40.99,
+        "lon": 29.12
+      },
+      "dropoff": {
+        "neighborhood": "Atakent",
+        "district": "Ümraniye",
+        "lat": 41.014,
+        "lon": 29.125
+      },
+      "recipientName": "Naz Koç",
+      "recipientPhoneLast4": "8938",
+      "createdMinutesAgo": 35,
+      "promisedMinutes": 90
+    },
+    {
+      "number": "KO-69006",
+      "company": "kuzey-yildizi",
+      "status": "Paketlendi",
+      "courier": null,
+      "pickup": {
+        "district": "Ataşehir",
+        "lat": 40.99,
+        "lon": 29.12
+      },
+      "dropoff": {
+        "neighborhood": "Koşuyolu",
+        "district": "Kadıköy",
+        "lat": 41.005,
+        "lon": 29.038
+      },
+      "recipientName": "Naz Yurt",
+      "recipientPhoneLast4": "4278",
+      "createdMinutesAgo": 6,
+      "promisedMinutes": 90
+    },
+    {
+      "number": "KO-69007",
+      "company": "cinar-mobilya",
+      "status": "Kurye atandı",
+      "courier": "Rıza Pehlivan",
+      "pickup": {
+        "district": "Tuzla",
+        "lat": 40.82,
+        "lon": 29.305
+      },
+      "dropoff": {
+        "neighborhood": "Cevizli",
+        "district": "Maltepe",
+        "lat": 40.948,
+        "lon": 29.138
+      },
+      "recipientName": "Yasemin Şahin",
+      "recipientPhoneLast4": "1277",
+      "createdMinutesAgo": 12,
+      "promisedMinutes": 180
+    },
+    {
+      "number": "KO-69008",
+      "company": "lezzet-duragi",
+      "status": "Yolda",
+      "courier": "Tuna Erol",
+      "pickup": {
+        "district": "Ataşehir",
+        "lat": 40.993,
+        "lon": 29.123
+      },
+      "dropoff": {
+        "neighborhood": "Zümrütevler",
+        "district": "Maltepe",
+        "lat": 40.933,
+        "lon": 29.131
+      },
+      "recipientName": "Selin Erdem",
+      "recipientPhoneLast4": "5889",
+      "createdMinutesAgo": 15,
+      "promisedMinutes": 40
+    }
+  ],
+  "rescheduleRequests": [
+    {
+      "order": "KO-69003",
+      "phoneLast4Verified": true,
+      "requestedDaysFromNow": 0,
+      "window": "21:00-22:00",
+      "reason": "Evde olmayacağım",
+      "status": "Bekliyor"
+    },
+    {
+      "order": "KO-69005",
+      "phoneLast4Verified": true,
+      "requestedDaysFromNow": 1,
+      "window": "10:00-12:00",
+      "reason": "Yarın teslim alabilirim",
+      "status": "Onaylandı"
+    },
+    {
+      "order": "KO-69007",
+      "phoneLast4Verified": true,
+      "requestedDaysFromNow": 1,
+      "window": "14:00-17:00",
+      "reason": "Apartman girişi için bekçi gerekli",
+      "status": "Bekliyor"
+    },
+    {
+      "order": "KO-69008",
+      "phoneLast4Verified": true,
+      "requestedDaysFromNow": 0,
+      "window": "23:00-23:30",
+      "reason": "Çok geç bir saat",
+      "status": "Reddedildi"
+    }
+  ],
+  "cargoShipments": [
+    {
+      "reference": "KG-910001",
+      "company": "cinar-mobilya",
+      "status": "Kabul edildi",
+      "recipientName": "Emre Erdem",
+      "recipientPhoneLast4": "7629",
+      "city": "İstanbul",
+      "district": "Esenyurt",
+      "neighborhood": "Yenikent",
+      "originHub": "IST-GBZ",
+      "destinationHub": "IST-ESY",
+      "vehicle": null,
+      "parcels": 4,
+      "weightKg": 260,
+      "createdDaysAgo": 9
+    },
+    {
+      "reference": "KG-910002",
+      "company": "cinar-mobilya",
+      "status": "Şubede",
+      "recipientName": "Ece Aksoy",
+      "recipientPhoneLast4": "3280",
+      "city": "İstanbul",
+      "district": "Tuzla",
+      "neighborhood": "Postane",
+      "originHub": "IST-GBZ",
+      "destinationHub": "IST-TZL",
+      "vehicle": null,
+      "parcels": 5,
+      "weightKg": 18,
+      "createdDaysAgo": 0
+    },
+    {
+      "reference": "KG-910003",
+      "company": "cinar-mobilya",
+      "status": "Aktarma merkezine yolda",
+      "recipientName": "Defne Bulut",
+      "recipientPhoneLast4": "7636",
+      "city": "İstanbul",
+      "district": "Pendik",
+      "neighborhood": "Çamçeşme",
+      "originHub": "IST-GBZ",
+      "destinationHub": "IST-PND",
+      "vehicle": "34 TRV 102",
+      "parcels": 6,
+      "weightKg": 35,
+      "createdDaysAgo": 5
+    },
+    {
+      "reference": "KG-910004",
+      "company": "cinar-mobilya",
+      "status": "Aktarma merkezinde",
+      "recipientName": "Volkan Aksoy",
+      "recipientPhoneLast4": "7158",
+      "city": "Bursa",
+      "district": "Nilüfer",
+      "neighborhood": "Özlüce",
+      "originHub": "IST-GBZ",
+      "destinationHub": "BRS-NLF",
+      "vehicle": null,
+      "parcels": 3,
+      "weightKg": 18,
+      "createdDaysAgo": 8
+    },
+    {
+      "reference": "KG-910005",
+      "company": "cinar-mobilya",
+      "status": "Dağıtım şubesinde",
+      "recipientName": "Burak Korkmaz",
+      "recipientPhoneLast4": "1382",
+      "city": "Ankara",
+      "district": "Çankaya",
+      "neighborhood": "Ayrancı",
+      "originHub": "IST-GBZ",
+      "destinationHub": "ANK-SNC",
+      "vehicle": null,
+      "parcels": 2,
+      "weightKg": 48,
+      "createdDaysAgo": 9
+    },
+    {
+      "reference": "KG-910006",
+      "company": "cinar-mobilya",
+      "status": "Dağıtıma çıktı",
+      "recipientName": "Ayşe Demir",
+      "recipientPhoneLast4": "5599",
+      "city": "İstanbul",
+      "district": "Esenyurt",
+      "neighborhood": "Cumhuriyet",
+      "originHub": "IST-GBZ",
+      "destinationHub": "IST-ESY",
+      "vehicle": "16 TRV 105",
+      "parcels": 5,
+      "weightKg": 72,
+      "createdDaysAgo": 1
+    },
+    {
+      "reference": "KG-910007",
+      "company": "cinar-mobilya",
+      "status": "Teslim edildi",
+      "recipientName": "Tuna Demir",
+      "recipientPhoneLast4": "3795",
+      "city": "İstanbul",
+      "district": "Tuzla",
+      "neighborhood": "Postane",
+      "originHub": "IST-GBZ",
+      "destinationHub": "IST-TZL",
+      "vehicle": null,
+      "parcels": 5,
+      "weightKg": 120,
+      "createdDaysAgo": 4
+    },
+    {
+      "reference": "KG-910008",
+      "company": "cinar-mobilya",
+      "status": "Teslim edilemedi",
+      "recipientName": "Pelin Uçar",
+      "recipientPhoneLast4": "8825",
+      "city": "İstanbul",
+      "district": "Pendik",
+      "neighborhood": "Kaynarca",
+      "originHub": "IST-GBZ",
+      "destinationHub": "IST-PND",
+      "vehicle": null,
+      "parcels": 3,
+      "weightKg": 12,
+      "createdDaysAgo": 2
+    },
+    {
+      "reference": "KG-910009",
+      "company": "cinar-mobilya",
+      "status": "Şubede bekliyor",
+      "recipientName": "Kaan Altın",
+      "recipientPhoneLast4": "1961",
+      "city": "Bursa",
+      "district": "Nilüfer",
+      "neighborhood": "Görükle",
+      "originHub": "IST-GBZ",
+      "destinationHub": "BRS-NLF",
+      "vehicle": null,
+      "parcels": 6,
+      "weightKg": 35,
+      "createdDaysAgo": 4
+    },
+    {
+      "reference": "KG-920001",
+      "company": "mavi-tekstil",
+      "status": "Kabul edildi",
+      "recipientName": "Duygu Tan",
+      "recipientPhoneLast4": "6625",
+      "city": "İstanbul",
+      "district": "Tuzla",
+      "neighborhood": "Aydıntepe",
+      "originHub": "IST-ESY",
+      "destinationHub": "IST-TZL",
+      "vehicle": null,
+      "parcels": 6,
+      "weightKg": 48,
+      "createdDaysAgo": 0
+    },
+    {
+      "reference": "KG-920002",
+      "company": "mavi-tekstil",
+      "status": "Şubede",
+      "recipientName": "Volkan Demir",
+      "recipientPhoneLast4": "9487",
+      "city": "İzmir",
+      "district": "Bornova",
+      "neighborhood": "Evka 3",
+      "originHub": "IST-ESY",
+      "destinationHub": "IZM-KMP",
+      "vehicle": null,
+      "parcels": 4,
+      "weightKg": 12,
+      "createdDaysAgo": 9
+    },
+    {
+      "reference": "KG-920003",
+      "company": "mavi-tekstil",
+      "status": "Aktarma merkezine yolda",
+      "recipientName": "Nehir Kaya",
+      "recipientPhoneLast4": "9472",
+      "city": "İstanbul",
+      "district": "Ümraniye",
+      "neighborhood": "Atakent",
+      "originHub": "IST-ESY",
+      "destinationHub": "IST-UMR",
+      "vehicle": "35 TRV 202",
+      "parcels": 1,
+      "weightKg": 48,
+      "createdDaysAgo": 1
+    },
+    {
+      "reference": "KG-920004",
+      "company": "mavi-tekstil",
+      "status": "Aktarma merkezinde",
+      "recipientName": "Zeynep Yılmaz",
+      "recipientPhoneLast4": "1765",
+      "city": "İstanbul",
+      "district": "Tuzla",
+      "neighborhood": "İçmeler",
+      "originHub": "IST-ESY",
+      "destinationHub": "IST-TZL",
+      "vehicle": null,
+      "parcels": 1,
+      "weightKg": 12,
+      "createdDaysAgo": 7
+    },
+    {
+      "reference": "KG-920005",
+      "company": "mavi-tekstil",
+      "status": "Dağıtım şubesinde",
+      "recipientName": "Emre Yurt",
+      "recipientPhoneLast4": "6354",
+      "city": "İzmir",
+      "district": "Bornova",
+      "neighborhood": "Erzene",
+      "originHub": "IST-ESY",
+      "destinationHub": "IZM-KMP",
+      "vehicle": null,
+      "parcels": 6,
+      "weightKg": 18,
+      "createdDaysAgo": 5
+    },
+    {
+      "reference": "KG-920006",
+      "company": "mavi-tekstil",
+      "status": "Dağıtıma çıktı",
+      "recipientName": "Deniz Koç",
+      "recipientPhoneLast4": "1281",
+      "city": "İstanbul",
+      "district": "Ümraniye",
+      "neighborhood": "Atakent",
+      "originHub": "IST-ESY",
+      "destinationHub": "IST-UMR",
+      "vehicle": "35 TRV 202",
+      "parcels": 2,
+      "weightKg": 120,
+      "createdDaysAgo": 6
+    },
+    {
+      "reference": "KG-920007",
+      "company": "mavi-tekstil",
+      "status": "Teslim edildi",
+      "recipientName": "Deniz Koç",
+      "recipientPhoneLast4": "2168",
+      "city": "İstanbul",
+      "district": "Tuzla",
+      "neighborhood": "Aydıntepe",
+      "originHub": "IST-ESY",
+      "destinationHub": "IST-TZL",
+      "vehicle": null,
+      "parcels": 2,
+      "weightKg": 120,
+      "createdDaysAgo": 1
+    },
+    {
+      "reference": "KG-930001",
+      "company": "kuzey-yildizi",
+      "status": "Kabul edildi",
+      "recipientName": "Defne Korkmaz",
+      "recipientPhoneLast4": "6413",
+      "city": "İstanbul",
+      "district": "Maltepe",
+      "neighborhood": "Gülensu",
+      "originHub": "IST-ATS",
+      "destinationHub": "IST-MLT",
+      "vehicle": null,
+      "parcels": 5,
+      "weightKg": 35,
+      "createdDaysAgo": 1
+    },
+    {
+      "reference": "KG-930002",
+      "company": "kuzey-yildizi",
+      "status": "Şubede",
+      "recipientName": "Sibel Yurt",
+      "recipientPhoneLast4": "7696",
+      "city": "Kocaeli",
+      "district": "Gebze",
+      "neighborhood": "Cumhuriyet",
+      "originHub": "IST-ATS",
+      "destinationHub": "IST-GBZ",
+      "vehicle": null,
+      "parcels": 3,
+      "weightKg": 260,
+      "createdDaysAgo": 9
+    },
+    {
+      "reference": "KG-930003",
+      "company": "kuzey-yildizi",
+      "status": "Aktarma merkezine yolda",
+      "recipientName": "Burak Aksoy",
+      "recipientPhoneLast4": "2621",
+      "city": "İstanbul",
+      "district": "Esenyurt",
+      "neighborhood": "Fatih",
+      "originHub": "IST-ATS",
+      "destinationHub": "IST-ESY",
+      "vehicle": "34 TRV 302",
+      "parcels": 3,
+      "weightKg": 35,
+      "createdDaysAgo": 7
+    },
+    {
+      "reference": "KG-930004",
+      "company": "kuzey-yildizi",
+      "status": "Aktarma merkezinde",
+      "recipientName": "Levent Altın",
+      "recipientPhoneLast4": "8566",
+      "city": "Ankara",
+      "district": "Çankaya",
+      "neighborhood": "Oran",
+      "originHub": "IST-ATS",
+      "destinationHub": "ANK-SNC",
+      "vehicle": null,
+      "parcels": 2,
+      "weightKg": 12,
+      "createdDaysAgo": 4
+    },
+    {
+      "reference": "KG-930005",
+      "company": "kuzey-yildizi",
+      "status": "Dağıtım şubesinde",
+      "recipientName": "Selin Kara",
+      "recipientPhoneLast4": "1268",
+      "city": "İzmir",
+      "district": "Bornova",
+      "neighborhood": "Kazımdirik",
+      "originHub": "IST-ATS",
+      "destinationHub": "IZM-KMP",
+      "vehicle": null,
+      "parcels": 4,
+      "weightKg": 12,
+      "createdDaysAgo": 7
+    },
+    {
+      "reference": "KG-930006",
+      "company": "kuzey-yildizi",
+      "status": "Dağıtıma çıktı",
+      "recipientName": "Volkan Tan",
+      "recipientPhoneLast4": "4554",
+      "city": "Bursa",
+      "district": "Nilüfer",
+      "neighborhood": "Beşevler",
+      "originHub": "IST-ATS",
+      "destinationHub": "BRS-NLF",
+      "vehicle": "06 TRV 304",
+      "parcels": 4,
+      "weightKg": 120,
+      "createdDaysAgo": 4
+    },
+    {
+      "reference": "KG-930007",
+      "company": "kuzey-yildizi",
+      "status": "Teslim edildi",
+      "recipientName": "Aslı Çelik",
+      "recipientPhoneLast4": "4559",
+      "city": "İstanbul",
+      "district": "Maltepe",
+      "neighborhood": "Zümrütevler",
+      "originHub": "IST-ATS",
+      "destinationHub": "IST-MLT",
+      "vehicle": null,
+      "parcels": 4,
+      "weightKg": 48,
+      "createdDaysAgo": 8
+    },
+    {
+      "reference": "KG-930008",
+      "company": "kuzey-yildizi",
+      "status": "Teslim edilemedi",
+      "recipientName": "Yasemin Korkmaz",
+      "recipientPhoneLast4": "7436",
+      "city": "Kocaeli",
+      "district": "Gebze",
+      "neighborhood": "Hacıhalil",
+      "originHub": "IST-ATS",
+      "destinationHub": "IST-GBZ",
+      "vehicle": null,
+      "parcels": 4,
+      "weightKg": 120,
+      "createdDaysAgo": 1
+    },
+    {
+      "reference": "KG-930009",
+      "company": "kuzey-yildizi",
+      "status": "Şubede bekliyor",
+      "recipientName": "Defne Koç",
+      "recipientPhoneLast4": "3209",
+      "city": "İstanbul",
+      "district": "Esenyurt",
+      "neighborhood": "Cumhuriyet",
+      "originHub": "IST-ATS",
+      "destinationHub": "IST-ESY",
+      "vehicle": null,
+      "parcels": 5,
+      "weightKg": 120,
+      "createdDaysAgo": 0
+    }
+  ],
+  "seaMilestones": [
+    "Booking onaylandı",
+    "Boş konteyner çıkışı",
+    "Limana giriş (gate-in)",
+    "Gemiye yüklendi",
+    "Gemi kalktı",
+    "Pire limanı çağrısı",
+    "Valencia limanı çağrısı",
+    "Rotterdam varış",
+    "Boşaltma tamam",
+    "Gümrük serbest",
+    "Teslim edildi"
+  ],
+  "seaBookings": [
+    {
+      "reference": "BKG-26-51001",
+      "company": "mavi-tekstil",
+      "origin": "TRAMB",
+      "destination": "ESVLC",
+      "via": [
+        "GRPIR"
+      ],
+      "vessel": "MV Ege Yıldızı",
+      "carrier": "Ege Hat Denizcilik",
+      "container": "TRVU 2045188",
+      "containerType": "40' HC",
+      "consignee": "Valencia Moda Distribución S.L.",
+      "cargo": "Dokuma kumaş, 18 palet, 16.800 kg",
+      "currentMilestone": "Gemi kalktı",
+      "bookedDaysAgo": 6,
+      "freeDays": 7
+    },
+    {
+      "reference": "BKG-26-51002",
+      "company": "cinar-mobilya",
+      "origin": "TRAMB",
+      "destination": "NLRTM",
+      "via": [
+        "GRPIR",
+        "ESVLC"
+      ],
+      "vessel": "MV Boğaz Kaptanı",
+      "carrier": "Ege Hat Denizcilik",
+      "container": "TRVU 3177023",
+      "containerType": "40' HC",
+      "consignee": "Rotterdam Meubel Groothandel B.V.",
+      "cargo": "Mobilya parçaları, 24 palet, 13.600 kg",
+      "currentMilestone": "Limana giriş (gate-in)",
+      "bookedDaysAgo": 2,
+      "freeDays": 10
+    },
+    {
+      "reference": "BKG-26-51003",
+      "company": "kuzey-yildizi",
+      "origin": "TRAMB",
+      "destination": "NLRTM",
+      "via": [
+        "GRPIR",
+        "ESVLC"
+      ],
+      "vessel": "MV Ege Yıldızı",
+      "carrier": "Ege Hat Denizcilik",
+      "container": "TRVU 4482309",
+      "containerType": "20' DC",
+      "consignee": "Rotterdam Tech Handel B.V.",
+      "cargo": "Elektronik aksesuar, 10 palet, 6.200 kg",
+      "currentMilestone": "Rotterdam varış",
+      "bookedDaysAgo": 14,
+      "freeDays": 7
+    }
+  ],
+  "airMilestones": [
+    "Belge ve rezervasyon (FWB)",
+    "Kargo kabul edildi (RCS)",
+    "Manifesto hazır (MAN)",
+    "Uçak kalktı (DEP)",
+    "Varış havalimanına indi (ARR)",
+    "Uçaktan teslim alındı (RCF)",
+    "Alıcıya bildirim (NFD)",
+    "Teslim edildi (DLV)"
+  ],
+  "airShipments": [
+    {
+      "awb": "880-4120 0316",
+      "company": "mavi-tekstil",
+      "flight": "AK 4101",
+      "carrier": "Anadolu Kargo Havayolu",
+      "origin": "IST",
+      "destination": "FRA",
+      "uld": "AKE 20931 AK",
+      "consignee": "Frankfurt Modehaus Lager GmbH",
+      "cargo": "Numune kumaş, 6 parça, 92 kg",
+      "currentMilestone": "Manifesto hazır (MAN)",
+      "bookedDaysAgo": 1
+    },
+    {
+      "awb": "880-4120 0482",
+      "company": "kuzey-yildizi",
+      "flight": "AK 4102",
+      "carrier": "Anadolu Kargo Havayolu",
+      "origin": "IST",
+      "destination": "FRA",
+      "uld": "AKE 20944 AK",
+      "consignee": "Frankfurt Elektro Lager GmbH",
+      "cargo": "Elektronik kart, 14 parça, 210 kg",
+      "currentMilestone": "Teslim edildi (DLV)",
+      "bookedDaysAgo": 8
+    }
+  ],
+  "trains": [
+    {
+      "code": "BT-5533",
+      "name": "Blok tren BT-5533",
+      "carrier": "Orta Koridor Demiryolu"
+    },
+    {
+      "code": "BT-5534",
+      "name": "Blok tren BT-5534",
+      "carrier": "Orta Koridor Demiryolu"
+    }
+  ],
+  "railShipments": [
+    {
+      "reference": "DY-26-52001",
+      "company": "kuzey-yildizi",
+      "train": "BT-5533",
+      "origin": "TRKRS",
+      "destination": "TRMRS",
+      "via": [],
+      "consignee": "Mersin Elektronik Ticaret A.Ş.",
+      "cargo": "Elektronik komponent, 4 vagon, 88.000 kg",
+      "wagons": [
+        "33 80 4573 101-9",
+        "33 80 4573 102-7",
+        "33 80 4573 103-5",
+        "33 80 4573 104-3"
+      ],
+      "document": "CIM",
+      "freeDays": 2,
+      "currentMilestone": "Tren hareket etti",
+      "bookedDaysAgo": 3
+    },
+    {
+      "reference": "DY-26-52002",
+      "company": "kuzey-yildizi",
+      "train": "BT-5534",
+      "origin": "TRMRS",
+      "destination": "AZBAK",
+      "via": [
+        "GEAHK"
+      ],
+      "routeNote": "Güzergâh Mersin Garı, Malatya, Erzurum, Kars, Ahılkelek, Bakü. Konya ve Ankara üzerinden geçmez.",
+      "consignee": "Bakü Elektro Ticarət MMC",
+      "cargo": "Elektronik ürün, 3 vagon, 70.000 kg",
+      "wagons": [
+        "33 80 4573 201-7",
+        "33 80 4573 202-5",
+        "33 80 4573 203-3"
+      ],
+      "document": "SMGS",
+      "freeDays": 2,
+      "currentMilestone": "Taşıma senedi düzenlendi",
+      "bookedDaysAgo": 1
+    }
+  ],
+  "quoteRequests": [
+    {
+      "companyName": "Defne Gıda Dağıtım",
+      "contactName": "Hasan Tuna",
+      "email": "hasan.tuna@defne-gida-dagitim.example",
+      "phone": "+90 500 000 00 10",
+      "package": "Growth",
+      "modes": [
+        "courier",
+        "cargo"
+      ],
+      "message": "Aylık yaklaşık 1.800 sipariş, iki depo",
+      "status": "Yeni",
+      "createdDaysAgo": 0
+    },
+    {
+      "companyName": "Poyraz Spor Malzemeleri",
+      "contactName": "Nihal Sezer",
+      "email": "nihal.sezer@poyraz-spor-malzemeleri.example",
+      "phone": "+90 500 000 00 11",
+      "package": "Starter",
+      "modes": [
+        "courier"
+      ],
+      "message": "Aylık 400 sipariş",
+      "status": "Yeni",
+      "createdDaysAgo": 1
+    },
+    {
+      "companyName": "Altın Kervan Lojistik",
+      "contactName": "Mahir Bulut",
+      "email": "mahir.bulut@altin-kervan-lojistik.example",
+      "phone": "+90 500 000 00 12",
+      "package": "Scale",
+      "modes": [
+        "courier",
+        "cargo",
+        "sea",
+        "air",
+        "rail"
+      ],
+      "message": "Çok modlu, Orta Asya hattı",
+      "status": "İnceleniyor",
+      "createdDaysAgo": 2
+    },
+    {
+      "companyName": "Mercan Kozmetik",
+      "contactName": "Sibel Altın",
+      "email": "sibel.altin@mercan-kozmetik.example",
+      "phone": "+90 500 000 00 13",
+      "package": "Growth",
+      "modes": [
+        "courier",
+        "cargo",
+        "air"
+      ],
+      "message": "E-ticaret, haftalık hava kargo",
+      "status": "Teklif gönderildi",
+      "createdDaysAgo": 4
+    },
+    {
+      "companyName": "Fidan Bahçe Market",
+      "contactName": "Levent Uçar",
+      "email": "levent.ucar@fidan-bahce-market.example",
+      "phone": "+90 500 000 00 14",
+      "package": "Starter",
+      "modes": [
+        "courier"
+      ],
+      "message": "Tek mağaza",
+      "status": "Kabul edildi",
+      "createdDaysAgo": 6
+    },
+    {
+      "companyName": "Sedir Hırdavat",
+      "contactName": "Yasemin Güler",
+      "email": "yasemin.guler@sedir-hirdavat.example",
+      "phone": "+90 500 000 00 15",
+      "package": "Growth",
+      "modes": [
+        "cargo"
+      ],
+      "message": "Bölgesel kargo dağıtımı",
+      "status": "Reddedildi",
+      "createdDaysAgo": 7
+    },
+    {
+      "companyName": "Zeytin Dalı Organik",
+      "contactName": "Onur Kaya",
+      "email": "onur.kaya@zeytin-dali-organik.example",
+      "phone": "+90 500 000 00 16",
+      "package": "Growth",
+      "modes": [
+        "courier",
+        "cargo",
+        "sea"
+      ],
+      "message": "İhracat başlangıcı",
+      "status": "İnceleniyor",
+      "createdDaysAgo": 3
+    },
+    {
+      "companyName": "Karadeniz Fındık Birliği",
+      "contactName": "Duygu Şahin",
+      "email": "duygu.sahin@karadeniz-findik-birligi.example",
+      "phone": "+90 500 000 00 17",
+      "package": "Scale",
+      "modes": [
+        "cargo",
+        "sea",
+        "rail"
+      ],
+      "message": "Mevsimlik yüksek hacim",
+      "status": "Yeni",
+      "createdDaysAgo": 0
+    }
+  ],
+  "notifications": [
+    {
+      "company": "lezzet-duragi",
+      "type": "SLA riski",
+      "text": "KO-69003 sözverilen süreye yaklaşıyor.",
+      "minutesAgo": 14
+    },
+    {
+      "company": "uskudar-market",
+      "type": "Gecikme",
+      "text": "KO-69002 tahmini varış süresi aşıldı.",
+      "minutesAgo": 33
+    },
+    {
+      "company": null,
+      "type": "Kurye çevrimdışı",
+      "text": "Sinem Korkmaz çevrimdışı oldu, 0 aktif siparişi var.",
+      "minutesAgo": 51
+    },
+    {
+      "company": null,
+      "type": "Yeni teklif talebi",
+      "text": "Karadeniz Fındık Birliği paket teklifi istedi.",
+      "minutesAgo": 75
+    },
+    {
+      "company": "lezzet-duragi",
+      "type": "Yeniden planlama",
+      "text": "KO-69003 için yeni teslimat saati talep edildi.",
+      "minutesAgo": 20
+    },
+    {
+      "company": "cinar-mobilya",
+      "type": "Kota",
+      "text": "Aylık gönderi kotasının %80'ine ulaşıldı.",
+      "minutesAgo": 180
+    }
+  ],
+  "serviceStatus": {
+    "note": "Mevcut bileşen adlarını kullan. Hiç örnek yoksa son 24 saati doldur; varsa ekleme.",
+    "hours": 24,
+    "intervalMinutes": 5,
+    "uptimeTarget": 0.999,
+    "blips": [
+      {
+        "componentHint": "Webhook gönderimi",
+        "hoursAgo": 9.5,
+        "durationMinutes": 12,
+        "state": "Kısmi aksaklık"
+      }
+    ]
+  },
+  "checks": {
+    "planRules": {
+      "Starter": [
+        "courier"
+      ],
+      "Growth": [
+        "courier",
+        "cargo",
+        "sea",
+        "air"
+      ],
+      "Scale": [
+        "courier",
+        "cargo",
+        "sea",
+        "air",
+        "rail"
+      ]
+    },
+    "isolation": {
+      "hubVisibility": {
+        "lale-cicekcilik": [],
+        "lezzet-duragi": [],
+        "cinar-mobilya": [
+          "IST-GBZ",
+          "IST-ESY",
+          "IST-TZL",
+          "IST-PND",
+          "BRS-NLF",
+          "ANK-SNC"
+        ],
+        "mavi-tekstil": [
+          "IST-ESY",
+          "IST-TZL",
+          "IZM-KMP",
+          "IST-UMR"
+        ],
+        "kuzey-yildizi": [
+          "IST-ATS",
+          "IST-MLT",
+          "IST-GBZ",
+          "IST-ESY",
+          "ANK-SNC",
+          "IZM-KMP",
+          "BRS-NLF"
+        ]
+      },
+      "mustNotSee": {
+        "cinar-mobilya": [
+          "IST-ATS",
+          "IST-MLT",
+          "IZM-KMP"
+        ],
+        "mavi-tekstil": [
+          "IST-ATS",
+          "IST-MLT",
+          "IST-GBZ",
+          "ANK-SNC",
+          "BRS-NLF",
+          "IST-PND"
+        ],
+        "lale-cicekcilik": [
+          "*"
+        ],
+        "lezzet-duragi": [
+          "*"
+        ]
+      },
+      "vehicleVisibility": {
+        "cinar-mobilya": [
+          "34 TRV 101",
+          "34 TRV 102",
+          "34 TRV 103",
+          "34 TRV 104",
+          "16 TRV 105"
+        ],
+        "mavi-tekstil": [
+          "34 TRV 201",
+          "35 TRV 202",
+          "34 TRV 203"
+        ],
+        "kuzey-yildizi": [
+          "34 TRV 301",
+          "34 TRV 302",
+          "34 TRV 303",
+          "06 TRV 304",
+          "16 TRV 305"
+        ]
+      }
+    }
+  }
+}
