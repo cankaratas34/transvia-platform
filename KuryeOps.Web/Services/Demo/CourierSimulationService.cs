@@ -31,6 +31,15 @@ public sealed class CourierSimulationOptions
         LiveSimulation && SpeedFactor > 1 ? Math.Max(1, (int)Math.Ceiling(minutes / SpeedFactor)) : minutes;
 
     public int IntervalSeconds { get; set; } = 5;
+
+    /// <summary>
+    /// Simülasyonun hiç ilerletmediği siparişler (sunum vitrini). Açılışta docs/seed/demo-seed.json'daki vitrin siparişleriyle
+    /// (KO-69001…KO-69008) doldurulur; ayrıca Demo:FrozenOrderNos ile eklenebilir. Gerçek kurye konumu ve elle geçişler etkilenmez.
+    /// </summary>
+    public HashSet<string> FrozenOrderNos { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public static IReadOnlyCollection<string> ShowcaseNumbers(Seed.DemoSeed seed) =>
+        seed.ShowcaseOrders.Select(o => o.Number).Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
 }
 
 /// <summary>
@@ -94,6 +103,7 @@ public sealed class CourierSimulationService(
             {
                 d.DeliveryId,
                 d.OrderId,
+                d.Order.OrderNo,
                 d.Status,
                 d.Order.TrackingToken,
                 CourierId = d.CourierId!.Value,
@@ -104,6 +114,8 @@ public sealed class CourierSimulationService(
             })
             .ToListAsync(ct);
 
+        // Vitrin siparişleri sunum boyunca olduğu aşamada kalır: yola çıkarılmaz, hareket ettirilmez, teslim edilmez.
+        if (options.FrozenOrderNos.Count > 0) moving = moving.Where(m => !options.FrozenOrderNos.Contains(m.OrderNo)).ToList();
         foreach (var gone in trips.Keys.Except(moving.Select(m => m.DeliveryId)).ToList())
             trips.TryRemove(gone, out _);
         if (moving.Count == 0) return;

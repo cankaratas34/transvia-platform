@@ -93,6 +93,37 @@ public class CourierSimulationTests
         Assert.Equal("OnTheWay", db.Orders.Select(o => o.OrderStatus.Code).Single());
     }
 
+    [Theory, InlineData("OnTheWay"), InlineData("PickedUp")]
+    public async Task Tick_leaves_frozen_showcase_orders_untouched(string status)
+    {
+        var (sp, name) = Build(status);
+        string orderNo;
+        int locations;
+        using (var db = TestDb.Create(name)) { orderNo = db.Orders.Single().OrderNo; locations = db.CourierLocations.Count(); }
+        var options = new CourierSimulationOptions { SpeedFactor = 100 };
+        options.FrozenOrderNos.Add(orderNo);
+        var sim = new CourierSimulationService(sp.GetRequiredService<IServiceScopeFactory>(), NullLogger<CourierSimulationService>.Instance, options);
+
+        await sim.TickAsync(TimeSpan.FromMinutes(5), CancellationToken.None);
+
+        using var check = TestDb.Create(name);
+        Assert.Equal(status, check.Orders.Select(o => o.OrderStatus.Code).Single());   // vitrin siparişi bitmez
+        Assert.Equal(locations, check.CourierLocations.Count());
+        Assert.Empty(check.DeliveryEvents);
+    }
+
+    [Fact]
+    public void Showcase_numbers_come_from_seed_file()
+    {
+        var seed = KuryeOps.Web.Services.Demo.Seed.DemoSeedFile.Load(
+            KuryeOps.Web.Services.Demo.Seed.DemoSeedFile.DefaultPath(KuryeOps.Tests.Site.SiteFiles.Root));
+        var frozen = CourierSimulationOptions.ShowcaseNumbers(seed);
+        Assert.Contains("KO-69001", frozen);
+        Assert.Contains("KO-69008", frozen);
+        Assert.DoesNotContain("KO-30419", frozen);
+        Assert.DoesNotContain("KO-30757", frozen);
+    }
+
     [Fact]
     public async Task Tick_Skips_Courier_Sending_Real_Location()
     {

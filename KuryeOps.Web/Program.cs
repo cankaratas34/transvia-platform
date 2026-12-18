@@ -273,6 +273,12 @@ if (builder.Configuration.GetValue("Status:Enabled", true))
 // Demo: örnek veriyi yenileme ve canlı kurye hareketi (yalnızca Development)
 var demoOptions = builder.Configuration.GetSection(CourierSimulationOptions.Section).Get<CourierSimulationOptions>() ?? new();
 if (!builder.Environment.IsDevelopment()) demoOptions.LiveSimulation = false; // simülasyon yoksa ETA da ölçeklenmez
+{
+    // Seed vitrin siparişleri simülasyonla bitmesin (bkz. CourierSimulationOptions.FrozenOrderNos).
+    var seedPath = KuryeOps.Web.Services.Demo.Seed.DemoSeedFile.DefaultPath(builder.Environment.ContentRootPath);
+    if (File.Exists(seedPath))
+        demoOptions.FrozenOrderNos.UnionWith(CourierSimulationOptions.ShowcaseNumbers(KuryeOps.Web.Services.Demo.Seed.DemoSeedFile.Load(seedPath)));
+}
 builder.Services.AddSingleton(demoOptions);
 builder.Services.AddScoped<DemoDataService>();
 builder.Services.AddSingleton<TrafficCongestions>();
