@@ -26,3 +26,8 @@ backups/
 
 # Prototip zip'i (açılmış hali docs/prototip altında)
 docs/prototip/*.zip
+
+# Yerel, commit edilmez
+KuryeOps giris bilgileri.txt
+docs/transvia-varliklar/
+seed-passwords.local.txt
