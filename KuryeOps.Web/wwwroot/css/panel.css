@@ -75,3 +75,11 @@
 .scope-choices { border: 0; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-1); }
 .scope-choice { display: flex; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--ink); cursor: pointer; }
 .scope-choice small { color: var(--mut); font-size: var(--fs-xs); }
+
+/* Size gelen bildirimler (uygulama içi). */
+.inbox { margin-bottom: var(--sp-4); }
+.inbox .ph { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.inbox-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.inbox-list li { display: grid; gap: 2px; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1px solid var(--line); }
+.inbox-list li.unread { border-color: var(--a); }
+.inbox-list small { color: var(--mut); }

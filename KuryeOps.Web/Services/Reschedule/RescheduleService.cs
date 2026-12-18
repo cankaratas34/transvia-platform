@@ -191,26 +191,27 @@ public sealed class RescheduleService(KuryeOpsDbContext db, RescheduleLockout lo
         if (reason is { Length: > RescheduleRules.RejectReasonMax }) return RescheduleDecision.InvalidReason;
 
         var now = clock.GetUtcNow().UtcDateTime;
+        // Sipariş alanı (PromisedAt, DeliveryEvents, AuditLogs) yerel saat tutar; bkz. OrderIntakeService.
+        var localNow = clock.GetLocalNow().DateTime;
         request.Status = approve ? "Approved" : "Rejected";
         request.RejectReason = approve ? null : reason;
         request.DecidedAt = now;
         request.DecidedBy = actor.UserName;
         if (approve)
         {
-            var newPromise = TrTime.ToUtc(request.RequestedDate.ToDateTime(request.WindowEnd));
-            request.Order.PromisedAt = DateTime.SpecifyKind(newPromise, DateTimeKind.Utc);
+            request.Order.PromisedAt = request.RequestedDate.ToDateTime(request.WindowEnd);
             var note = $"Teslimat yeniden planlandı: {request.RequestedDate:dd.MM.yyyy} {request.WindowStart:HH\\:mm}-{request.WindowEnd:HH\\:mm} ({actor.UserName})";
             // Sipariş geçmişi teslimat olaylarında; henüz teslimat kaydı yoksa denetim kaydına yazılır.
             if (request.Order.Deliveries.OrderByDescending(d => d.DeliveryId).FirstOrDefault() is { } delivery)
                 db.DeliveryEvents.Add(new DeliveryEvent
                 {
                     DeliveryId = delivery.DeliveryId, OldStatus = delivery.Status, NewStatus = delivery.Status, Note = note,
-                    CreatedAt = now, CreatedBy = actor.UserName
+                    CreatedAt = localNow, CreatedBy = actor.UserName
                 });
             else
                 db.AuditLogs.Add(new AuditLog
                 {
-                    ActionName = "Reschedule", EntityName = "Order", EntityId = request.OrderId.ToString(), Detail = note, CreatedAt = now
+                    ActionName = "Reschedule", EntityName = "Order", EntityId = request.OrderId.ToString(), Detail = note, CreatedAt = localNow
                 });
         }
         await db.SaveChangesAsync(ct);
@@ -282,7 +283,7 @@ public sealed class RescheduleNotifier(KuryeOpsDbContext db, IUserDirectory user
             "rejected" => ("Yeniden planlama reddedildi", $"{order.OrderNo}: {window} talebi reddedildi." + (request.RejectReason is { } r ? $" Neden: {r}" : "")),
             _ => ("Yeni yeniden planlama talebi", $"{order.OrderNo}: alıcı {window} için teslimat istiyor ({RescheduleRules.ReasonLabel(request.ReasonCode)}).")
         };
-        var now = clock.GetUtcNow().UtcDateTime;
+        var now = clock.GetLocalNow().DateTime;
         foreach (var user in recipients)
             db.Notifications.Add(new Notification
             {

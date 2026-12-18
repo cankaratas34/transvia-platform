@@ -43,6 +43,15 @@ public class AuthorizationMatrixTests
     }
 
     [Fact]
+    public void Anonymous_allow_list_has_no_stale_entries()
+    {
+        // B8: izin listesi yalnızca gerçekten açık olan eylemleri içerir; kaldırılan ya da korunan eylem listede kalmaz.
+        var anonymous = Routes.Where(r => r.Anonymous).Select(r => $"{r.Controller}.{r.Action}").ToHashSet();
+        var stale = AnonymousAllowList.Where(n => !anonymous.Contains(n)).ToList();
+        Assert.True(stale.Count == 0, "Listede olup açık olmayan: " + string.Join(", ", stale));
+    }
+
+    [Fact]
     public void All_Controller_Actions_Have_Explicit_Authorization()
     {
         var problems = new List<string>();

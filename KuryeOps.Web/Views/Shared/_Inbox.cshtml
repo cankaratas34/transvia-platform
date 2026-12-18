@@ -1,0 +1,34 @@
+@model (IReadOnlyList<KuryeOps.Web.Services.Notifications.InboxItem> Items, int Unread, bool CanMarkRead)
+@* Oturumdaki kullanıcıya gelen uygulama içi bildirimler (yeniden planlama, teklif, sevkiyat). Zamanlar sipariş alanındaki gibi yerel. *@
+<section class="glass card inbox" aria-labelledby="inbox-h">
+    <div class="ph">
+        <h2 id="inbox-h">Size gelen bildirimler</h2>
+        @if (Model.Unread > 0)
+        {
+            <span class="badge" role="status">@Model.Unread okunmamış</span>
+            @if (Model.CanMarkRead)
+            {
+                <form method="post" action="/Notifications/okundu" asp-antiforgery="true">
+                    <button type="submit" class="btn btn-ghost btn-sm">Tümünü okundu yap</button>
+                </form>
+            }
+        }
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <p class="muted">Size gelen bildirim yok.</p>
+    }
+    else
+    {
+        <ul class="inbox-list">
+            @foreach (var n in Model.Items)
+            {
+                <li class="@(n.IsRead ? "" : "unread")">
+                    <b>@n.Title</b>
+                    <span>@n.Body</span>
+                    <small>@n.CreatedAt.ToString("dd.MM HH:mm")@if (n.OrderId is { } oid && Model.CanMarkRead) { <text> · </text><a href="/Orders/Details/@oid">@n.OrderNo</a> }</small>
+                </li>
+            }
+        </ul>
+    }
+</section>

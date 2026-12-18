@@ -157,11 +157,14 @@ public class RescheduleServiceTests
         var id = (await f.Db.DeliveryRescheduleRequests.SingleAsync()).DeliveryRescheduleRequestId;
         Assert.Equal(RescheduleDecision.Done, await f.Service.DecideAsync(id, approve: true, null, Admin));
         var order = await f.Db.Orders.SingleAsync();
-        Assert.Equal(new DateTime(2026, 12, 19, 15, 0, 0, DateTimeKind.Utc), order.PromisedAt);   // 18:00 İstanbul
+        // Sipariş alanı (PromisedAt, DeliveryEvents, Notifications) yerel saat tutar (OrderIntakeService ile aynı): 19 Aralık 18:00.
+        Assert.Equal(new DateTime(2026, 12, 19, 18, 0, 0), order.PromisedAt);
         var req = await f.Db.DeliveryRescheduleRequests.SingleAsync();
         Assert.Equal(("Approved", "admin@transvia.example"), (req.Status, req.DecidedBy));
         var ev = await f.Db.DeliveryEvents.SingleAsync();
         Assert.Contains("yeniden planlandı", ev.Note);
+        Assert.Equal(new DateTime(2026, 12, 18, 12, 0, 0), ev.CreatedAt);   // 09:00 UTC = 12:00 yerel
+        Assert.All(await f.Db.Notifications.ToListAsync(), n => Assert.Equal(new DateTime(2026, 12, 18, 12, 0, 0), n.CreatedAt));
         Assert.Equal(RescheduleDecision.AlreadyDecided, await f.Service.DecideAsync(id, approve: false, "geç", Admin));
     }
 

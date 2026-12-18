@@ -13,6 +13,7 @@
         </div>
         <a class="btn btn-ghost" asp-action="Index">Yenile</a>
     </div>
+    <partial name="_Inbox" model="@((ViewData["Inbox"] as IReadOnlyList<KuryeOps.Web.Services.Notifications.InboxItem> ?? [], ViewData["Unread"] as int? ?? 0, true))" />
     <section class="glass tbl-wrap">
         <table class="tbl">
             <thead><tr><th scope="col">Zaman</th><th scope="col">Kanal</th><th scope="col">Alıcı</th><th scope="col">Sipariş</th><th scope="col">Mesaj</th><th scope="col">Durum</th></tr></thead>

@@ -185,6 +185,7 @@ builder.Services.AddScoped<KuryeOps.Web.Services.Sla.SlaMonitor>();
 builder.Services.AddHostedService<KuryeOps.Web.Services.Sla.SlaMonitorService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Notifications.IUserDirectory, KuryeOps.Web.Services.Notifications.IdentityUserDirectory>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Notifications.IInbox, KuryeOps.Web.Services.Notifications.Inbox>();
 builder.Services.AddSingleton<KuryeOps.Web.Services.Reschedule.RescheduleLockout>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Reschedule.IRescheduleNotifier, KuryeOps.Web.Services.Reschedule.RescheduleNotifier>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Reschedule.IRescheduleService, KuryeOps.Web.Services.Reschedule.RescheduleService>();

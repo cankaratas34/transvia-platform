@@ -133,7 +133,7 @@ public sealed class QuoteService(KuryeOpsDbContext db, ISiteText texts, TimeProv
             db.Notifications.Add(new Notification
             {
                 UserId = admin, Title = "Yeni teklif talebi", Body = $"{company} ({PlanLabel(plan)}): {name}, {email}",
-                Channel = "InApp", Recipient = admin, DeliveryStatus = "Sent", IsRead = false, CreatedAt = now
+                Channel = "InApp", Recipient = admin, DeliveryStatus = "Sent", IsRead = false, CreatedAt = clock.GetLocalNow().DateTime
             });
         await db.SaveChangesAsync(ct);
         return errors;

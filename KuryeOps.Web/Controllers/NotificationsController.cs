@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.ViewModels;
@@ -10,11 +11,11 @@ namespace KuryeOps.Web.Controllers;
 
 /// <summary>Müşteriye giden (simüle) e-posta ve SMS'ler. Mağaza personeli yalnızca kendi siparişlerininkini görür.</summary>
 [Authorize(Roles = Roles.Admin + "," + Roles.Dispatcher + "," + Roles.MerchantStaff)]
-public sealed class NotificationsController(KuryeOpsDbContext db) : Controller
+public sealed class NotificationsController(KuryeOpsDbContext db, KuryeOps.Web.Services.Notifications.IInbox inbox) : Controller
 {
     private const int Limit = 100;
 
-    [HttpGet]
+    [HttpGet("/Notifications")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var scope = PanelScope.For(User)!;
@@ -27,6 +28,17 @@ public sealed class NotificationsController(KuryeOpsDbContext db) : Controller
             .Select(n => new NotificationRow(n.CreatedAt, n.Channel, n.Recipient, n.Title, n.Body,
                 n.Order != null ? n.Order.OrderNo : null, n.DeliveryStatus))
             .ToListAsync(ct);
+        var me = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier) ?? "";
+        ViewData["Inbox"] = await inbox.ListAsync(me, ct: ct);
+        ViewData["Unread"] = await inbox.UnreadAsync(me, ct);
         return View(rows);
+    }
+
+    /// <summary>Oturumdaki kullanıcının uygulama içi bildirimlerini okundu yapar (başkasınınkine dokunmaz).</summary>
+    [HttpPost("/Notifications/okundu"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkRead(CancellationToken ct)
+    {
+        await inbox.MarkAllReadAsync(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier) ?? "", ct);
+        return Redirect("/Notifications");
     }
 }
