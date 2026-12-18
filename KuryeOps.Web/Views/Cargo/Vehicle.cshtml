@@ -1,0 +1,19 @@
+@model KuryeOps.Web.Services.Cargo.CargoVehicleRow
+@{
+    ViewData["Title"] = Model.PlateNo;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/cargo.css" asp-append-version="true" />
+}
+<div class="kg">
+    <header class="kg-head">
+        <h1>@Model.PlateNo</h1>
+        <a class="kg-btn" href="/Kargo/araclar">Araç listesine dön</a>
+    </header>
+    <dl class="kg-card glass">
+        <dt>Tür</dt><dd>@Model.Kind</dd>
+        <dt>Kapasite</dt><dd>@Model.CapacityKg.ToString("N0", new System.Globalization.CultureInfo("tr-TR")) kg</dd>
+        <dt>Bağlı şube</dt><dd>@(Model.HubName ?? "Atanmamış")</dd>
+        <dt>Durum</dt><dd>@Model.StatusLabel</dd>
+    </dl>
+</div>

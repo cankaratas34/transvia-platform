@@ -92,7 +92,7 @@ public sealed record CargoScope(string ActorRole, int? MerchantId, string? Couri
 
 public sealed record CreateCargoRequest(string SenderName, string? SenderPhone, string RecipientName, string? RecipientPhone,
     string District, string Neighbourhood, string AddressLine, decimal WeightKg, decimal Desi, string OriginHubCode,
-    decimal? Lat = null, decimal? Lon = null);
+    decimal? Lat = null, decimal? Lon = null, int? VehicleId = null);
 
 public sealed record CargoCreated(int CargoShipmentId, string TrackingNo, string TrackingToken, string? ZoneName, string? CourierName);
 
@@ -141,7 +141,11 @@ public interface ICargoService
     Task<IReadOnlyList<CargoRouteStop>> CourierRouteAsync(CargoScope scope, CancellationToken ct = default);
     Task<CargoTrackingView?> TrackAsync(string token, CancellationToken ct = default);
     Task<IReadOnlyList<(int Id, string Name)>> ZonesAsync(CancellationToken ct = default);
-    Task<IReadOnlyList<(string Code, string Name)>> BranchesAsync(CancellationToken ct = default);
+    /// <summary>Kabul şubesi seçicisi: kapsamın görebildiği şubeler (<see cref="CargoVisibility"/>).</summary>
+    Task<IReadOnlyList<(string Code, string Name)>> BranchesAsync(CargoScope scope, CancellationToken ct = default);
+    Task<IReadOnlyList<CargoVehicleRow>> VehiclesAsync(CargoScope scope, CancellationToken ct = default);
+    /// <summary>Kapsam dışındaki araç için null (sayfada 404).</summary>
+    Task<CargoVehicleRow?> VehicleAsync(int id, CargoScope scope, CancellationToken ct = default);
     Task<IReadOnlyList<(string District, string Neighbourhood)>> AreasAsync(CancellationToken ct = default);
 }
 
@@ -159,6 +163,11 @@ public sealed class CargoService(KuryeOpsDbContext db, TimeProvider clock) : ICa
     {
         var hub = await db.CargoHubs.FirstOrDefaultAsync(h => h.Code == r.OriginHubCode && h.IsActive, ct)
                   ?? throw new CargoValidationException("Kabul şubesi bulunamadı.");
+        var staff = new CargoScope(Roles.MerchantStaff, merchantId, null);
+        if (!await (await CargoVisibility.HubsAsync(db, staff, ct)).AnyAsync(h => h.CargoHubId == hub.CargoHubId, ct))
+            throw new CargoValidationException("Bu şube firmanızın sözleşmesinde yok.");
+        if (r.VehicleId is { } vehicleId && !await CargoVisibility.Vehicles(db.CargoVehicles, staff).AnyAsync(v => v.CargoVehicleId == vehicleId, ct))
+            throw new CargoValidationException("Bu araç firmanıza ait değil.");
         if (r.WeightKg <= 0 || r.Desi <= 0) throw new CargoValidationException("Ağırlık ve desi sıfırdan büyük olmalı.");
 
         // Otomatik bölge: alıcının ilçe + mahallesi (Türkçe harf duyarsız).
@@ -192,7 +201,7 @@ public sealed class CargoService(KuryeOpsDbContext db, TimeProvider clock) : ICa
             RecipientName = r.RecipientName.Trim(), RecipientPhone = Blank(r.RecipientPhone),
             District = r.District.Trim(), Neighbourhood = r.Neighbourhood.Trim(), AddressLine = r.AddressLine.Trim(),
             Lat = r.Lat ?? area?.CenterLat ?? hub.Lat, Lon = r.Lon ?? area?.CenterLon ?? hub.Lon,
-            WeightKg = r.WeightKg, Desi = r.Desi, Status = CargoStatuses.Accepted, OriginHubId = hub.CargoHubId,
+            WeightKg = r.WeightKg, Desi = r.Desi, Status = CargoStatuses.Accepted, OriginHubId = hub.CargoHubId, CargoVehicleId = r.VehicleId,
             DistributionZoneId = area?.DistributionZoneId, CourierUserId = courierId,
             CreatedAt = now, UpdatedAt = now, RowVersion = new byte[8]
         };
@@ -313,11 +322,13 @@ public sealed class CargoService(KuryeOpsDbContext db, TimeProvider clock) : ICa
 
     public async Task<CargoMap> MapAsync(CargoScope scope, CancellationToken ct = default)
     {
-        var hubs = await db.CargoHubs.Where(h => h.IsActive).OrderBy(h => h.CargoHubId).ToListAsync(ct);
+        var hubs = await (await CargoVisibility.HubsAsync(db, scope, ct)).OrderBy(h => h.CargoHubId).ToListAsync(ct);
         var open = await Visible(scope).Include(s => s.DistributionZone).Where(s => s.Status != CargoStatuses.Delivered || s.DeliveredAt > Now.AddHours(-12))
             .OrderByDescending(s => s.CreatedAt).Take(500).ToListAsync(ct);
-        var transfer = hubs.FirstOrDefault(h => h.Kind == "Transfer");
-        var byId = hubs.ToDictionary(h => h.CargoHubId);
+        // Konum hesabı tüm şubelerle yapılır (aktarmadaki kargo da doğru yerde görünsün); haritaya yalnızca görünür şubeler çizilir.
+        var all = await db.CargoHubs.Where(h => h.IsActive).OrderBy(h => h.CargoHubId).ToListAsync(ct);
+        var transfer = all.FirstOrDefault(h => h.Kind == "Transfer");
+        var byId = all.ToDictionary(h => h.CargoHubId);
 
         (double, double) Pos(CargoShipment s)
         {
@@ -404,8 +415,20 @@ public sealed class CargoService(KuryeOpsDbContext db, TimeProvider clock) : ICa
         (await db.DistributionZones.Where(z => z.IsActive).OrderBy(z => z.ZoneName).Select(z => new { z.DistributionZoneId, z.ZoneName }).ToListAsync(ct))
             .Select(z => (z.DistributionZoneId, z.ZoneName)).ToList();
 
-    public async Task<IReadOnlyList<(string Code, string Name)>> BranchesAsync(CancellationToken ct = default) =>
-        (await db.CargoHubs.Where(h => h.IsActive && h.Kind == "Branch").OrderBy(h => h.HubName).Select(h => new { h.Code, h.HubName }).ToListAsync(ct))
+    public async Task<IReadOnlyList<CargoVehicleRow>> VehiclesAsync(CargoScope scope, CancellationToken ct = default) =>
+        (await VehicleRows(scope).ToListAsync(ct)).Select(Row).ToList();
+
+    public async Task<CargoVehicleRow?> VehicleAsync(int id, CargoScope scope, CancellationToken ct = default) =>
+        await VehicleRows(scope).Where(v => v.CargoVehicleId == id).FirstOrDefaultAsync(ct) is { } v ? Row(v) : null;
+
+    private IQueryable<CargoVehicle> VehicleRows(CargoScope scope) =>
+        CargoVisibility.Vehicles(db.CargoVehicles.AsNoTracking().Include(v => v.HomeHub).Include(v => v.Merchant), scope).OrderBy(v => v.PlateNo);
+
+    private static CargoVehicleRow Row(CargoVehicle v) => new(v.CargoVehicleId, v.PlateNo, v.VehicleKind, v.CapacityKg, v.Status,
+        CargoVisibility.StatusLabel(v.Status), v.HomeHub?.HubName, v.Merchant?.MerchantName);
+
+    public async Task<IReadOnlyList<(string Code, string Name)>> BranchesAsync(CargoScope scope, CancellationToken ct = default) =>
+        (await (await CargoVisibility.HubsAsync(db, scope, ct)).Where(h => h.Kind == "Branch").OrderBy(h => h.HubName).Select(h => new { h.Code, h.HubName }).ToListAsync(ct))
             .Select(h => (h.Code, h.HubName)).ToList();
 
     public async Task<IReadOnlyList<(string District, string Neighbourhood)>> AreasAsync(CancellationToken ct = default) =>

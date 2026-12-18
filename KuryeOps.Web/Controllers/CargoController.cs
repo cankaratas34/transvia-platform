@@ -53,7 +53,8 @@ public sealed class CargoController(ICargoService cargo, IModeAccess modes, Kury
             Items = await cargo.ListAsync(scope, filter, ct),
             Selected = id is { } i ? await cargo.GetAsync(i, scope, ct) : null,
             Zones = await cargo.ZonesAsync(ct),
-            Branches = await cargo.BranchesAsync(ct),
+            Branches = await cargo.BranchesAsync(scope, ct),
+            Vehicles = await cargo.VehiclesAsync(scope, ct),
             Areas = await cargo.AreasAsync(ct),
             Merchants = scope.MerchantId is null
                 ? await db.Merchants.Where(m => m.IsActive).OrderBy(m => m.MerchantName).Select(m => new ValueTuple<int, string>(m.MerchantId, m.MerchantName)).ToListAsync(ct)
@@ -77,7 +78,8 @@ public sealed class CargoController(ICargoService cargo, IModeAccess modes, Kury
         try
         {
             var created = await cargo.CreateAsync(new CreateCargoRequest(input.SenderName!, input.SenderPhone, input.RecipientName!, input.RecipientPhone,
-                input.District!, input.Neighbourhood!, input.AddressLine!, input.WeightKg!.Value, input.Desi!.Value, input.OriginHubCode!), merchantId!.Value, Actor, ct);
+                input.District!, input.Neighbourhood!, input.AddressLine!, input.WeightKg!.Value, input.Desi!.Value, input.OriginHubCode!,
+                VehicleId: input.VehicleId), merchantId!.Value, Actor, ct);
             TempData["Flash"] = created.ZoneName is null
                 ? $"{created.TrackingNo} kabul edildi. Mahalle bir dağıtım bölgesine bağlı değil."
                 : $"{created.TrackingNo} kabul edildi · {created.ZoneName}{(created.CourierName is { } c ? " · " + c : "")}.";
@@ -88,6 +90,23 @@ public sealed class CargoController(ICargoService cargo, IModeAccess modes, Kury
             ModelState.AddModelError("", ex.Message);
             return View("Index", await BuildAsync(new CargoFilter(), null, input, ct));
         }
+    }
+
+    // ---------- araçlar ----------
+
+    [HttpGet("/Kargo/araclar"), Authorize(Roles = Desk)]
+    public async Task<IActionResult> Vehicles(CancellationToken ct)
+    {
+        if (await UpgradeAsync(ct) is { } up) return up;
+        return View(await cargo.VehiclesAsync(Scope, ct));
+    }
+
+    /// <summary>Başka firmanın aracı ya da olmayan araç: 404 (varlığı sızmaz).</summary>
+    [HttpGet("/Kargo/araclar/{id:int}"), Authorize(Roles = Desk)]
+    public async Task<IActionResult> Vehicle(int id, CancellationToken ct)
+    {
+        if (await UpgradeAsync(ct) is { } up) return up;
+        return await cargo.VehicleAsync(id, Scope, ct) is { } v ? View(v) : NotFound();
     }
 
     public sealed class StatusInput
@@ -159,6 +178,9 @@ public sealed class CargoCreateInput
     [Required(ErrorMessage = "Kabul şubesi seçilmelidir.")]
     public string? OriginHubCode { get; set; }
 
+    /// <summary>İsteğe bağlı: firmanın kendi aracı.</summary>
+    public int? VehicleId { get; set; }
+
     [Required(ErrorMessage = "Gönderici adı zorunlu."), StringLength(100)]
     public string? SenderName { get; set; }
 
@@ -192,6 +214,7 @@ public sealed class CargoIndexViewModel
     public CargoDetail? Selected { get; init; }
     public IReadOnlyList<(int Id, string Name)> Zones { get; init; } = [];
     public IReadOnlyList<(string Code, string Name)> Branches { get; init; } = [];
+    public IReadOnlyList<CargoVehicleRow> Vehicles { get; init; } = [];
     public IReadOnlyList<(string District, string Neighbourhood)> Areas { get; init; } = [];
     public IReadOnlyList<(int Id, string Name)> Merchants { get; init; } = [];
     public CargoCreateInput Input { get; init; } = new();

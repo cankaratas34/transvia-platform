@@ -47,7 +47,9 @@ public class HttpPipelineTests
         public Task<KuryeOps.Web.Services.Cargo.CargoMap> MapAsync(KuryeOps.Web.Services.Cargo.CargoScope s, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<IReadOnlyList<KuryeOps.Web.Services.Cargo.CargoRouteStop>> CourierRouteAsync(KuryeOps.Web.Services.Cargo.CargoScope s, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<IReadOnlyList<(int Id, string Name)>> ZonesAsync(CancellationToken ct = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<(string Code, string Name)>> BranchesAsync(CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<(string Code, string Name)>> BranchesAsync(KuryeOps.Web.Services.Cargo.CargoScope scope, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<KuryeOps.Web.Services.Cargo.CargoVehicleRow>> VehiclesAsync(KuryeOps.Web.Services.Cargo.CargoScope scope, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<KuryeOps.Web.Services.Cargo.CargoVehicleRow?> VehicleAsync(int id, KuryeOps.Web.Services.Cargo.CargoScope scope, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<IReadOnlyList<(string District, string Neighbourhood)>> AreasAsync(CancellationToken ct = default) => throw new NotSupportedException();
     }
 

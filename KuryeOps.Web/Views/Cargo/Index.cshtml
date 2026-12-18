@@ -15,6 +15,7 @@
     <partial name="_Flash" />
     <header class="kg-head">
         <h1>Kargo</h1>
+        <a class="kg-btn" href="/Kargo/araclar">Araçlar</a>
         <dl class="kg-stats" aria-label="Özet">
             <div><dt>Açık kargo</dt><dd>@Model.OpenCount</dd></div>
             <div><dt>Dağıtımda</dt><dd>@Model.OutCount</dd></div>
@@ -142,7 +143,23 @@
                                 <option value="@b.Code" selected="@(Model.Input.OriginHubCode == b.Code)">@b.Name</option>
                             }
                         </select>
+                        @if (Model.Branches.Count == 0)
+                        {
+                            <small class="kg-mut">Firmanızın sözleşmeli şubesi yok. Şube sözleşmesi için Transvia ile görüşün.</small>
+                        }
                     </label>
+                    @if (Model.Vehicles.Count > 0)
+                    {
+                        <label>Araç (isteğe bağlı)
+                            <select name="VehicleId">
+                                <option value="">Araç seçilmedi</option>
+                                @foreach (var v in Model.Vehicles)
+                                {
+                                    <option value="@v.Id" selected="@(Model.Input.VehicleId == v.Id)">@v.PlateNo · @v.Kind</option>
+                                }
+                            </select>
+                        </label>
+                    }
                     <label>Gönderici<input name="SenderName" value="@Model.Input.SenderName" required maxlength="100" /></label>
                     <label>Gönderici telefonu<input name="SenderPhone" value="@Model.Input.SenderPhone" maxlength="20" inputmode="tel" /></label>
                     <label>Alıcı<input name="RecipientName" value="@Model.Input.RecipientName" required maxlength="100" /></label>
