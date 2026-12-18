@@ -10,7 +10,7 @@ namespace KuryeOps.Web.Infrastructure;
 /// </summary>
 public static partial class DevCommands
 {
-    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan", "record-feeds"];
+    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan", "record-feeds", "seed-demo"];
 
     public static async Task<bool> TryRunAsync(WebApplication app, string[] args)
     {
@@ -35,6 +35,10 @@ public static partial class DevCommands
                     // Canlı akıştan kayıt: `-- record-feeds <sea|air|rail> [dakika]` → data/replay/<mod>.json
                     await RecordFeedsAsync(scope.ServiceProvider, app.Environment.ContentRootPath, args.SkipWhile(a => a != "record-feeds").Skip(1).ToArray());
                     break;
+                case "seed-demo":
+                    // Demo seed: `-- seed-demo [dosya.json]`; yalnızca ekler, ikinci çalıştırmada satır eklenmez.
+                    await SeedDemoAsync(scope.ServiceProvider, app.Environment.ContentRootPath, args.SkipWhile(a => a != "seed-demo").Skip(1).FirstOrDefault());
+                    break;
                 case "generate-er":
                     await GenerateErAsync(scope.ServiceProvider, app.Environment.ContentRootPath);
                     break;
@@ -55,6 +59,27 @@ public static partial class DevCommands
             Environment.ExitCode = 1;
         }
         return true;
+    }
+
+    private static async Task SeedDemoAsync(IServiceProvider sp, string contentRoot, string? path)
+    {
+        path = Path.GetFullPath(path ?? KuryeOps.Web.Services.Demo.Seed.DemoSeedFile.DefaultPath(contentRoot));
+        if (!File.Exists(path)) throw new InvalidOperationException($"Seed dosyası bulunamadı: {path}");
+        var configured = sp.GetRequiredService<IConfiguration>()["Seed:DemoPassword"];
+        var passwordFile = KuryeOps.Web.Services.Demo.Seed.SeedPassword.PathFor(contentRoot);
+        var password = KuryeOps.Web.Services.Demo.Seed.SeedPassword.Resolve(configured, passwordFile);
+        var report = await sp.GetRequiredService<KuryeOps.Web.Services.Demo.Seed.IDemoSeedLoader>()
+            .LoadAsync(KuryeOps.Web.Services.Demo.Seed.DemoSeedFile.Load(path), password);
+
+        // Şifre ekrana yazılmaz; yalnızca nerede olduğu söylenir.
+        Console.WriteLine($"Demo seed yüklendi: {report.Inserted.Values.Sum()} satır eklendi.");
+        foreach (var (table, n) in report.Inserted.Where(x => x.Value > 0)) Console.WriteLine($"  {table}: {n}");
+        foreach (var s in report.Skipped) Console.WriteLine("  Atlandı: " + s);
+        foreach (var n in report.Notes) Console.WriteLine("  Not: " + n);
+        Console.WriteLine("Demo girişleri: " + string.Join(", ", report.DemoEmails));
+        Console.WriteLine(string.IsNullOrWhiteSpace(configured)
+            ? $"Şifre {Path.GetFileName(passwordFile)} dosyasında (gitignore'da)."
+            : "Şifre: Seed:DemoPassword ayarı (user-secrets).");
     }
 
     private static async Task ProvisionDemoStoreAsync(IServiceProvider sp, string contentRoot)

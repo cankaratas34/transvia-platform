@@ -2,6 +2,7 @@ using System.Security.Claims;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Infrastructure;
 using KuryeOps.Web.Services.Demo;
+using KuryeOps.Web.Services.Demo.Seed;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -46,6 +47,18 @@ public sealed class DemoControlController(IIncidentSimulator simulator) : Contro
     {
         await simulator.ResetAsync(ct);
         return Flash("Demo sıfırlandı: örnek veri şimdiki saate göre yeniden kuruldu, sıkışıklıklar kaldırıldı.");
+    }
+
+    /// <summary>docs/seed/demo-seed.json'u yükler: yalnızca ekler, var olan kayda dokunmaz; ikinci kez basınca satır eklenmez.</summary>
+    [HttpPost("seed-yukle"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> LoadSeed([FromServices] IDemoSeedLoader loader, [FromServices] IConfiguration config,
+        [FromServices] IWebHostEnvironment env, CancellationToken ct)
+    {
+        var path = DemoSeedFile.DefaultPath(env.ContentRootPath);
+        if (!System.IO.File.Exists(path)) return Flash("Seed dosyası bulunamadı: docs/seed/demo-seed.json", ok: false);
+        var password = SeedPassword.Resolve(config["Seed:DemoPassword"], SeedPassword.PathFor(env.ContentRootPath));
+        var report = await loader.LoadAsync(DemoSeedFile.Load(path), password, ct);
+        return Flash(DemoSeedFile.Summary(report));
     }
 
     private IActionResult Flash(string message, bool ok = true)

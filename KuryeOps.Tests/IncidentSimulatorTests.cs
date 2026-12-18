@@ -271,6 +271,7 @@ public class IncidentSimulatorTests
         { "POST", "/DemoKontrol/ariza" },
         { "POST", "/DemoKontrol/hiz" },
         { "POST", "/DemoKontrol/sifirla" },
+        { "POST", "/DemoKontrol/seed-yukle" },
         { "POST", "/Demo/Refresh" }
     };
 

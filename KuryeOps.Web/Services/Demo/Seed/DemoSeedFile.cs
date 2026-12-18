@@ -183,6 +183,18 @@ public static class DemoSeedFile
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip };
 
+    /// <summary>Depo kökündeki docs/seed/demo-seed.json (içerik kökü KuryeOps.Web).</summary>
+    public static string DefaultPath(string contentRoot) => Path.GetFullPath(Path.Combine(contentRoot, "..", "docs", "seed", "demo-seed.json"));
+
+    /// <summary>Demo kontrol ekranındaki kısa sonuç iletisi.</summary>
+    public static string Summary(SeedReport report)
+    {
+        var total = report.Inserted.Values.Sum();
+        if (total == 0 && report.Skipped.Count == 0) return "Demo verisi zaten yüklü; yeni satır eklenmedi.";
+        var text = $"Demo verisi yüklendi: {total.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))} satır eklendi.";
+        return report.Skipped.Count == 0 ? text : text + $" {report.Skipped.Count} bölüm atlandı; ayrıntı için seed-demo komutunu çalıştırın.";
+    }
+
     public static DemoSeed Load(string path) =>
         JsonSerializer.Deserialize<DemoSeed>(File.ReadAllText(path), Options) ?? throw new InvalidDataException("Seed dosyası boş: " + path);
 }

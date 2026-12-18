@@ -186,6 +186,9 @@ builder.Services.AddHostedService<KuryeOps.Web.Services.Sla.SlaMonitorService>()
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Notifications.IUserDirectory, KuryeOps.Web.Services.Notifications.IdentityUserDirectory>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Notifications.IInbox, KuryeOps.Web.Services.Notifications.Inbox>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Demo.Seed.ISeedUsers, KuryeOps.Web.Services.Demo.Seed.IdentitySeedUsers>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Demo.Seed.ISchemaProbe, KuryeOps.Web.Services.Demo.Seed.SqlSchemaProbe>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Demo.Seed.IDemoSeedLoader, KuryeOps.Web.Services.Demo.Seed.DemoSeedLoader>();
 builder.Services.AddSingleton<KuryeOps.Web.Services.Reschedule.RescheduleLockout>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Reschedule.IRescheduleNotifier, KuryeOps.Web.Services.Reschedule.RescheduleNotifier>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Reschedule.IRescheduleService, KuryeOps.Web.Services.Reschedule.RescheduleService>();

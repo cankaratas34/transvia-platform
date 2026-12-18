@@ -84,6 +84,11 @@
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-ghost dc-big">Demoyu sıfırla</button>
             </form>
+            <form method="post" action="/DemoKontrol/seed-yukle" class="dc-form" data-veil="Demo verisi yükleniyor">
+                @Html.AntiForgeryToken()
+                <p>Yedi firma, şubeler, araçlar, üç haftalık kurye geçmişi, kargo ve yük sevkiyatları eklenir. Var olan kayıtlar değişmez; ikinci kez basınca yeni satır eklenmez.</p>
+                <button type="submit" class="btn btn-ghost dc-big">Demo verisini yükle</button>
+            </form>
         </section>
     </div>
 </div></div>
