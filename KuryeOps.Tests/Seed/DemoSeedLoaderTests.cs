@@ -123,7 +123,8 @@ public class DemoSeedLoaderTests
         var second = await f.Loader.LoadAsync(SeedFile, Password);
         Assert.Equal(before, Counts(f.Db));
         Assert.Equal(usersBefore, f.Users.Users.Count);
-        Assert.Equal(0, second.Inserted.Values.Sum());
+        Assert.True(second.Inserted.Values.Sum() == 0,
+            "İkinci çalıştırmada eklenen: " + string.Join(", ", second.Inserted.Where(x => x.Value > 0).Select(x => $"{x.Key}={x.Value}")));
     }
 
     [Fact]
@@ -190,6 +191,27 @@ public class DemoSeedLoaderTests
         Assert.Equal(pw, SeedPassword.Resolve(null, file));       // ikinci çalıştırma aynı şifreyi kullanır
         Assert.Equal("Ayar-Parola-1!", SeedPassword.Resolve("Ayar-Parola-1!", file));
         Assert.Contains("seed-passwords.local.txt", File.ReadAllText(Path.Combine(SiteFiles.Root, "..", ".gitignore")));
+    }
+
+    [Fact]
+    public async Task Every_seed_cargo_has_a_distribution_zone_of_its_delivery_hub()
+    {
+        var (f, _) = await LoadedAsync();
+        var cargo = f.Db.CargoShipments.Include(c => c.DistributionZone).ToList();
+        Assert.NotEmpty(cargo);
+        Assert.All(cargo, c =>
+        {
+            Assert.True(c.DistributionZoneId is not null, c.TrackingNo + ": bölge yok");
+            Assert.Equal(c.DestinationHubId ?? c.OriginHubId, c.DistributionZone!.CargoHubId);
+        });
+        // Bölge kodları tekil ve 12 karakteri aşmaz (UQ_DistributionZones_Code, NVARCHAR(12)).
+        var codes = f.Db.DistributionZones.Select(z => z.Code).ToList();
+        Assert.Equal(codes.Count, codes.Distinct().Count());
+        Assert.All(codes, c => Assert.True(c.Length <= 12, c));
+        // İkinci yükleme yeni bölge eklemez.
+        var zones = f.Db.DistributionZones.Count();
+        await f.Loader.LoadAsync(SeedFile, Password);
+        Assert.Equal(zones, f.Db.DistributionZones.Count());
     }
 
     [Fact]

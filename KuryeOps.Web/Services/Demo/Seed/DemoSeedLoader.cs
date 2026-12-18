@@ -76,7 +76,7 @@ public sealed partial class DemoSeedLoader(KuryeOpsDbContext db, ISeedUsers user
         localNow = TrTime.Now(clock);
         today = ReportRules.TodayIstanbul(clock);
         foreach (var key in new[] { "Merchants", "Subscriptions", "Zones", "CargoHubs", "MerchantCargoHubs", "CargoVehicles", "Users", "Couriers",
-                     "Customers", "Orders", "Deliveries", "DeliveryEvents", "Ratings", "DeliveryRescheduleRequests", "CargoShipments", "CargoEvents",
+                     "Customers", "Orders", "Deliveries", "DeliveryEvents", "Ratings", "DeliveryRescheduleRequests", "DistributionZones", "CargoShipments", "CargoEvents",
                      "Locations", "Carriers", "TransportUnits", "Shipments", "QuoteRequests", "Notifications", "ServiceHealthSamples" })
             inserted[key] = 0;
 
@@ -516,6 +516,7 @@ public sealed partial class DemoSeedLoader(KuryeOpsDbContext db, ISeedUsers user
             var last = c.CreatedDaysAgo == 0 ? utcNow.AddMinutes(-20) : Min(created.AddHours(Math.Min(20 * path.Length, c.CreatedDaysAgo * 24 - 1)), utcNow.AddMinutes(-20));
             var at = (int i) => path.Length == 1 ? created : created.AddMinutes((last - created).TotalMinutes * i / (path.Length - 1));
             var near = dest ?? origin;
+            var zone = await ZoneForCargoAsync(c, near, ct);
             var jitter = (StableNumber(c.Reference) % 200 - 100) / 10000m;
             var shipment = new CargoShipment
             {
@@ -524,6 +525,7 @@ public sealed partial class DemoSeedLoader(KuryeOpsDbContext db, ISeedUsers user
                 Neighbourhood = c.Neighborhood, AddressLine = $"{c.Neighborhood} Mah., Örnek Sk. No: 5, {c.District}/{c.City}",
                 Lat = near.Lat + jitter, Lon = near.Lon - jitter, WeightKg = c.WeightKg, Desi = Math.Max(1, Math.Round(c.WeightKg * 0.8m, 2)),
                 Status = status, OriginHubId = origin.CargoHubId, DestinationHubId = dest?.CargoHubId, CargoVehicleId = vehicle?.CargoVehicleId,
+                DistributionZone = zone,
                 CreatedAt = created, UpdatedAt = at(path.Length - 1), DeliveredAt = status == CargoStatuses.Delivered ? at(path.Length - 1) : null,
                 RowVersion = new byte[8]
             };
@@ -541,6 +543,37 @@ public sealed partial class DemoSeedLoader(KuryeOpsDbContext db, ISeedUsers user
             }
         }
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Kargonun dağıtım bölgesi ("bölge yok" görünmesin): (1) alıcının ilçe + mahallesi tanımlı bir bölgedeyse ve o bölge teslim
+    /// şubesine bağlıysa o bölge; (2) teslim şubesinin (varış, yoksa kabul) etkin ilk bölgesi; (3) yoksa o şube için yeni bölge
+    /// "DZ-{şube kodu}" (yalnız ekleme; aynı kodla ikinci kez eklenmez). Var olan bölgeye ya da mahalleye dokunulmaz.
+    /// </summary>
+    private async Task<DistributionZone> ZoneForCargoAsync(SeedCargo c, CargoHub hub, CancellationToken ct)
+    {
+        var area = await db.DistributionZoneAreas.Include(a => a.DistributionZone)
+            .FirstOrDefaultAsync(a => a.District == c.District && a.Neighbourhood == c.Neighborhood && a.DistributionZone.IsActive
+                                      && a.DistributionZone.CargoHubId == hub.CargoHubId, ct);
+        if (area is not null) return area.DistributionZone;
+        var local = db.DistributionZones.Local.Where(z => z.CargoHubId == hub.CargoHubId && z.IsActive).OrderBy(z => z.DistributionZoneId).FirstOrDefault();
+        if (local is not null) return local;
+        var existing = await db.DistributionZones.Where(z => z.CargoHubId == hub.CargoHubId && z.IsActive).OrderBy(z => z.DistributionZoneId).FirstOrDefaultAsync(ct);
+        if (existing is not null) return existing;
+        var code = ZoneCode(hub.Code);
+        var zone = db.DistributionZones.Local.FirstOrDefault(z => z.Code == code) ?? await db.DistributionZones.FirstOrDefaultAsync(z => z.Code == code, ct);
+        if (zone is not null) return zone;
+        zone = new DistributionZone { Code = code, ZoneName = $"{hub.HubName} dağıtım", District = hub.District, CargoHubId = hub.CargoHubId, IsActive = true };
+        db.DistributionZones.Add(zone);
+        Count("DistributionZones");
+        return zone;
+    }
+
+    /// <summary>"IST-ESY" → "DZ-ISTESY" (UQ_DistributionZones_Code, en fazla 12 karakter).</summary>
+    public static string ZoneCode(string hubCode)
+    {
+        var compact = new string(hubCode.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        return ("DZ-" + compact)[..Math.Min(12, 3 + compact.Length)];
     }
 
     private readonly Dictionary<int, HashSet<string>> modeCache = new();
