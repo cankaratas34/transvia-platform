@@ -58,7 +58,7 @@
 .tv .logo img { display: block; width: 172px; height: 46px; }
 .tv .site-nav { display: flex; flex-wrap: wrap; gap: 8px 28px; flex: 1; }
 .tv .site-nav a { color: var(--tv-ink); font-weight: 500; font-size: 15px; }
-.tv .signin { margin-left: auto; }
+.tv .signin { margin-left: auto; white-space: nowrap; flex-shrink: 0; }
 .tv .menu-toggle { display: none; }
 
 /* Hero */
@@ -274,6 +274,7 @@
 .tv .legend i.avg { background: var(--tv-navy); }
 .tv .legend i.p95 { background: var(--tv-amber); }
 .tv .chart-svg { width: 100%; height: auto; margin-top: 12px; }
+.tv .chart-empty { min-height: 160px; display: grid; place-items: center; text-align: center; color: var(--tv-muted); border: 1px dashed var(--tv-line); border-radius: var(--r-md); margin: 12px 0 0; padding: 16px; }
 .tv .chart-svg .grid { stroke: var(--tv-line); stroke-width: 1; }
 .tv .chart-svg .lbl { font-size: 12px; fill: var(--tv-muted-2); }
 .tv .chart-svg polyline { fill: none; stroke-width: 2.5; stroke-linejoin: round; }

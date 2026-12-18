@@ -461,6 +461,7 @@
     "sub": "Live availability and performance of Transvia services. This page refreshes automatically every 60 seconds.",
     "upd": "Last check:",
     "nodata": "No measurements yet.",
+    "collecting": "Collecting data. The first measurements will appear here within a few minutes.",
     "ok_t": "All systems operational",
     "ok_p": "No known issues right now. Every service responded at the last check.",
     "warn_t": "Some services are experiencing degraded performance",

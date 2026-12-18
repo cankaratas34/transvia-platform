@@ -101,6 +101,8 @@ public sealed class SiteContent
         public string Sub { get; init; } = "";
         public string Upd { get; init; } = "";
         public string Nodata { get; init; } = "";
+        /// <summary>24 saatlik grafikte henüz örnek yokken gösterilen açıklama.</summary>
+        public string Collecting { get; init; } = "";
         [JsonPropertyName("ok_t")] public string OkTitle { get; init; } = "";
         [JsonPropertyName("ok_p")] public string OkText { get; init; } = "";
         [JsonPropertyName("warn_t")] public string WarnTitle { get; init; } = "";

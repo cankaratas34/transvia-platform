@@ -461,6 +461,7 @@
     "sub": "Transvia hizmetlerinin anlık erişilebilirlik ve performans bilgileri. Sayfa 60 saniyede bir otomatik yenilenir.",
     "upd": "Son kontrol:",
     "nodata": "Henüz ölçüm yok.",
+    "collecting": "Veri toplanıyor. İlk ölçümler birkaç dakika içinde burada görünür.",
     "ok_t": "Tüm sistemler normal çalışıyor",
     "ok_p": "Şu anda bilinen bir sorun yok. Tüm hizmetler son kontrolde yanıt verdi.",
     "warn_t": "Bazı hizmetlerde performans düşüşü yaşanıyor",
