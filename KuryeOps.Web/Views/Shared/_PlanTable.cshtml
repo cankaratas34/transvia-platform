@@ -1,0 +1,46 @@
+@model KuryeOps.Web.Services.Site.PlanTable
+@inject KuryeOps.Web.Services.Site.ISiteText SiteTexts
+@{
+    // Paket karşılaştırma tablosu: ana sayfa ve /paketler. "Teklif alın" teklif formuna yavaş kayar ve paketi önceden seçer.
+    var Plb = SiteTexts.For(KuryeOps.Web.Services.Site.SiteLanguage.Current(Context)).Plb;
+    var lastTips = Model.Rows.Select((r, i) => (r, i)).Where(x => !x.r.Row.IsGroup).Select(x => x.i).TakeLast(3).ToHashSet();
+}
+<div class="plans-scroll">
+    <table class="plans">
+        <thead>
+            <tr>
+                <td></td>
+                @foreach (var c in Model.Columns)
+                {
+                    <th scope="col"><div class="pn">@c.N</div><div class="ps">@c.S</div>@if (c.B.Length > 0) {<span class="pb">@c.B</span>}</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < Model.Rows.Count; i++)
+            {
+                var (r, cells) = Model.Rows[i];
+                if (r.IsGroup)
+                {
+                    <tr class="grp"><th scope="colgroup" colspan="4">@r.N</th></tr>
+                    continue;
+                }
+                <tr>
+                    <th scope="row">@r.N<span class="tip" tabindex="0" data-up="@(lastTips.Contains(i) ? "true" : null)" role="button" aria-label="@r.N"><span class="ti" aria-hidden="true">i</span><span class="tb" role="tooltip">@r.Tip</span></span></th>
+                    @foreach (var cell in cells)
+                    {
+                        <td>@cell</td>
+                    }
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <td></td>
+                <td><a class="btn alt" href="#teklif" data-scroll>@Plb</a></td>
+                <td><a class="btn" href="#teklif" data-scroll>@Plb</a></td>
+                <td><a class="btn alt" href="#teklif" data-scroll>@Plb</a></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>

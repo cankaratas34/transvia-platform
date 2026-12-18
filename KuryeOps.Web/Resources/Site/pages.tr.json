@@ -1,0 +1,170 @@
+{
+  "back": "Ana sayfaya dön",
+  "labels": {
+    "how": "Nasıl işliyor",
+    "number": "Takip numarası",
+    "plan": "Hangi pakette",
+    "example": "Örnek akış",
+    "quote": "Teklif alın",
+    "more": "Ayrıntılar",
+    "all": "Tüm hizmetler"
+  },
+  "services": {
+    "title": "Hizmetler",
+    "lead": "Transvia beş taşıma biçimini aynı panelde toplar. Her biçimin kendi ekranı, kendi aşamaları ve kendi takip numarası vardır. Müşteriniz hangisi olursa olsun gönderisini aynı takip sayfasında görür.",
+    "storyH": "Çınar Mobilya Transvia'yı nasıl kullanıyor",
+    "story": [
+      "Çınar Mobilya Dağıtım, Tuzla'daki deposundan İstanbul, Bursa ve Ankara'ya mobilya gönderiyor. Growth paketini kullanıyor.",
+      "Şehir içindeki küçük teslimatlar kurye ekranından geçiyor. Kanepe ve dolap gibi büyük parçalar kargo ağına giriyor ve sözleşmeli şubelerden dağıtılıyor.",
+      "Ekip, firmanın kendi araçlarını ve yalnızca sözleşmeli olduğu şubeleri görüyor. Başka firmaların araçları ekranda yer almıyor."
+    ]
+  },
+  "modes": {
+    "kurye": {
+      "name": "Kurye",
+      "title": "Şehir içi kurye",
+      "intro": "Aynı gün teslim edilen şehir içi siparişler için. Sipariş paketlendiğinde sistem uygun kuryeyi bölgesine, vardiyasına ve o anki yüküne göre atar. Operasyon ekibi tüm kuryeleri canlı haritada görür.",
+      "steps": [
+        "Sipariş panelden ya da API ile gelir.",
+        "Mağaza siparişi hazırlar ve paketler.",
+        "Sistem uygun kuryeyi atar. Uygun kurye yoksa kısa aralıklarla yeniden dener.",
+        "Kurye paketi alır, yola çıkar ve teslim eder. Her adım sipariş geçmişine yazılır.",
+        "Söz verilen süre (SLA) yaklaşırsa ya da aşılırsa operasyon ekranında uyarı çıkar.",
+        "Teslimattan sonra alıcı kuryeye puan verebilir."
+      ],
+      "number": "KO- ile başlar, örnek KO-69003.",
+      "plan": "Tüm paketlerde var: Starter, Growth ve Scale.",
+      "example": [
+        "Lezzet Durağı saat 12.10'da bir sipariş alır.",
+        "Sipariş 12.18'de paketlenir, Ataşehir bölgesindeki kurye atanır.",
+        "Alıcı takip bağlantısından kuryenin konumunu izler.",
+        "Sipariş 12.41'de teslim edilir, alıcı 5 puan verir."
+      ]
+    },
+    "kargo": {
+      "name": "Kargo",
+      "title": "Kargo ve dağıtım",
+      "intro": "Şubeden şubeye taşınan paketler için. Gönderi kabul şubesinden aktarma merkezine, oradan varış şubesine gider ve bölgenin kargocusu tarafından dağıtılır. Firma kendi araçlarını ve sözleşmeli olduğu şubeleri kullanır.",
+      "steps": [
+        "Kabul edildi: gönderi şubede kayda girer.",
+        "Aktarma: gönderi aktarma merkezine taşınır ve varış şubesine yönlendirilir.",
+        "Dağıtım: varış şubesindeki kargocu gönderiyi dağıtıma çıkarır.",
+        "Teslim: kargocu teslimi ya da teslim edilememe nedenini kaydeder."
+      ],
+      "number": "KG- ile başlar, örnek KG-910004.",
+      "plan": "Growth ve Scale paketlerinde var.",
+      "example": [
+        "Çınar Mobilya, Gebze şubesinde Bursa'ya giden bir koltuk takımını kabul ettirir.",
+        "Gönderi aktarma merkezinden Nilüfer şubesine geçer.",
+        "Nilüfer'deki kargocu gönderiyi ertesi sabah dağıtıma çıkarır.",
+        "Alıcı her adımı takip sayfasında görür."
+      ]
+    },
+    "deniz": {
+      "name": "Deniz",
+      "title": "Deniz taşımacılığı",
+      "intro": "Konteyner ile yapılan deniz yükü için. Her sevkiyat bir booking ile açılır, konteyner numarasıyla izlenir. Geminin uğradığı limanlar aşama listesine işlenir.",
+      "steps": [
+        "Booking onaylandı.",
+        "Boş konteyner çıkışı ve limana giriş (gate-in).",
+        "Gemiye yüklendi ve gemi kalktı.",
+        "Ara liman çağrıları, gemi limana yaklaştığında otomatik işaretlenir.",
+        "Varış, boşaltma ve gümrük serbest.",
+        "Teslim edildi."
+      ],
+      "number": "Booking numarasıdır, örnek BKG-26-51002.",
+      "plan": "Growth ve Scale paketlerinde var.",
+      "example": [
+        "Mavi Tekstil, Ambarlı'dan Valencia'ya 18 palet kumaş için booking açar.",
+        "Konteyner limana girer, gemiye yüklenir ve gemi kalkar.",
+        "Pire limanı çağrısı gemi limana yaklaşınca kendiliğinden işaretlenir.",
+        "Alıcı firma konteynerin hangi aşamada olduğunu takip sayfasında görür."
+      ]
+    },
+    "hava": {
+      "name": "Hava",
+      "title": "Hava kargo",
+      "intro": "Uçakla taşınan yük için. Sevkiyat hava konşimentosu (AWB) numarasıyla izlenir. Aşamalar havacılıkta kullanılan Cargo-IMP kodlarıyla işaretlenir. Sevkiyat canlı uçuş verisindeki uçağa bağlanabilir.",
+      "steps": [
+        "FWB: belge ve rezervasyon.",
+        "RCS: kargo kabul edildi.",
+        "MAN: manifesto hazır.",
+        "DEP: uçak kalktı.",
+        "ARR: varış havalimanına indi.",
+        "RCF: uçaktan teslim alındı.",
+        "NFD: alıcıya bildirim.",
+        "DLV: teslim edildi."
+      ],
+      "number": "AWB numarasıdır, örnek 880-4120 0316.",
+      "plan": "Growth ve Scale paketlerinde var.",
+      "example": [
+        "Mavi Tekstil, Frankfurt'a 92 kg numune kumaş gönderir.",
+        "Kargo kabul edilir ve manifesto hazırlanır.",
+        "Operasyon ekibi sevkiyatı uçuşa bağlar, uçak haritada görünür.",
+        "İnişten sonra yük teslim alınır ve alıcıya haber verilir."
+      ]
+    },
+    "demiryolu": {
+      "name": "Demiryolu",
+      "title": "Demiryolu taşımacılığı",
+      "intro": "Blok tren ve vagonla taşınan yük için. Her vagon kendi numarasıyla izlenir. Taşıma belgesi CIM ya da SMGS'dir. Sınır geçişi ve sınırdaki bekleme süresi ayrı bir aşama olarak görünür.",
+      "steps": [
+        "Taşıma senedi düzenlendi.",
+        "Vagonlar teslim alındı.",
+        "Tren istasyondan hareket etti.",
+        "Tren sınıra ulaştı. Sınırda beklenen süre kaydedilir.",
+        "Gerekirse belge CIM'den SMGS'ye çevrilir.",
+        "Gümrük serbest, varış ve alıcıya teslim."
+      ],
+      "number": "Sevkiyat referansıdır, örnek DY-26-52002. Vagonlar ayrıca kendi numarasıyla izlenir.",
+      "plan": "Yalnızca Scale paketinde var.",
+      "example": [
+        "Kuzey Yıldızı Elektronik, Mersin'den Bakü'ye üç vagon elektronik ürün gönderir.",
+        "Tren Mersin Garı'ndan çıkar, Malatya ve Erzurum üzerinden Kars'a gider.",
+        "Ahılkelek sınır kapısında bekleme süresi kaydedilir ve belge SMGS'ye çevrilir.",
+        "Tren Bakü'ye varır, yük alıcıya teslim edilir."
+      ]
+    }
+  },
+  "tracking": {
+    "title": "Gönderi takibi",
+    "lead": "Takip numaranızı girin. Kurye, kargo, deniz, hava ve demiryolu gönderileri aynı kutudan sorgulanır.",
+    "howH": "Takip nasıl çalışıyor",
+    "how": [
+      "Numara bulunursa gönderinin takip sayfası açılır. Bu sayfa giriş gerektirmez.",
+      "Takip sayfasında son durum, geçmiş aşamalar ve tahmini teslim zamanı yer alır.",
+      "Kurye gönderilerinde kuryenin konumu haritada görünür.",
+      "Takip sayfasında telefon numarası ve açık adres gösterilmez."
+    ],
+    "formatsH": "Takip numarası örnekleri",
+    "formats": [
+      { "t": "Kurye", "v": "KO-69003" },
+      { "t": "Kargo", "v": "KG-910004" },
+      { "t": "Deniz", "v": "BKG-26-51002" },
+      { "t": "Hava", "v": "880-4120 0316" },
+      { "t": "Demiryolu", "v": "DY-26-52002" }
+    ],
+    "rescheduleH": "Teslimatı yeniden planlayın",
+    "rescheduleP": "Kurye siparişinizi teslim alamayacaksanız yeni bir gün ve saat aralığı isteyebilirsiniz. Talebi gönderen firma onaylar.",
+    "rescheduleB": "Teslimatı yeniden planla"
+  },
+  "plans": {
+    "title": "Paketler",
+    "lead": "Üç paket var. Starter şehir içi kurye içindir. Growth kargo, deniz ve hava taşımacılığını ekler. Scale demiryolunu da açar. Fiyat için teklif isteyin.",
+    "storyH": "Hangi paket kime uygun",
+    "story": [
+      "Lale Çiçekçilik yalnızca şehir içinde teslimat yaptığı için Starter kullanıyor.",
+      "Mavi Tekstil kumaşı deniz ve havayla yurt dışına gönderdiği için Growth kullanıyor.",
+      "Kuzey Yıldızı Elektronik Bakü'ye trenle yük taşıdığı için Scale kullanıyor."
+    ]
+  },
+  "support": {
+    "title": "Destek",
+    "lead": "Sık sorulan soruların yanıtları aşağıda. Bulamadığınız bir konu için bize telefonla ya da e-postayla ulaşın.",
+    "faqH": "Sık sorulan sorular",
+    "contactH": "İletişim",
+    "statusH": "Servis durumu",
+    "statusP": "Panel, takip sayfası ve API'nin anlık durumunu ve geçmiş olayları servis durumu sayfasında görebilirsiniz.",
+    "statusB": "Servis durumunu aç"
+  }
+}

@@ -1,0 +1,30 @@
+@model KuryeOps.Web.Models.ViewModels.SitePageViewModel
+@{
+    Layout = "_SiteLayout";
+    var p = Model.Pages;
+    var t = Model.Site;
+    ViewData["Title"] = p.Plans.Title;
+}
+<partial name="_PageHead" model="@((Model, p.Plans.Title, p.Plans.Lead))" />
+<section id="paketler" aria-labelledby="plh">
+    <div class="inner mid">
+        <h2 class="h2" id="plh">@t.Plh</h2><div class="bar"></div>
+        <partial name="_PlanTable" model="Model.Plans" />
+    </div>
+</section>
+<section class="grey" aria-labelledby="story-h">
+    <div class="inner narrow story">
+        <h2 class="h2" id="story-h">@p.Plans.StoryH</h2><div class="bar"></div>
+        @foreach (var line in p.Plans.Story)
+        {
+            <p>@line</p>
+        }
+    </div>
+</section>
+<section id="teklif" aria-labelledby="qth">
+    <div class="inner narrow">
+        <h2 class="h2" id="qth">@t.Qth</h2><div class="bar"></div>
+        <p class="lead">@t.Qtp</p>
+        <partial name="_QuoteForm" model="@(new KuryeOps.Web.Models.ViewModels.QuoteFormModel(t, Model.Quote, Model.QuoteErrors))" />
+    </div>
+</section>

@@ -10,7 +10,8 @@ namespace KuryeOps.Web.Services.Site;
 /// </summary>
 public sealed class SiteContent
 {
-    public sealed record Link(string T, string H);
+    /// <summary>Bağlantı: metin, adres; B = yeni sekmede aç (üst menüdeki ayrı sayfalar, "Destek al").</summary>
+    public sealed record Link(string T, string H, bool B = false);
     public sealed record Tile(string T, string L, string H);
     public sealed record Service(string Id, string T, string P);
     public sealed record PlanColumn(string N, string S, string B);

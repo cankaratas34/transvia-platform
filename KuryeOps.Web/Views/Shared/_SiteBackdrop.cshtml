@@ -1,0 +1,7 @@
+@model string
+@* Ayrı sayfaların arka planı: ana sayfadaki video ve posteri (yeni dosya yok). Sessiz, döngü, playsinline.
+   Hareket azaltma açıksa ya da dar ekranda transvia.js videoyu kaldırır, poster kalır. Video yoksa poster ve CSS zemini. *@
+<div class="page-backdrop" data-backdrop aria-hidden="true" style="background-image: url('/video/@(Model).jpg')">
+    <video class="hv on" data-src="/video/@(Model).mp4" muted loop playsinline poster="/video/@(Model).jpg" preload="none"></video>
+    <div class="hero-shade"></div>
+</div>

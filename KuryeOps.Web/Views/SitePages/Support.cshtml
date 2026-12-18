@@ -1,0 +1,40 @@
+@model KuryeOps.Web.Models.ViewModels.SitePageViewModel
+@{
+    Layout = "_SiteLayout";
+    var p = Model.Pages;
+    var t = Model.Site;
+    ViewData["Title"] = p.Support.Title;
+}
+<partial name="_PageHead" model="@((Model, p.Support.Title, p.Support.Lead))" />
+<section aria-labelledby="faq-h">
+    <div class="inner mid">
+        <div class="support">
+            <div class="faq">
+                <h2 class="h2" id="faq-h">@p.Support.FaqH</h2><div class="bar left"></div>
+                <partial name="_Faq" model="@(("destek-sss", t.Faq))" />
+            </div>
+            <div class="contacts">
+                <h2 class="h2">@p.Support.ContactH</h2><div class="bar left"></div>
+                @foreach (var c in t.Ct)
+                {
+                    <div class="card">
+                        <div class="k">@c.T</div>
+                        @if (c.H.Length > 0)
+                        {
+                            <a class="v" href="@c.H" target="@(c.H.StartsWith("http") ? "_blank" : null)" rel="@(c.H.StartsWith("http") ? "noopener" : null)">@c.V</a>
+                        }
+                        else
+                        {
+                            <div class="v">@c.V</div>
+                        }
+                    </div>
+                }
+                <div class="card">
+                    <div class="k">@p.Support.StatusH</div>
+                    <p>@p.Support.StatusP</p>
+                    <a class="btn alt small" href="/Durum">@p.Support.StatusB</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

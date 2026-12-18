@@ -43,6 +43,15 @@
         }
     }
 
+    // Ayrı sayfaların arka plan videosu: hareket azaltmada ya da dar ekranda yalnızca poster (CSS arka planı).
+    Array.prototype.forEach.call(document.querySelectorAll('[data-backdrop] video'), function (v) {
+        if (reduce || small) { v.remove(); return; }
+        v.muted = true;
+        v.addEventListener('error', function () { v.remove(); }, true);
+        v.src = v.getAttribute('data-src');
+        var p = v.play(); if (p && p.catch) p.catch(function () { });
+    });
+
     // Panel ekran görüntüsü sekmeleri.
     var shots = document.querySelector('[data-shots]');
     if (shots) {

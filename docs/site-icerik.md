@@ -47,11 +47,11 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
 - `notices`: Servis duyuruları
 - `about`: Hakkımızda
 - `nav`:
-  - t=Hizmetler | h=#hizmetler
-  - t=Gönderi Takibi | h=#takip
-  - t=Paketler | h=#paketler
+  - t=Hizmetler | h=/hizmetler | b=yeni sekme
+  - t=Gönderi Takibi | h=/gonderi-takibi | b=yeni sekme
+  - t=Paketler | h=/paketler | b=yeni sekme
   - t=Transvia Panel | h=#panel
-  - t=Destek | h=#destek
+  - t=Destek | h=/destek | b=yeni sekme
   - t=Hakkımızda | h=#hakkimizda
 - `signin`: Oturum Aç
 - `h0` (sayfanın ANA başlığı, hero'da video üstünde, beyaz, `<h1>`): Taşıma operasyonunuzu tek platformdan yönetin
@@ -61,9 +61,8 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
 - `ph`: Takip numarası (örn. KO-30419)
 - `track`: Takip Et
 - `hl`:
-  - t=Bildirim kur | h=#destek
-  - t=Teslimatı yeniden planla | h=#destek
-  - t=Destek al | h=#destek
+  - t=Teslimatı yeniden planla | h=/yeniden-planla
+  - t=Destek al | h=/destek | b=yeni sekme
 - `c1t`: Kurumsal teklif
 - `c1p`: Operasyonunuza uygun paket ve fiyat bilgisi alın.
 - `c1b`: Teklif iste
@@ -153,8 +152,8 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
   - q=Gizlilik Bildirimi (KVKK) | a=Kişisel veriler 6698 sayılı KVKK kapsamında yalnızca hizmetin sunulması, teklif ve destek süreçleri için işlenir. Veri sahibi olarak başvuru haklarınızı destek e-postası üzerinden kullanabilirsiniz.
   - q=Çerez Politikası | a=Site, oturum ve dil tercihi için zorunlu çerezleri kullanır. İsteğe bağlı çerezler yalnızca onayınızla etkinleştirilir.
 - `fc`:
-  - t=Bu Site | l=[t=Gönderi Takibi | h=#takip; t=Hizmetler | h=#hizmetler; t=Destek | h=#destek; t=Teklif Al | h=#teklif]
-  - t=Hizmetler | l=[t=Kurye | h=#kurye; t=Kargo | h=#kargo; t=Deniz | h=#deniz; t=Hava | h=#hava; t=Demiryolu | h=#demiryolu]
+  - t=Bu Site | l=[t=Gönderi Takibi | h=/gonderi-takibi; t=Hizmetler | h=/hizmetler; t=Destek | h=/destek; t=Teklif Al | h=#teklif]
+  - t=Hizmetler | l=[t=Kurye | h=/hizmetler/kurye; t=Kargo | h=/hizmetler/kargo; t=Deniz | h=/hizmetler/deniz; t=Hava | h=/hizmetler/hava; t=Demiryolu | h=/hizmetler/demiryolu]
   - t=Transvia | l=[t=Hakkımızda | h=#hakkimizda; t=Yasal Bilgiler | h=#yasal]
 - `copy`: © 2026 Transvia. Tüm hakları saklıdır. Bu site, Işık Üniversitesi İleri Web Tasarım dersi kapsamında hazırlanmış bir proje demosudur.
 
@@ -165,11 +164,11 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
 - `notices`: Service notices
 - `about`: About us
 - `nav`:
-  - t=Services | h=#hizmetler
-  - t=Tracking | h=#takip
-  - t=Plans | h=#paketler
+  - t=Services | h=/hizmetler | b=new tab
+  - t=Tracking | h=/gonderi-takibi | b=new tab
+  - t=Plans | h=/paketler | b=new tab
   - t=Transvia Panel | h=#panel
-  - t=Support | h=#destek
+  - t=Support | h=/destek | b=new tab
   - t=About us | h=#hakkimizda
 - `signin`: Sign in
 - `h0` (main page title, white over the hero video, `<h1>`): Run your entire transport operation on one platform
@@ -179,9 +178,8 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
 - `ph`: Tracking number (e.g. KO-30419)
 - `track`: Track
 - `hl`:
-  - t=Set up alerts | h=#destek
-  - t=Reschedule delivery | h=#destek
-  - t=Get support | h=#destek
+  - t=Reschedule delivery | h=/yeniden-planla
+  - t=Get support | h=/destek | b=new tab
 - `c1t`: Business quote
 - `c1p`: Get plan and pricing information tailored to your operation.
 - `c1b`: Request a quote
@@ -271,8 +269,8 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
   - q=Privacy Notice | a=Personal data is processed only to provide the service and for quotation and support, in line with applicable data protection law. You can exercise your data subject rights via the support email.
   - q=Cookie Policy | a=The site uses essential cookies for session and language preference. Optional cookies are enabled only with your consent.
 - `fc`:
-  - t=This Site | l=[t=Tracking | h=#takip; t=Services | h=#hizmetler; t=Support | h=#destek; t=Get a quote | h=#teklif]
-  - t=Services | l=[t=Courier | h=#kurye; t=Parcel | h=#kargo; t=Sea | h=#deniz; t=Air | h=#hava; t=Rail | h=#demiryolu]
+  - t=This Site | l=[t=Tracking | h=/gonderi-takibi; t=Services | h=/hizmetler; t=Support | h=/destek; t=Get a quote | h=#teklif]
+  - t=Services | l=[t=Courier | h=/hizmetler/kurye; t=Parcel | h=/hizmetler/kargo; t=Sea | h=/hizmetler/deniz; t=Air | h=/hizmetler/hava; t=Rail | h=/hizmetler/demiryolu]
   - t=Transvia | l=[t=About us | h=#hakkimizda; t=Legal information | h=#yasal]
 - `copy`: © 2026 Transvia. All rights reserved. This site is a project demo prepared for the Advanced Web Design course at Işık University.
 
@@ -548,3 +546,7 @@ Giriş sayfası `/Account/Login`, şifre sıfırlama `/Account/ForgotPassword` v
 - E-postadaki bağlantı → `/Account/ResetPassword?token=...&email=...`. Geçersiz/süresi dolmuş/kullanılmış token aynı "Bağlantı geçersiz" ekranını gösterir.
 - `/Hesap` sekmeleri (soldaki liste): Profil, Firma bilgileri, Güvenlik, Bildirimler, API anahtarları, Paket ve kullanım. "Panele git" kullanıcının moduna göre `/Courier`, `/Kargo`, `/Deniz`, `/Hava`, `/Demiryolu`, Admin için mevcut panel.
 - "Tüm oturumları kapat" → tüm oturumlar düşer, `/Account/Login`.
+
+## Ayrı sayfalar (2026-12-18)
+
+`/hizmetler`, `/hizmetler/{kurye|kargo|deniz|hava|demiryolu}`, `/gonderi-takibi`, `/paketler`, `/destek` metinleri `KuryeOps.Web/Resources/Site/pages.{tr,en}.json` dosyalarındadır.

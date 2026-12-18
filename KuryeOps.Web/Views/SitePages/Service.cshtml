@@ -1,0 +1,47 @@
+@model KuryeOps.Web.Models.ViewModels.SitePageViewModel
+@using KuryeOps.Web.Services.Site
+@{
+    Layout = "_SiteLayout";
+    var p = Model.Pages;
+    var m = p.Modes[Model.Mode!];
+    ViewData["Title"] = m.Title;
+}
+<partial name="_PageHead" model="@((Model, m.Title, m.Intro))" />
+<section aria-labelledby="how-h">
+    <div class="inner mid service-page">
+        <div class="service-main">
+            <h2 class="h2" id="how-h">@p.Label.How</h2><div class="bar left"></div>
+            <ol class="steps">
+                @foreach (var s in m.Steps)
+                {
+                    <li>@s</li>
+                }
+            </ol>
+            <h2 class="h2" id="example-h">@p.Label.Example</h2><div class="bar left"></div>
+            <ol class="steps example">
+                @foreach (var s in m.Example)
+                {
+                    <li>@s</li>
+                }
+            </ol>
+        </div>
+        <aside class="service-side">
+            <div class="card">
+                <div class="k">@p.Label.Number</div>
+                <p>@m.Number</p>
+            </div>
+            <div class="card">
+                <div class="k">@p.Label.Plan</div>
+                <p>@m.Plan</p>
+            </div>
+            <a class="btn" href="/paketler#teklif">@p.Label.Quote</a>
+            <nav class="service-others" aria-label="@p.Label.All">
+                <a href="/hizmetler">@p.Label.All</a>
+                @foreach (var slug in SitePageModes.Slugs.Where(x => x != Model.Mode))
+                {
+                    <a href="/hizmetler/@slug">@p.Modes[slug].Title</a>
+                }
+            </nav>
+        </aside>
+    </div>
+</section>

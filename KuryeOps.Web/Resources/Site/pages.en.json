@@ -1,0 +1,170 @@
+{
+  "back": "Back to home page",
+  "labels": {
+    "how": "How it works",
+    "number": "Tracking number",
+    "plan": "Which plan",
+    "example": "Example",
+    "quote": "Get a quote",
+    "more": "Details",
+    "all": "All services"
+  },
+  "services": {
+    "title": "Services",
+    "lead": "Transvia puts five transport modes in one panel. Each mode has its own screen, its own steps and its own tracking number. Whichever mode it is, your customer follows the shipment on the same tracking page.",
+    "storyH": "How Çınar Mobilya uses Transvia",
+    "story": [
+      "Çınar Mobilya Dağıtım ships furniture from its warehouse in Tuzla to Istanbul, Bursa and Ankara. The company is on the Growth plan.",
+      "Small deliveries inside the city go through the courier screen. Large items such as sofas and wardrobes enter the parcel network and are delivered from contracted branches.",
+      "The team sees the company's own vehicles and only the branches it has a contract with. Other companies' vehicles do not appear on screen."
+    ]
+  },
+  "modes": {
+    "kurye": {
+      "name": "Courier",
+      "title": "City courier",
+      "intro": "For same-day orders inside the city. When an order is packed, the system assigns a courier based on zone, shift and current workload. The operations team sees every courier on a live map.",
+      "steps": [
+        "The order arrives from the panel or through the API.",
+        "The store prepares and packs the order.",
+        "The system assigns a courier. If no courier is free, it tries again at short intervals.",
+        "The courier picks up the parcel, sets off and delivers it. Each step is written to the order history.",
+        "If the promised time (SLA) is close or has passed, a warning appears on the operations screen.",
+        "After delivery the recipient can rate the courier."
+      ],
+      "number": "Starts with KO-, for example KO-69003.",
+      "plan": "Included in every plan: Starter, Growth and Scale.",
+      "example": [
+        "Lezzet Durağı receives an order at 12:10.",
+        "The order is packed at 12:18 and a courier in the Ataşehir zone is assigned.",
+        "The recipient follows the courier's position from the tracking link.",
+        "The order is delivered at 12:41 and the recipient gives 5 stars."
+      ]
+    },
+    "kargo": {
+      "name": "Parcel",
+      "title": "Parcel and distribution",
+      "intro": "For parcels moved from branch to branch. A shipment goes from the receiving branch to a transfer centre, then to the destination branch, where the courier for that area delivers it. A company uses its own vehicles and the branches it has a contract with.",
+      "steps": [
+        "Accepted: the shipment is registered at the branch.",
+        "Transfer: the shipment moves to a transfer centre and is routed to the destination branch.",
+        "Distribution: the courier at the destination branch takes it out for delivery.",
+        "Delivered: the courier records the delivery or the reason it failed."
+      ],
+      "number": "Starts with KG-, for example KG-910004.",
+      "plan": "Included in Growth and Scale.",
+      "example": [
+        "Çınar Mobilya hands over a sofa set for Bursa at the Gebze branch.",
+        "The shipment passes through the transfer centre to the Nilüfer branch.",
+        "The courier in Nilüfer takes it out for delivery the next morning.",
+        "The recipient sees each step on the tracking page."
+      ]
+    },
+    "deniz": {
+      "name": "Sea",
+      "title": "Sea freight",
+      "intro": "For container freight by sea. Each shipment opens with a booking and is followed by its container number. The ports the vessel calls at are added to the step list.",
+      "steps": [
+        "Booking confirmed.",
+        "Empty container released and gate-in at the port.",
+        "Loaded on the vessel and vessel departed.",
+        "Port calls on the way are marked automatically when the vessel reaches the port.",
+        "Arrival, discharge and customs release.",
+        "Delivered."
+      ],
+      "number": "The booking number, for example BKG-26-51002.",
+      "plan": "Included in Growth and Scale.",
+      "example": [
+        "Mavi Tekstil opens a booking for 18 pallets of fabric from Ambarlı to Valencia.",
+        "The container enters the port, is loaded and the vessel departs.",
+        "The Piraeus port call is marked on its own when the vessel arrives there.",
+        "The receiving company sees the container's current step on the tracking page."
+      ]
+    },
+    "hava": {
+      "name": "Air",
+      "title": "Air cargo",
+      "intro": "For freight carried by aircraft. The shipment is followed by its air waybill (AWB) number. Steps are marked with the Cargo-IMP codes used in air cargo. The shipment can be linked to the aircraft in live flight data.",
+      "steps": [
+        "FWB: documents and booking.",
+        "RCS: cargo accepted.",
+        "MAN: manifest ready.",
+        "DEP: aircraft departed.",
+        "ARR: landed at the destination airport.",
+        "RCF: received from the flight.",
+        "NFD: recipient notified.",
+        "DLV: delivered."
+      ],
+      "number": "The AWB number, for example 880-4120 0316.",
+      "plan": "Included in Growth and Scale.",
+      "example": [
+        "Mavi Tekstil sends 92 kg of fabric samples to Frankfurt.",
+        "The cargo is accepted and the manifest is prepared.",
+        "The operations team links the shipment to the flight and the aircraft appears on the map.",
+        "After landing the freight is received and the recipient is notified."
+      ]
+    },
+    "demiryolu": {
+      "name": "Rail",
+      "title": "Rail freight",
+      "intro": "For freight carried by block train and wagon. Each wagon is followed by its own number. The transport document is CIM or SMGS. The border crossing and the waiting time at the border appear as a separate step.",
+      "steps": [
+        "Consignment note issued.",
+        "Wagons received.",
+        "The train departed from the station.",
+        "The train reached the border. The waiting time at the border is recorded.",
+        "If needed, the document is switched from CIM to SMGS.",
+        "Customs release, arrival and delivery to the recipient."
+      ],
+      "number": "The shipment reference, for example DY-26-52002. Wagons are also followed by their own numbers.",
+      "plan": "Included in Scale only.",
+      "example": [
+        "Kuzey Yıldızı Elektronik sends three wagons of electronics from Mersin to Baku.",
+        "The train leaves Mersin station and travels via Malatya and Erzurum to Kars.",
+        "At the Ahılkelek border the waiting time is recorded and the document is switched to SMGS.",
+        "The train arrives in Baku and the freight is delivered to the recipient."
+      ]
+    }
+  },
+  "tracking": {
+    "title": "Shipment tracking",
+    "lead": "Enter your tracking number. Courier, parcel, sea, air and rail shipments are all looked up from the same box.",
+    "howH": "How tracking works",
+    "how": [
+      "If the number is found, the shipment's tracking page opens. No sign-in is needed.",
+      "The tracking page shows the latest status, past steps and the estimated delivery time.",
+      "For courier orders the courier's position is shown on a map.",
+      "Phone numbers and full addresses are not shown on the tracking page."
+    ],
+    "formatsH": "Tracking number examples",
+    "formats": [
+      { "t": "Courier", "v": "KO-69003" },
+      { "t": "Parcel", "v": "KG-910004" },
+      { "t": "Sea", "v": "BKG-26-51002" },
+      { "t": "Air", "v": "880-4120 0316" },
+      { "t": "Rail", "v": "DY-26-52002" }
+    ],
+    "rescheduleH": "Reschedule your delivery",
+    "rescheduleP": "If you cannot receive your courier order, you can ask for a new day and time slot. The sending company approves the request.",
+    "rescheduleB": "Reschedule delivery"
+  },
+  "plans": {
+    "title": "Plans",
+    "lead": "There are three plans. Starter is for city courier. Growth adds parcel, sea and air freight. Scale also opens rail. Ask for a quote to get a price.",
+    "storyH": "Which plan suits whom",
+    "story": [
+      "Lale Çiçekçilik only delivers inside the city, so it uses Starter.",
+      "Mavi Tekstil ships fabric abroad by sea and air, so it uses Growth.",
+      "Kuzey Yıldızı Elektronik moves freight to Baku by train, so it uses Scale."
+    ]
+  },
+  "support": {
+    "title": "Support",
+    "lead": "Answers to common questions are below. For anything else, call or email us.",
+    "faqH": "Frequently asked questions",
+    "contactH": "Contact",
+    "statusH": "Service status",
+    "statusP": "The service status page shows the current state of the panel, the tracking page and the API, along with past incidents.",
+    "statusB": "Open service status"
+  }
+}

@@ -1,0 +1,27 @@
+@model KuryeOps.Web.Models.ViewModels.QuoteFormModel
+@{
+    // Kurumsal teklif formu: ana sayfa ve /paketler. CSRF, bal küpü (Website), sunucuda doğrulama.
+    var t = Model.Text;
+    string? Err(string f) => Model.Errors.TryGetValue(f, out var m) ? m : null;
+}
+<form action="/Teklif" method="post" asp-antiforgery="true" class="card quote" novalidate>
+    <div class="two">
+        <label>@t.F.N<input class="in" name="FullName" value="@Model.Input.FullName" required maxlength="120" autocomplete="name" aria-invalid="@(Err("FullName") is null ? "false" : "true")" />@if (Err("FullName") is { } e1) {<span class="err">@e1</span>}</label>
+        <label>@t.F.C<input class="in" name="Company" value="@Model.Input.Company" required maxlength="160" autocomplete="organization" aria-invalid="@(Err("Company") is null ? "false" : "true")" />@if (Err("Company") is { } e2) {<span class="err">@e2</span>}</label>
+        <label>@t.F.E<input class="in" type="email" name="Email" value="@Model.Input.Email" required maxlength="256" autocomplete="email" aria-invalid="@(Err("Email") is null ? "false" : "true")" />@if (Err("Email") is { } e3) {<span class="err">@e3</span>}</label>
+        <label>@t.F.P<input class="in" type="tel" name="Phone" value="@Model.Input.Phone" maxlength="40" autocomplete="tel" />@if (Err("Phone") is { } e4) {<span class="err">@e4</span>}</label>
+    </div>
+    <fieldset>
+        <legend>@t.F.M</legend>
+        <div class="checks">
+            @foreach (var (code, label) in t.ModeOptions)
+            {
+                <label><input type="checkbox" name="Modes" value="@code" checked="@Model.Input.Modes.Contains(code)" /> @label</label>
+            }
+        </div>
+    </fieldset>
+    <label>@t.F.V<input class="in" type="number" min="0" name="MonthlyVolume" value="@Model.Input.MonthlyVolume" maxlength="60" />@if (Err("MonthlyVolume") is { } e5) {<span class="err">@e5</span>}</label>
+    <label>@t.F.X<textarea name="Message" rows="4" class="in" maxlength="2000">@Model.Input.Message</textarea>@if (Err("Message") is { } e6) {<span class="err">@e6</span>}</label>
+    <div class="hp" aria-hidden="true"><label>Website<input name="Website" tabindex="-1" autocomplete="off" /></label></div>
+    <div class="foot"><span class="note">@t.F.K</span><button type="submit" class="btn">@t.F.S</button></div>
+</form>

@@ -1,0 +1,9 @@
+@model (KuryeOps.Web.Models.ViewModels.SitePageViewModel Page, string Title, string Lead)
+<section class="page-hero" aria-labelledby="page-title">
+    <partial name="_SiteBackdrop" model="Model.Page.Clip" />
+    <div class="wrap page-hero-copy">
+        <a class="back-home" href="/"><span aria-hidden="true">←</span> @Model.Page.Pages.Back</a>
+        <h1 id="page-title">@Model.Title</h1>
+        <p>@Model.Lead</p>
+    </div>
+</section>

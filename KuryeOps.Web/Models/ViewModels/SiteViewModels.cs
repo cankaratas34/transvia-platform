@@ -15,6 +15,21 @@ public sealed class LandingViewModel
     public string? AccountUrl { get; init; }
 }
 
+/// <summary>Teklif formu kısmi görünümü: metinler, girilen değerler, alan hataları.</summary>
+public sealed record QuoteFormModel(SiteContent Text, QuoteInput Input, IReadOnlyDictionary<string, string> Errors);
+
+/// <summary>Ayrı herkese açık sayfalar (/hizmetler, /gonderi-takibi, /paketler, /destek).</summary>
+public sealed class SitePageViewModel
+{
+    public required SiteContent Site { get; init; }
+    public required PagesContent Pages { get; init; }
+    public required string Clip { get; init; }
+    public string? Mode { get; init; }
+    public PlanTable? Plans { get; init; }
+    public QuoteInput Quote { get; init; } = new();
+    public IReadOnlyDictionary<string, string> QuoteErrors { get; init; } = new Dictionary<string, string>();
+}
+
 public sealed class AccountPageViewModel
 {
     public required KuryeOps.Web.Services.Account.AccountProfile Profile { get; init; }

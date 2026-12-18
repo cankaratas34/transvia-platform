@@ -7,15 +7,18 @@
   "nav": [
     {
       "t": "Services",
-      "h": "#hizmetler"
+      "h": "/hizmetler",
+      "b": true
     },
     {
       "t": "Tracking",
-      "h": "#takip"
+      "h": "/gonderi-takibi",
+      "b": true
     },
     {
       "t": "Plans",
-      "h": "#paketler"
+      "h": "/paketler",
+      "b": true
     },
     {
       "t": "Transvia Panel",
@@ -23,7 +26,8 @@
     },
     {
       "t": "Support",
-      "h": "#destek"
+      "h": "/destek",
+      "b": true
     },
     {
       "t": "About us",
@@ -39,16 +43,13 @@
   "track": "Track",
   "hl": [
     {
-      "t": "Set up alerts",
-      "h": "#destek"
-    },
-    {
       "t": "Reschedule delivery",
-      "h": "#destek"
+      "h": "/yeniden-planla"
     },
     {
       "t": "Get support",
-      "h": "#destek"
+      "h": "/destek",
+      "b": true
     }
   ],
   "c1t": "Business quote",
@@ -378,15 +379,15 @@
       "l": [
         {
           "t": "Tracking",
-          "h": "#takip"
+          "h": "/gonderi-takibi"
         },
         {
           "t": "Services",
-          "h": "#hizmetler"
+          "h": "/hizmetler"
         },
         {
           "t": "Support",
-          "h": "#destek"
+          "h": "/destek"
         },
         {
           "t": "Get a quote",
@@ -399,23 +400,23 @@
       "l": [
         {
           "t": "Courier",
-          "h": "#kurye"
+          "h": "/hizmetler/kurye"
         },
         {
           "t": "Parcel",
-          "h": "#kargo"
+          "h": "/hizmetler/kargo"
         },
         {
           "t": "Sea",
-          "h": "#deniz"
+          "h": "/hizmetler/deniz"
         },
         {
           "t": "Air",
-          "h": "#hava"
+          "h": "/hizmetler/hava"
         },
         {
           "t": "Rail",
-          "h": "#demiryolu"
+          "h": "/hizmetler/demiryolu"
         }
       ]
     },

@@ -7,15 +7,18 @@
   "nav": [
     {
       "t": "Hizmetler",
-      "h": "#hizmetler"
+      "h": "/hizmetler",
+      "b": true
     },
     {
       "t": "Gönderi Takibi",
-      "h": "#takip"
+      "h": "/gonderi-takibi",
+      "b": true
     },
     {
       "t": "Paketler",
-      "h": "#paketler"
+      "h": "/paketler",
+      "b": true
     },
     {
       "t": "Transvia Panel",
@@ -23,7 +26,8 @@
     },
     {
       "t": "Destek",
-      "h": "#destek"
+      "h": "/destek",
+      "b": true
     },
     {
       "t": "Hakkımızda",
@@ -39,16 +43,13 @@
   "track": "Takip Et",
   "hl": [
     {
-      "t": "Bildirim kur",
-      "h": "#destek"
-    },
-    {
       "t": "Teslimatı yeniden planla",
-      "h": "#destek"
+      "h": "/yeniden-planla"
     },
     {
       "t": "Destek al",
-      "h": "#destek"
+      "h": "/destek",
+      "b": true
     }
   ],
   "c1t": "Kurumsal teklif",
@@ -378,15 +379,15 @@
       "l": [
         {
           "t": "Gönderi Takibi",
-          "h": "#takip"
+          "h": "/gonderi-takibi"
         },
         {
           "t": "Hizmetler",
-          "h": "#hizmetler"
+          "h": "/hizmetler"
         },
         {
           "t": "Destek",
-          "h": "#destek"
+          "h": "/destek"
         },
         {
           "t": "Teklif Al",
@@ -399,23 +400,23 @@
       "l": [
         {
           "t": "Kurye",
-          "h": "#kurye"
+          "h": "/hizmetler/kurye"
         },
         {
           "t": "Kargo",
-          "h": "#kargo"
+          "h": "/hizmetler/kargo"
         },
         {
           "t": "Deniz",
-          "h": "#deniz"
+          "h": "/hizmetler/deniz"
         },
         {
           "t": "Hava",
-          "h": "#hava"
+          "h": "/hizmetler/hava"
         },
         {
           "t": "Demiryolu",
-          "h": "#demiryolu"
+          "h": "/hizmetler/demiryolu"
         }
       ]
     },

@@ -21,6 +21,8 @@ public class AuthorizationMatrixTests
         "Tracking.Index", "Tracking.Data", "Tracking.Rate", "Docs.Api",
         // Transvia açılış sitesi: dil seçimi, takip kutusu, kurumsal teklif formu (CSRF + bal küpü + hız sınırı).
         "Site.Language", "Site.Lookup", "Site.Quote", "Site.Thanks",
+        // Ayrı herkese açık sayfalar: hizmetler, hizmet sayfaları, gönderi takibi, paketler, destek (yalnızca metin).
+        "SitePages.Services", "SitePages.Service", "SitePages.Tracking", "SitePages.Plans", "SitePages.Support",
         // Servis Durumu: yalnızca hizmet durumları ve kamuya açık duyurular.
         "StatusPage.Index", "StatusPage.Json"
     ];

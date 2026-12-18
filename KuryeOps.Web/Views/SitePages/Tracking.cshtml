@@ -1,0 +1,46 @@
+@model KuryeOps.Web.Models.ViewModels.SitePageViewModel
+@{
+    Layout = "_SiteLayout";
+    var p = Model.Pages;
+    var t = Model.Site;
+    ViewData["Title"] = p.Tracking.Title;
+}
+<partial name="_PageHead" model="@((Model, p.Tracking.Title, p.Tracking.Lead))" />
+<section aria-label="@t.H1">
+    <div class="inner narrow">
+        <div class="card track-card">
+            <form class="track-form" action="/t" method="get" role="search">
+                <label for="tn" class="sr">@t.Ph</label>
+                <input id="tn" name="no" class="in" placeholder="@t.Ph" maxlength="40" autocomplete="off" required />
+                <button type="submit" class="btn">@t.Track</button>
+            </form>
+        </div>
+    </div>
+</section>
+<section class="grey" aria-labelledby="how-h">
+    <div class="inner mid service-page">
+        <div class="service-main">
+            <h2 class="h2" id="how-h">@p.Tracking.HowH</h2><div class="bar left"></div>
+            <ul class="steps">
+                @foreach (var s in p.Tracking.How)
+                {
+                    <li>@s</li>
+                }
+            </ul>
+            <h2 class="h2" id="formats-h">@p.Tracking.FormatsH</h2><div class="bar left"></div>
+            <dl class="formats">
+                @foreach (var f in p.Tracking.Formats)
+                {
+                    <div><dt>@f.T</dt><dd><code>@f.V</code></dd></div>
+                }
+            </dl>
+        </div>
+        <aside class="service-side">
+            <div class="card" id="yeniden-planla">
+                <div class="t">@p.Tracking.RescheduleH</div>
+                <p>@p.Tracking.RescheduleP</p>
+                <a class="btn" href="/yeniden-planla">@p.Tracking.RescheduleB</a>
+            </div>
+        </aside>
+    </div>
+</section>

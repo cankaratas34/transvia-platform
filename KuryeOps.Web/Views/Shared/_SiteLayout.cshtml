@@ -45,7 +45,7 @@
             <nav class="site-nav" id="site-nav" aria-label="@t.Menu">
                 @foreach (var n in t.Nav)
                 {
-                    <a href="@Href(n.H)" data-scroll="@(n.H.StartsWith("#") ? "" : null)">@n.T</a>
+                    <a href="@Href(n.H)" data-scroll="@(n.H.StartsWith("#") ? "" : null)" target="@(n.B ? "_blank" : null)" rel="@(n.B ? "noopener" : null)">@n.T</a>
                 }
             </nav>
             @if (signedIn)

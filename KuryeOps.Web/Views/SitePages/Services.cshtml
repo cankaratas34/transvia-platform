@@ -1,0 +1,34 @@
+@model KuryeOps.Web.Models.ViewModels.SitePageViewModel
+@using KuryeOps.Web.Services.Site
+@{
+    Layout = "_SiteLayout";
+    var p = Model.Pages;
+    ViewData["Title"] = p.Services.Title;
+    var svcClass = new Dictionary<string, string> { ["kurye"] = "svc-courier", ["kargo"] = "svc-cargo", ["deniz"] = "svc-sea", ["hava"] = "svc-air", ["demiryolu"] = "svc-rail" };
+}
+<partial name="_PageHead" model="@((Model, p.Services.Title, p.Services.Lead))" />
+<section aria-label="@p.Label.All">
+    <div class="inner">
+        <div class="grid">
+            @foreach (var slug in SitePageModes.Slugs)
+            {
+                var m = p.Modes[slug];
+                <a class="card svc svc-link @svcClass[slug]" href="/hizmetler/@slug">
+                    <span class="t">@m.Title</span>
+                    <span class="p">@m.Intro</span>
+                    <span class="more">@p.Label.More <span aria-hidden="true">→</span></span>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+<section class="grey" aria-labelledby="story-h">
+    <div class="inner narrow story">
+        <h2 class="h2" id="story-h">@p.Services.StoryH</h2><div class="bar"></div>
+        @foreach (var line in p.Services.Story)
+        {
+            <p>@line</p>
+        }
+        <a class="btn" href="/paketler#teklif">@p.Label.Quote</a>
+    </div>
+</section>

@@ -192,6 +192,7 @@ builder.Services.AddScoped<KuryeOps.Web.Services.Freight.DbPositionLookup>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Cargo.ICargoService, KuryeOps.Web.Services.Cargo.CargoService>();
 // Açılış sitesi (Transvia): metinler, takip kutusu, teklif formu; /Hesap'ın Identity işlemleri.
 builder.Services.AddSingleton<KuryeOps.Web.Services.Site.ISiteText, KuryeOps.Web.Services.Site.SiteText>();
+builder.Services.AddSingleton<KuryeOps.Web.Services.Site.ISitePages, KuryeOps.Web.Services.Site.SitePages>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Site.ITrackingLookup, KuryeOps.Web.Services.Site.TrackingLookup>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Site.IQuoteService, KuryeOps.Web.Services.Site.QuoteService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Account.IAccountProfiles, KuryeOps.Web.Services.Account.IdentityAccountProfiles>();
