@@ -39,8 +39,9 @@
 {
     <a href="/Entegrasyonum" aria-current="@Current("MyIntegration")">Entegrasyonum</a>
 }
-@if (isOps)
+@if (isPanel)
 {
+    @* Firma kullanıcısı yalnızca kendi firmasının raporunu görür (ReportScope); paketinde yoksa sayfa yükseltme iletisi gösterir. *@
     <a href="/Raporlar" aria-current="@Current("Reports")">Raporlar</a>
 }
 @* Kurye kendi mobil düzenini kullanır; üst menüde bu sekme yalnızca gemi profilinde (gemi komuta ekranı) görünür. *@

@@ -3,7 +3,7 @@ namespace KuryeOps.Web.Services.Reports;
 /// <summary>Rapor tarih aralığı (iki uç dahil). Ters verilirse çevrilir, en fazla 92 gün; boşsa son 7 gün.</summary>
 public sealed record ReportRange(DateOnly From, DateOnly To)
 {
-    public const int MaxDays = 92;
+    public const int MaxDays = ReportRules.MaxDays;
     public const int DefaultDays = 7;
 
     public int Days => To.DayNumber - From.DayNumber + 1;

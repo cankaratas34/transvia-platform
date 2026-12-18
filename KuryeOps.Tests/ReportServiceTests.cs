@@ -135,8 +135,15 @@ public class ReportServiceTests
         Assert.Equal("Ad;Değer\r\n\"'=HYPERLINK(\"\"x\"\")\";1,5\r\n\"Ali; \"\"Veli\"\"\";\r\n", text);
     }
 
+    [Fact]
+    public void Reports_Open_To_Operations_And_Merchant_Staff()
+    {
+        // Toplu düzeltme B5: firma kullanıcısı raporları kendi firmasıyla sınırlı görür (ReportScope).
+        var attr = (Microsoft.AspNetCore.Authorization.AuthorizeAttribute)Attribute.GetCustomAttribute(typeof(KuryeOps.Web.Controllers.ReportsController), typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute))!;
+        Assert.Equal(KuryeOps.Web.Constants.Roles.Operations + "," + KuryeOps.Web.Constants.Roles.MerchantStaff, attr.Roles);
+    }
+
     [Theory]
-    [InlineData(typeof(KuryeOps.Web.Controllers.ReportsController))]
     [InlineData(typeof(KuryeOps.Web.Controllers.SlaApiController))]
     public void Operations_Only(Type controller)
     {

@@ -8,6 +8,8 @@ namespace KuryeOps.Web.Services.Reports;
 public interface IReportService
 {
     Task<ReportBundle> BuildAsync(ReportRange range, CancellationToken ct);
+    /// <summary>Kapsamlı rapor: <see cref="ReportScope.MerchantId"/> doluysa yalnızca o firmanın siparişleri ve olayları.</summary>
+    Task<ReportBundle> BuildAsync(ReportRange range, ReportScope scope, CancellationToken ct);
 }
 
 /// <summary>
@@ -22,13 +24,17 @@ public sealed class ReportService(KuryeOpsDbContext db) : IReportService
     private sealed record Row(int OrderId, DateTime CreatedAt, DateTime Promised, string Status, string Zone, string? Merchant,
         string Sla, decimal Total, int? CourierId, string? Courier, DateTime? DeliveredAt, string? FailureReason);
 
-    public async Task<ReportBundle> BuildAsync(ReportRange range, CancellationToken ct)
+    public Task<ReportBundle> BuildAsync(ReportRange range, CancellationToken ct) => BuildAsync(range, ReportScope.All, ct);
+
+    public async Task<ReportBundle> BuildAsync(ReportRange range, ReportScope scope, CancellationToken ct)
     {
         var start = range.From.ToDateTime(TimeOnly.MinValue);
         var end = range.To.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var merchantId = scope.MerchantId;
 
         var rows = (await db.Orders.AsNoTracking()
             .Where(o => o.CreatedAt >= start && o.CreatedAt < end)
+            .Where(o => merchantId == null || o.MerchantId == merchantId)
             .Select(o => new
             {
                 o.OrderId, o.CreatedAt, o.PromisedAt, o.SlaPolicy.TargetMinutes, Status = o.OrderStatus.Code, Zone = o.DeliveryAddress.Zone.ZoneName,
@@ -45,6 +51,7 @@ public sealed class ReportService(KuryeOpsDbContext db) : IReportService
 
         var incidents = await db.Incidents.AsNoTracking()
             .Where(i => i.CreatedAt >= start && i.CreatedAt < end)
+            .Where(i => merchantId == null || i.Order.MerchantId == merchantId)
             .GroupBy(i => i.IncidentType.TypeName).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
 
         var delivered = rows.Where(r => r.DeliveredAt is not null).ToList();
