@@ -56,4 +56,33 @@ public class PanelPreviewTests
             Assert.True(File.Exists(Path.Combine(SiteFiles.Root, "wwwroot", src.TrimStart('/').Split('?')[0])), src);
         }
     }
+
+    /// <summary>C3: Kurye ve Kargo sekmeleri de yer tutucu değil gerçek ekran görüntüsü (1440×900 JPEG) gösterir.</summary>
+    [Fact]
+    public async Task Preview_images_exist()
+    {
+        var html = await HomeAsync();
+        foreach (var t in Tabs)
+        {
+            Assert.Matches($"id=\"shot-{t}\"[^>]*src=\"/img/panel/{t}\\.jpg\"", html);
+            var bytes = File.ReadAllBytes(Path.Combine(SiteFiles.Root, "wwwroot", "img", "panel", t + ".jpg"));
+            Assert.True(bytes is [0xFF, 0xD8, ..], t);                     // JPEG imzası
+            var (w, h) = JpegSize(bytes);
+            Assert.Equal((1440, 900), (w, h));
+        }
+    }
+
+    /// <summary>JPEG SOF işaretçisinden genişlik ve yükseklik.</summary>
+    private static (int W, int H) JpegSize(byte[] b)
+    {
+        for (var i = 2; i + 9 < b.Length;)
+        {
+            if (b[i] != 0xFF) { i++; continue; }
+            var marker = b[i + 1];
+            var len = (b[i + 2] << 8) | b[i + 3];
+            if (marker is >= 0xC0 and <= 0xC3) return ((b[i + 7] << 8) | b[i + 8], (b[i + 5] << 8) | b[i + 6]);
+            i += 2 + len;
+        }
+        return (0, 0);
+    }
 }

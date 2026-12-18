@@ -6,9 +6,8 @@
     var t = Model.Text;
     var svcClass = new Dictionary<string, string> { ["kurye"] = "svc-courier", ["kargo"] = "svc-cargo", ["deniz"] = "svc-sea", ["hava"] = "svc-air", ["demiryolu"] = "svc-rail" };
     var shots = new[] { "kurye", "kargo", "deniz", "hava", "demiryolu" };
-    // Ekran görüntüsü: .jpg varsa o, yoksa yer tutucu .svg (Kurye ve Kargo görüntüsü seed sonrası çekilir).
-    string Shot(string n) => n is "deniz" or "hava" or "demiryolu" || System.IO.File.Exists(System.IO.Path.Combine(Env.WebRootPath ?? "", "img", "panel", n + ".jpg"))
-        ? $"/img/panel/{n}.jpg" : $"/img/panel/{n}.svg";
+    // Ekran görüntüleri 1440×900 (Kurye ve Kargo: demo seed sonrası scripts/screenshots.mjs ile çekildi).
+    string Shot(string n) => $"/img/panel/{n}.jpg";
 }
 
 <section class="hero" id="takip" aria-labelledby="hero-title">

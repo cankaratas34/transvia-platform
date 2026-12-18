@@ -104,14 +104,21 @@ Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "
 - Servis durumu `/Durum` + `/Durum.json` (ServiceHealthSamples, ServiceIncidents; `Status:*` ayarları), Admin `/Durum/Duyurular`.
 - Demo kullanıcıları ek: deniz@, hava@, demiryolu@, sube@, kargocu1@kuryeops.local (SeedDemo:Password).
 
+## Toplu düzeltme ve demo seed (18 Aralık 2026, plan: docs/superpowers/plans/2026-12-18-toplu-duzeltme.md, rapor: docs/GECE_RAPORU_6.md, dal `toplu-duzeltme`)
+- Şema `scripts_v7_toplu.sql` (yalnızca ekleyici): Merchants.Slug, CargoHubs.City, MerchantCargoHubs, CargoVehicles, CargoShipments.DestinationHubId/CargoVehicleId, QuoteRequests.PlanCode, DeliveryRescheduleRequests. Bu betik olmadan uygulama açılmaz.
+- Site: dört ayrı sayfa ve beş hizmet sayfası (`SitePagesController`, `Resources/Site/pages.{tr,en}.json`), teklif formunda paket, `/yeniden-planla` (sipariş no + telefonun son 4 hanesi; panel `/YenidenPlanlama`).
+- Panel: paket hatası `PlanDenial` (firma, paket, gereken paket, yapılacak iş), rapor tarih kuralları `ReportRules` + mod raporları `ModeReportService`, kargo şube sözleşmesi ve araçlar `CargoVisibility` (`/Kargo/araclar`), bildirim kutusu `/Notifications`.
+- Seed: `docs/seed/demo-seed.json` → `Services/Demo/Seed` (`DemoSeedLoader`, yalnız ekleme, tekrar çalıştırılabilir). `dotnet run --project KuryeOps.Web -- seed-demo` ya da `/DemoKontrol` → Demo verisini yükle. Şifre `Seed:DemoPassword`, yoksa `seed-passwords.local.txt` (gitignore). Ayrıntı `docs/GECE_RAPORU_SEED.md`.
+- Korunan kayıtlar: `deneme1` API anahtarı, KO-30419, KO-30757; hiçbir test, betik ya da seed değiştirmez.
+
 ## Çalıştırma
-- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 639 test).
+- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 806 test).
 - Sırlar user-secrets'ta: KuryeOps.Web'de `SeedAdmin:Password`, `SeedDemo:Password`, isteğe bağlı `Ai:ApiKey`, `Feeds:AisStream:ApiKey`, `Feeds:OpenSky:ClientId`/`ClientSecret` (magaza@, kargo@, kurye1@, kurye2@kuryeops.local); KuryeOps.DemoStore'da `KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`. Repoda parola/anahtar yok.
 - Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`, `scripts_v5_freight.sql`, `scripts_v6_portal_cargo.sql`, `scripts_v7_toplu.sql`; `sqlcmd -I -f 65001` ile. v7 çalıştırılmadan uygulama açılmaz (Merchants.Slug vb. sütunlar sorgulanır). Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
 - Demo adımları: `docs/DEMO_AKISI.md` (iki pencereli senaryo); `scripts/run-demo.ps1`; tek sipariş: `scripts/demo-order.ps1 -ApiKey ko_live_...`.
 
 ## Sıradaki işler
-1. Can'ın elle kontrol listesi: `docs/GECE_RAPORU_4.md` (10 adım); `portal-kargo` dalını kontrol edip `deniz-hava-demiryolu`'na, sonra `main`'e `--ff-only` birleştirmek. `Ai:ApiKey` eklenirse asistanı gerçek modelle dene.
+1. Can'ın kontrolü: `docs/GECE_RAPORU_6.md` "Elle bakılacaklar" (390 px tablo, vitrin siparişlerinin simülasyonla ilerlemesi, seed şifresi). `toplu-duzeltme` dalını kontrol edip `portal-kargo`'ya, sonra `main`'e `--ff-only` birleştirmek.
 2. Rapor ve sunum: `RAPOR_TASLAGI.md` içindeki [Can doldurur] yerleri, pazar kaynaklarının özeti.
 3. İsteğe bağlı: Docker'ı kurulu bir makinede `docker compose up --build` ile doğrulamak; CI'ı GitHub'da koşturmak; Azure.
-4. İleride: gerçek çok kiracılılık, `priority_assignment` bayrağını atamaya bağlamak, Carts/CartItems için karar, padding/margin değerlerini `--sp-*` ölçeğine taşımak.
+4. İleride: kurye ekranına bildirim kutusu, gerçek çok kiracılılık, `priority_assignment` bayrağını atamaya bağlamak, Carts/CartItems için karar, padding/margin değerlerini `--sp-*` ölçeğine taşımak.
