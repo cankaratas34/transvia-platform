@@ -8,6 +8,7 @@ using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services.Orders;
 using KuryeOps.Web.Services.Sla;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Ai;
 
@@ -35,7 +36,7 @@ public sealed class AssistantTools(KuryeOpsDbContext db, ITrafficService traffic
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
-    private DateTime Now => clock.GetLocalNow().DateTime;
+    private DateTime Now => TrTime.Now(clock);
 
     public static IReadOnlyList<LlmTool> Definitions { get; } =
     [

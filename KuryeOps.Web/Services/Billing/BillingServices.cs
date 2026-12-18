@@ -5,6 +5,7 @@ using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Billing;
 
@@ -97,7 +98,7 @@ public sealed class QuotaService(KuryeOpsDbContext db, IPlanService plans, TimeP
 
     private async Task<UsageCounter> IncrementAsync(int merchantId, Action<UsageCounter> change, CancellationToken ct)
     {
-        var period = PeriodOf(clock.GetLocalNow().DateTime);
+        var period = PeriodOf(TrTime.Now(clock));
         for (var attempt = 0; ; attempt++)
         {
             var counter = await db.UsageCounters.FirstOrDefaultAsync(c => c.MerchantId == merchantId && c.PeriodStart == period, ct);
@@ -137,7 +138,7 @@ public sealed class BillingService(KuryeOpsDbContext db, IPlanService plans, Tim
         {
             MerchantId = merchantId, PeriodStart = period, Currency = "USD",
             InvoiceNo = $"ABN-{period:yyyyMM}-{merchantId:000}",
-            IssueDate = DateOnly.FromDateTime(clock.GetLocalNow().DateTime),
+            IssueDate = TrTime.Today(clock),
             // Yurt dışı hizmet ihracatı varsayımıyla vergi 0; gerçek faturalamada muhasebe kuralına bağlanır.
             Subtotal = Math.Round(subtotal, 2), TaxAmount = 0, Total = Math.Round(subtotal, 2)
         };

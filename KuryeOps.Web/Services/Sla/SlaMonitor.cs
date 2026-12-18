@@ -2,6 +2,7 @@ using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Sla;
 
@@ -29,7 +30,7 @@ public sealed class SlaMonitor(KuryeOpsDbContext db, TimeProvider clock, KuryeOp
 
     public async Task<SlaScanResult> ScanAsync(CancellationToken ct)
     {
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         var types = await db.IncidentTypes.AsNoTracking().Where(t => Codes.Contains(t.Code))
             .ToDictionaryAsync(t => t.Code!, t => t.IncidentTypeId, ct);
         if (types.Count < 2) return new SlaScanResult(0, 0);   // scripts_v3_admin.sql çalışmamış

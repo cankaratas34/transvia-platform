@@ -3,6 +3,7 @@ using KuryeOps.Web.Data;
 using KuryeOps.Web.Services.Demo;
 using KuryeOps.Web.Services.Orders;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Tracking;
 
@@ -79,7 +80,7 @@ public sealed class TrackingService(
             .Select(e => new { e.CreatedAt, e.NewStatus, e.OldStatus })
             .ToListAsync(ct);
 
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         var destination = new GeoPoint((double)o.Lat, (double)o.Lng);
 
         // İlerleme: olaylardan ulaşılan en ileri adım ve her adıma ilk ulaşılan zaman.

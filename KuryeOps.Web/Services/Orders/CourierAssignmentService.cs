@@ -2,6 +2,7 @@ using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Orders;
 
@@ -35,7 +36,7 @@ public sealed class CourierAssignmentService(KuryeOpsDbContext db, TimeProvider 
             .OrderByDescending(d => d.DeliveryId).FirstOrDefaultAsync(ct);
         if (delivery?.CourierId is { } already) return already;
 
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         var today = DateOnly.FromDateTime(now);
         var time = TimeOnly.FromDateTime(now);
 

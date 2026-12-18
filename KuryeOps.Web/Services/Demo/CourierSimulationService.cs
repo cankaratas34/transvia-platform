@@ -5,6 +5,7 @@ using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services.Couriers;
 using KuryeOps.Web.Services.Orders;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Demo;
 
@@ -85,7 +86,7 @@ public sealed class CourierSimulationService(
         var machine = sp.GetRequiredService<IOrderStateMachine>();
         var presence = sp.GetRequiredService<ICourierPresence>();
         var realtime = sp.GetService<KuryeOps.Web.Services.Realtime.IRealtimePublisher>();
-        var now = sp.GetRequiredService<TimeProvider>().GetLocalNow().DateTime;
+        var now = TrTime.Now(sp.GetRequiredService<TimeProvider>());
 
         var moving = await db.Deliveries.AsNoTracking()
             .Where(d => d.CourierId != null && (d.Status == DeliveryStatuses.PickedUp || d.Status == DeliveryStatuses.OnTheWay))

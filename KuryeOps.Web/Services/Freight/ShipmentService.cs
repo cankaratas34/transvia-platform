@@ -301,7 +301,7 @@ public sealed class ShipmentService(
             Title = $"{s.ReferenceNo}: {t.NameTr}",
             Body = $"{TransportModes.Label(s.Mode)} sevkiyatı {s.ReferenceNo} için \"{t.NameTr}\" işaretlendi.",
             DeliveryStatus = "Simüle",
-            CreatedAt = clock.GetLocalNow().DateTime
+            CreatedAt = TrTime.Now(clock)
         });
         await db.SaveChangesAsync(ct);
     }

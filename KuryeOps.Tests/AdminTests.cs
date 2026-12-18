@@ -51,7 +51,7 @@ public class AdminTests
         Assert.Equal("Zone", row.EntityName);
         Assert.Equal("3", row.EntityId);
         Assert.Equal("Ad: 'A' → 'B'", row.Detail);
-        Assert.True(row.CreatedAt > DateTime.Now.AddMinutes(-1));
+        Assert.True(row.CreatedAt > KuryeOps.Web.Services.Freight.TrTime.Now(TimeProvider.System).AddMinutes(-1));
     }
 
     [Fact]

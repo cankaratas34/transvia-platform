@@ -2,6 +2,7 @@ using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Notifications;
 
@@ -55,7 +56,7 @@ public sealed class NotificationService(KuryeOpsDbContext db, ITrackingLinks lin
             .FirstOrDefaultAsync(ct);
         if (o is null) return;
 
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
         var link = links.For(o.TrackingToken);
         var from = o.Merchant is null ? "" : $"{o.Merchant} ";

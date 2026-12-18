@@ -4,6 +4,7 @@ using KuryeOps.Web.Services.Api;
 using KuryeOps.Web.Services.Billing;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Controllers;
 
@@ -41,7 +42,7 @@ public sealed class CompaniesController(CompanyService companies, IPlanService p
         var list = await companies.ListAsync(ct);
         var company = list.FirstOrDefault(c => c.MerchantId == id);
         if (company is null) return NotFound();
-        var (_, raw) = await keys.CreateAsync(id, $"Firmalar ekranı ({clock.GetLocalNow():dd.MM.yyyy HH:mm})", ct);
+        var (_, raw) = await keys.CreateAsync(id, $"Firmalar ekranı ({TrTime.Now(clock):dd.MM.yyyy HH:mm})", ct);
         // Ham anahtar yalnızca bu yanıtta görünür; önbelleğe alınmaz.
         Response.Headers.CacheControl = "no-store";
         return View(nameof(Index), new CompaniesViewModel(await companies.ListAsync(ct), await plans.AllAsync(ct), raw, company.Name));
@@ -52,7 +53,7 @@ public sealed class CompaniesController(CompanyService companies, IPlanService p
     {
         try
         {
-            var period = QuotaService.PeriodOf(clock.GetLocalNow().DateTime);
+            var period = QuotaService.PeriodOf(TrTime.Now(clock));
             await billing.GenerateMonthlyInvoiceAsync(id, period, ct);
             var row = (await companies.ListAsync(ct)).FirstOrDefault(c => c.MerchantId == id);
             return Flash($"{period:MMMM yyyy} faturası hazır: {row?.InvoiceNo}. Faturalar ekranında görülebilir.", true);

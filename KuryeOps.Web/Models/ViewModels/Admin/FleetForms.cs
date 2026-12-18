@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using KuryeOps.Web.Services.Admin;
 using Microsoft.AspNetCore.Http;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Models.ViewModels.Admin;
 
@@ -30,7 +31,7 @@ public sealed class CourierForm
 
     [Display(Name = "İşe giriş tarihi")]
     [Required(ErrorMessage = Msg.Required)]
-    public DateOnly? HireDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public DateOnly? HireDate { get; set; } = TrTime.Today(TimeProvider.System);
 
     [Display(Name = "Etkin")]
     public bool IsActive { get; set; } = true;
@@ -91,7 +92,7 @@ public sealed class MaintenanceForm
 
     [Display(Name = "Tarih")]
     [Required(ErrorMessage = Msg.Required)]
-    public DateOnly? MaintenanceDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public DateOnly? MaintenanceDate { get; set; } = TrTime.Today(TimeProvider.System);
 
     [Display(Name = "Bakım türü", Description = "Ör. Yağ değişimi, lastik")]
     [Required(ErrorMessage = Msg.Required), StringLength(60, ErrorMessage = Msg.Length)]
@@ -117,7 +118,7 @@ public sealed class FuelLogForm
 
     [Display(Name = "Tarih")]
     [Required(ErrorMessage = Msg.Required)]
-    public DateOnly? LogDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public DateOnly? LogDate { get; set; } = TrTime.Today(TimeProvider.System);
 
     [Display(Name = "Litre")]
     [Range(0.01, 10000.0, ErrorMessage = Msg.Range)]

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using KuryeOps.Web.Services.Demo;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Infrastructure;
 
@@ -112,7 +113,7 @@ public static partial class DevCommands
     {
         var db = sp.GetRequiredService<KuryeOps.Web.Data.KuryeOpsDbContext>();
         var path = Path.GetFullPath(Path.Combine(contentRoot, "..", "docs", "ER_DIYAGRAMI.md"));
-        await File.WriteAllTextAsync(path, ErDiagram.Generate(db.Model, DateTime.Now));
+        await File.WriteAllTextAsync(path, ErDiagram.Generate(db.Model, TrTime.Now(TimeProvider.System)));
         var tables = db.Model.GetEntityTypes().Count(e => e.GetViewName() is null);
         Console.WriteLine($"ER diyagramı yazıldı: {path} ({tables} tablo).");
     }

@@ -4,6 +4,7 @@ using KuryeOps.Web.Services.Admin;
 using KuryeOps.Web.Services.Billing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Ai;
 
@@ -110,7 +111,7 @@ public sealed class OperationsAssistant(ILlmClient llm, AssistantTools tools, Ru
 
     private Task<int> TodayAiCallsAsync(AssistantContext ctx, CancellationToken ct)
     {
-        var today = clock.GetLocalNow().Date;
+        var today = TrTime.Now(clock).Date;
         var key = ctx.UsageKey;
         return db.AuditLogs.CountAsync(a => a.EntityName == AuditEntity && a.ActionName == AuditAi && a.EntityId == key && a.CreatedAt >= today, ct);
     }

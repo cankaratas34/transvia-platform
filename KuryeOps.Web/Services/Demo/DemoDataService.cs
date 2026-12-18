@@ -3,6 +3,7 @@ using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services.Orders;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Demo;
 
@@ -43,7 +44,7 @@ public sealed class DemoDataService(KuryeOpsDbContext db, TimeProvider clock, IL
 
     public async Task RefreshAsync(CancellationToken ct)
     {
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         var statusIds = await db.OrderStatuses.AsNoTracking().ToDictionaryAsync(s => s.Code, s => s.OrderStatusId, ct);
 
         await EnsureShiftsAsync(DateOnly.FromDateTime(now), ct);

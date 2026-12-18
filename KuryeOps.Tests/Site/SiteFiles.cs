@@ -8,7 +8,8 @@ internal static class SiteFiles
         get
         {
             var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "KuryeOps.Web"))) dir = dir.Parent;
+            // Proje dosyasına bakılır: --artifacts-path ile derlenince bin/ altında da "KuryeOps.Web" klasörü olur.
+            while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "KuryeOps.Web", "KuryeOps.Web.csproj"))) dir = dir.Parent;
             return Path.Combine(dir!.FullName, "KuryeOps.Web");
         }
     }

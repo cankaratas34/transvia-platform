@@ -4,6 +4,7 @@ using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Models.ViewModels.Admin;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Admin.Resources;
 
@@ -106,8 +107,8 @@ public class CouponAdmin(KuryeOpsDbContext db, IAuditService audit) : AdminResou
 
     protected override IReadOnlyList<(string, string, Expression<Func<Coupon, bool>>)> Filters =>
     [
-        ("valid", "Bugün geçerli", e => e.IsActive && e.ValidFrom <= DateOnly.FromDateTime(DateTime.Today) && e.ValidTo >= DateOnly.FromDateTime(DateTime.Today) && e.UsedCount < e.MaxUses),
-        ("expired", "Süresi dolmuş", e => e.ValidTo < DateOnly.FromDateTime(DateTime.Today))
+        ("valid", "Bugün geçerli", e => e.IsActive && e.ValidFrom <= TrTime.Today(TimeProvider.System) && e.ValidTo >= TrTime.Today(TimeProvider.System) && e.UsedCount < e.MaxUses),
+        ("expired", "Süresi dolmuş", e => e.ValidTo < TrTime.Today(TimeProvider.System))
     ];
 
     protected override Expression<Func<Coupon, bool>> Search(string p) => e => EF.Functions.Like(e.Code, p);

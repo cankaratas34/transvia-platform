@@ -2,6 +2,7 @@ using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Couriers;
 
@@ -33,7 +34,7 @@ public sealed class RoutePlanner(KuryeOpsDbContext db, TimeProvider clock) : IRo
 
     public async Task<RoutePlanResult?> PlanAsync(int courierId, CancellationToken ct)
     {
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         var today = DateOnly.FromDateTime(now);
         var open = await db.RoutePlans.Include(p => p.RouteStops)
             .Where(p => p.CourierId == courierId && p.PlanDate == today && p.Status != "Completed")
@@ -117,7 +118,7 @@ public sealed class RoutePlanner(KuryeOpsDbContext db, TimeProvider clock) : IRo
 
     public async Task<RoutePlanResult?> CurrentAsync(int courierId, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+        var today = TrTime.Today(clock);
         var plan = await db.RoutePlans.AsNoTracking()
             .Where(p => p.CourierId == courierId && p.PlanDate == today && p.Status == "Active")
             .OrderByDescending(p => p.RoutePlanId)

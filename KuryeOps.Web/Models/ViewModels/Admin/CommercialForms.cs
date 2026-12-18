@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using KuryeOps.Web.Services.Admin;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Models.ViewModels.Admin;
 
@@ -69,11 +70,11 @@ public sealed class CouponForm
 
     [Display(Name = "Başlangıç")]
     [Required(ErrorMessage = Msg.Required)]
-    public DateOnly? ValidFrom { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public DateOnly? ValidFrom { get; set; } = TrTime.Today(TimeProvider.System);
 
     [Display(Name = "Bitiş")]
     [Required(ErrorMessage = Msg.Required)]
-    public DateOnly? ValidTo { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
+    public DateOnly? ValidTo { get; set; } = TrTime.Today(TimeProvider.System).AddDays(30);
 
     [Display(Name = "Kullanım hakkı")]
     [Range(1, 1000000, ErrorMessage = Msg.Range)]

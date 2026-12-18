@@ -1,3 +1,4 @@
+using KuryeOps.Web.Services.Freight;
 namespace KuryeOps.Web.Services.Demo.Seed;
 
 /// <summary>Üretilen geçmiş kurye siparişi. Zamanlar sipariş alanındaki gibi yerel (İstanbul) saat.</summary>
@@ -19,7 +20,7 @@ public static class OrderGenerator
     public static IReadOnlyList<GeneratedOrder> Generate(OrderProfile p, DateOnly todayIstanbul, TimeProvider clock)
     {
         var rnd = new Random(p.RngSeed);
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         // Sözlük sırası JSON'daki sıradır; yine de sıralı anahtar listesiyle seçim yapılır (deterministik).
         var districts = p.DistrictWeights.OrderBy(k => k.Key, StringComparer.Ordinal).ToList();
         var outcomes = p.Outcome.OrderBy(k => k.Key, StringComparer.Ordinal).ToList();

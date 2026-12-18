@@ -5,6 +5,7 @@ using KuryeOps.Web.Services.Notifications;
 using KuryeOps.Web.Services.Orders;
 using KuryeOps.Web.Services.Realtime;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Demo;
 
@@ -26,7 +27,7 @@ public sealed class IncidentSimulator(
 
     private DateTime Now()
     {
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
     }
 

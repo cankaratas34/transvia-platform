@@ -73,7 +73,7 @@ public sealed partial class DemoSeedLoader(KuryeOpsDbContext db, ISeedUsers user
     public async Task<SeedReport> LoadAsync(DemoSeed seed, string password, CancellationToken ct = default)
     {
         utcNow = clock.GetUtcNow().UtcDateTime;
-        localNow = clock.GetLocalNow().DateTime;
+        localNow = TrTime.Now(clock);
         today = ReportRules.TodayIstanbul(clock);
         foreach (var key in new[] { "Merchants", "Subscriptions", "Zones", "CargoHubs", "MerchantCargoHubs", "CargoVehicles", "Users", "Couriers",
                      "Customers", "Orders", "Deliveries", "DeliveryEvents", "Ratings", "DeliveryRescheduleRequests", "CargoShipments", "CargoEvents",

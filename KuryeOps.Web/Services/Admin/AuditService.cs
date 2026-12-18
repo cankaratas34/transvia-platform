@@ -1,5 +1,6 @@
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Admin;
 
@@ -17,7 +18,7 @@ public sealed class AuditService(KuryeOpsDbContext db, TimeProvider clock) : IAu
             EntityName = entity,
             EntityId = entityId,
             Detail = summary.Length > MaxDetail ? summary[..(MaxDetail - 1)] + "…" : summary,
-            CreatedAt = clock.GetLocalNow().DateTime
+            CreatedAt = TrTime.Now(clock)
         });
         await db.SaveChangesAsync(ct);
     }

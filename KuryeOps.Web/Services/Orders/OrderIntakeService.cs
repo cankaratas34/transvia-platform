@@ -7,6 +7,7 @@ using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services.Notifications;
 using KuryeOps.Web.Services.Webhooks;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Orders;
 
@@ -42,7 +43,7 @@ public sealed class OrderIntakeService(
         var customerIn = req.Customer!;
         var dropoff = req.Dropoff!;
         // Sütunlar datetime2(0): saniyeye kesilir ki ilk yanıt ile tekrar yanıtı aynı zamanı göstersin.
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
         var point = new GeoPoint((double)dropoff.Lat!.Value, (double)dropoff.Lng!.Value);
 

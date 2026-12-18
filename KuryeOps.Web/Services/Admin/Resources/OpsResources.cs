@@ -4,6 +4,7 @@ using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Models.ViewModels.Admin;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Admin.Resources;
 
@@ -79,7 +80,7 @@ public class IncidentAdmin(KuryeOpsDbContext db, IAuditService audit, TimeProvid
 
     protected override async Task ApplyAsync(IncidentForm f, Incident e, AdminScope scope, bool isNew, CancellationToken ct)
     {
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         if (isNew)
         {
             e.OrderId = f.OrderId!.Value;
@@ -170,7 +171,7 @@ public class CompensationAdmin(KuryeOpsDbContext db, IAuditService audit, TimePr
         {
             e.IncidentId = f.IncidentId!.Value;
             e.CustomerId = await Db.Incidents.Where(i => i.IncidentId == e.IncidentId).Select(i => i.Order.CustomerId).SingleAsync(ct);
-            e.CreatedAt = clock.GetLocalNow().DateTime;
+            e.CreatedAt = TrTime.Now(clock);
         }
         e.Amount = Math.Round(f.Amount, 2);
         e.Status = f.Status!;

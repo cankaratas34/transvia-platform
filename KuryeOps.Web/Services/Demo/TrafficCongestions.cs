@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Demo;
 
@@ -18,7 +19,7 @@ public sealed class TrafficCongestions(TimeProvider clock)
 
     private readonly ConcurrentDictionary<int, Congestion> active = new();
 
-    private DateTime Now => clock.GetLocalNow().DateTime;
+    private DateTime Now => TrTime.Now(clock);
 
     public Congestion Start(int zoneId, decimal multiplier, TimeSpan duration)
     {

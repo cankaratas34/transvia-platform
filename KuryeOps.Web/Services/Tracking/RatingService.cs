@@ -3,6 +3,7 @@ using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services.Orders;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Tracking;
 
@@ -46,7 +47,7 @@ public sealed class RatingService(KuryeOpsDbContext db, TimeProvider clock) : IR
 
         comment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
         if (comment is { Length: > MaxComment }) comment = comment[..MaxComment];
-        db.Ratings.Add(new Rating { DeliveryId = deliveryId, CustomerId = o.CustomerId, Score = score, Comment = comment, CreatedAt = clock.GetLocalNow().DateTime });
+        db.Ratings.Add(new Rating { DeliveryId = deliveryId, CustomerId = o.CustomerId, Score = score, Comment = comment, CreatedAt = TrTime.Now(clock) });
         try
         {
             await db.SaveChangesAsync(ct);

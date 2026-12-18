@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using KuryeOps.Web.Data;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Webhooks;
 
@@ -44,7 +45,7 @@ public sealed class WebhookSenderService(
     {
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<KuryeOpsDbContext>();
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
 
         var due = await db.WebhookDeliveries
             .Include(d => d.WebhookEndpoint)

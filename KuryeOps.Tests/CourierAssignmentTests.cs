@@ -110,11 +110,22 @@ public class CourierAssignmentTests
     }
 }
 
-/// <summary>Sabit yerel saat (UTC = yerel).</summary>
+/// <summary>
+/// Sabit İstanbul saati: verilen zaman İstanbul yerel saatidir (uygulama "şimdi"yi TrTime.Now ile bu değer olarak görür).
+/// Yerel saat dilimi de İstanbul'dur; testlerdeki GetLocalNow() aynı değeri verir.
+/// </summary>
 public sealed class FixedTime(DateTime local) : TimeProvider
 {
-    private DateTime now = local;
+    private static readonly TimeZoneInfo Istanbul = Find();
+    private DateTime now = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
     public void Advance(TimeSpan by) => now += by;
-    public override DateTimeOffset GetUtcNow() => new(DateTime.SpecifyKind(now, DateTimeKind.Utc));
-    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    public override DateTimeOffset GetUtcNow() => new(KuryeOps.Web.Services.Freight.TrTime.ToUtc(now));
+    public override TimeZoneInfo LocalTimeZone => Istanbul;
+
+    private static TimeZoneInfo Find()
+    {
+        foreach (var id in new[] { "Europe/Istanbul", "Turkey Standard Time" })
+            try { return TimeZoneInfo.FindSystemTimeZoneById(id); } catch (TimeZoneNotFoundException) { }
+        return TimeZoneInfo.CreateCustomTimeZone("TR", TimeSpan.FromHours(3), "TR", "TR");
+    }
 }

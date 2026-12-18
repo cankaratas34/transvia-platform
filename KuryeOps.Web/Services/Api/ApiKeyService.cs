@@ -1,3 +1,4 @@
+using KuryeOps.Web.Services.Freight;
 ﻿using System.Security.Cryptography;
 using System.Text;
 using KuryeOps.Web.Data;
@@ -39,7 +40,7 @@ public sealed class ApiKeyService(KuryeOpsDbContext db, TimeProvider clock) : IA
             KeyPrefix = raw[..LookupLength],
             KeyHash = Hash(raw),
             IsActive = true,
-            CreatedAt = clock.GetLocalNow().DateTime,
+            CreatedAt = TrTime.Now(clock),
             Scopes = ApiScopes.Format(scopes)
         };
         db.ApiKeys.Add(key);
@@ -62,7 +63,7 @@ public sealed class ApiKeyService(KuryeOpsDbContext db, TimeProvider clock) : IA
         var match = candidates.FirstOrDefault(k => CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(k.KeyHash), hash));
         if (match is null) return null;
 
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         if (match.LastUsedAt is null || now - match.LastUsedAt >= TouchInterval)
         {
             match.LastUsedAt = now;

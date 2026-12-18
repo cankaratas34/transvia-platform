@@ -4,6 +4,7 @@ using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services.Notifications;
 using KuryeOps.Web.Services.Webhooks;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Orders;
 
@@ -53,7 +54,7 @@ public sealed class OrderStateMachine(
         if (to.Code == DeliveryStatuses.Assigned && delivery?.CourierId is null)
             return TransitionResult.Fail("Önce bir kurye atanmalı.");
 
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         try
         {

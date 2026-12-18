@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Api;
 
@@ -46,7 +47,7 @@ public sealed class IntegrationService(KuryeOpsDbContext db, TimeProvider clock)
     public async Task<(int Id, string Secret)> CreateWebhookAsync(int merchantId, string url, string? secret, CancellationToken ct)
     {
         secret = string.IsNullOrWhiteSpace(secret) ? "whsec_" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24)) : secret.Trim();
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         var endpoint = new WebhookEndpoint
         {
             MerchantId = merchantId,

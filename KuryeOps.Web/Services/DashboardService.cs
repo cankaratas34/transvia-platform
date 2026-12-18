@@ -6,6 +6,7 @@ using KuryeOps.Web.Models.Dashboard;
 using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services.Demo;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services;
 
@@ -34,7 +35,7 @@ public sealed class DashboardService(
     private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
     // Veritabanındaki tarihler SysDateTime() ile (sunucunun yerel saati) yazıldığı için burada da yerel saat kullanılır.
-    private DateTime Now => clock.GetLocalNow().DateTime;
+    private DateTime Now => TrTime.Now(clock);
 
     public double CurrentHour() => Now.Hour + Now.Minute / 60.0;
 

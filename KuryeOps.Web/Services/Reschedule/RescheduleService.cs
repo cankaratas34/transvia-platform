@@ -192,7 +192,7 @@ public sealed class RescheduleService(KuryeOpsDbContext db, RescheduleLockout lo
 
         var now = clock.GetUtcNow().UtcDateTime;
         // Sipariş alanı (PromisedAt, DeliveryEvents, AuditLogs) yerel saat tutar; bkz. OrderIntakeService.
-        var localNow = clock.GetLocalNow().DateTime;
+        var localNow = TrTime.Now(clock);
         request.Status = approve ? "Approved" : "Rejected";
         request.RejectReason = approve ? null : reason;
         request.DecidedAt = now;
@@ -283,7 +283,7 @@ public sealed class RescheduleNotifier(KuryeOpsDbContext db, IUserDirectory user
             "rejected" => ("Yeniden planlama reddedildi", $"{order.OrderNo}: {window} talebi reddedildi." + (request.RejectReason is { } r ? $" Neden: {r}" : "")),
             _ => ("Yeni yeniden planlama talebi", $"{order.OrderNo}: alıcı {window} için teslimat istiyor ({RescheduleRules.ReasonLabel(request.ReasonCode)}).")
         };
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         foreach (var user in recipients)
             db.Notifications.Add(new Notification
             {

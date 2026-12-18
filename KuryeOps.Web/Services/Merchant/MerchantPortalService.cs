@@ -8,6 +8,7 @@ using KuryeOps.Web.Services.Api;
 using KuryeOps.Web.Services.Billing;
 using KuryeOps.Web.Services.Webhooks;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.MerchantPortal;
 
@@ -60,7 +61,7 @@ public sealed class MerchantPortalService(
         var name = await db.Merchants.AsNoTracking().Where(m => m.MerchantId == merchantId).Select(m => m.MerchantName).FirstOrDefaultAsync(ct);
         if (name is null) return null;
 
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         var period = new DateOnly(now.Year, now.Month, 1);
         var usage = await db.UsageCounters.AsNoTracking().FirstOrDefaultAsync(u => u.MerchantId == merchantId && u.PeriodStart == period, ct);
 
@@ -199,7 +200,7 @@ public sealed class MerchantPortalService(
 
     private DateTime Second()
     {
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
     }
 

@@ -1,3 +1,4 @@
+using KuryeOps.Web.Services.Freight;
 ﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -42,7 +43,7 @@ public sealed class WebhookDispatcher(KuryeOpsDbContext db, ITrackingLinks links
             .ToListAsync(ct);
         if (endpoints.Count == 0) return;
 
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
         var payload = JsonSerializer.Serialize(new
         {
@@ -95,7 +96,7 @@ public sealed class WebhookDispatcher(KuryeOpsDbContext db, ITrackingLinks links
             .Select(t => new { code = t.Code, name = t.NameTr })
             .FirstOrDefaultAsync(ct);
 
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
         var payload = JsonSerializer.Serialize(new
         {

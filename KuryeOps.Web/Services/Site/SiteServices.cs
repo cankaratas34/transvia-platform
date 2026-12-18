@@ -2,6 +2,7 @@ using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services.Billing;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Site;
 
@@ -133,7 +134,7 @@ public sealed class QuoteService(KuryeOpsDbContext db, ISiteText texts, TimeProv
             db.Notifications.Add(new Notification
             {
                 UserId = admin, Title = "Yeni teklif talebi", Body = $"{company} ({PlanLabel(plan)}): {name}, {email}",
-                Channel = "InApp", Recipient = admin, DeliveryStatus = "Sent", IsRead = false, CreatedAt = clock.GetLocalNow().DateTime
+                Channel = "InApp", Recipient = admin, DeliveryStatus = "Sent", IsRead = false, CreatedAt = TrTime.Now(clock)
             });
         await db.SaveChangesAsync(ct);
         return errors;

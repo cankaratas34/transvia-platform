@@ -5,6 +5,7 @@ using KuryeOps.Web.Services.Demo;
 using KuryeOps.Web.Services.Orders;
 using KuryeOps.Web.Services.Tracking;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Couriers;
 
@@ -31,7 +32,7 @@ public sealed class CourierWorkService(
 
     private DateTime Now()
     {
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
     }
 

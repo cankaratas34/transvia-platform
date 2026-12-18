@@ -2,6 +2,7 @@ using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services.Admin;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Billing;
 
@@ -15,7 +16,7 @@ public sealed record CompanyRow(int MerchantId, string Name, bool IsActive, stri
 /// <summary>Admin "Firmalar" ekranı: paket değişikliği, yapay zeka ek paketi, bu ayki kullanım. Her değişiklik denetime yazılır.</summary>
 public sealed class CompanyService(KuryeOpsDbContext db, IPlanService plans, IAuditService audit, TimeProvider clock)
 {
-    private DateTime Now => clock.GetLocalNow().DateTime;
+    private DateTime Now => TrTime.Now(clock);
 
     public async Task<IReadOnlyList<CompanyRow>> ListAsync(CancellationToken ct)
     {

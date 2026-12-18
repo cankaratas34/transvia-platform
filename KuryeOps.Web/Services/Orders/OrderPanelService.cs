@@ -4,6 +4,7 @@ using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Orders;
 
@@ -72,7 +73,7 @@ public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine m
             query = query.Where(o => o.OrderStatus.Code == status);
 
         var rows = await Project(query.OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.OrderId).Take(ListLimit)).ToListAsync(ct);
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         return rows.Select(r => ToItem(r, now)).ToList();
     }
 
@@ -104,7 +105,7 @@ public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine m
         var couriers = canAssign ? await CourierOptionsAsync(ct) : [];
 
         return new OrderDetail(
-            ToItem(row, clock.GetLocalNow().DateTime),
+            ToItem(row, TrTime.Now(clock)),
             extra.FullName, extra.AddressLine, extra.Sla, extra.TrackingToken,
             events.Select(e => new OrderEventRow(e.CreatedAt, e.OldStatus, e.NewStatus, DeliveryStatuses.DisplayName(e.NewStatus), e.Note, e.CreatedBy)).ToList(),
             next, canAssign, couriers, row.CourierId, items);
@@ -206,7 +207,7 @@ public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine m
 
     private DateTime Now()
     {
-        var now = clock.GetLocalNow().DateTime;
+        var now = TrTime.Now(clock);
         return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond));
     }
 

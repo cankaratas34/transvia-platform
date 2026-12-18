@@ -5,6 +5,7 @@ using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Models.ViewModels.Admin;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
+using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Services.Admin.Resources;
 
@@ -28,7 +29,7 @@ public class CourierAdmin(KuryeOpsDbContext db, IAuditService audit, TimeProvide
     public override bool AdminOnly => false;
     public override string Description => "Kurye kartı, aracı, çalıştığı bölgeler ve bugünkü vardiyası.";
 
-    private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+    private DateOnly Today => TrTime.Today(clock);
 
     protected override IReadOnlyList<Column> Columns =>
     [
@@ -349,7 +350,7 @@ public class CourierDocumentAdmin(KuryeOpsDbContext db, IAuditService audit, IDo
 
     protected override IReadOnlyList<(string, string, Expression<Func<CourierDocument, bool>>)> Filters =>
     [
-        ("expired", "Süresi dolmuş", e => e.Status == "Expired" || (e.ExpiryDate != null && e.ExpiryDate < DateOnly.FromDateTime(DateTime.Today))),
+        ("expired", "Süresi dolmuş", e => e.Status == "Expired" || (e.ExpiryDate != null && e.ExpiryDate < TrTime.Today(TimeProvider.System))),
         ("pending", "Onay bekleyen", e => e.Status == "Pending")
     ];
 
@@ -385,7 +386,7 @@ public class CourierDocumentAdmin(KuryeOpsDbContext db, IAuditService audit, IDo
             e.OriginalFileName = Path.GetFileName(file.FileName).Length > 260 ? Path.GetFileName(file.FileName)[..260] : Path.GetFileName(file.FileName);
             e.ContentType = DocumentRules.ContentTypes[ext];
             e.FileSizeBytes = (int)file.Length;
-            e.UploadedAt = DateTime.Now;
+            e.UploadedAt = TrTime.Now(TimeProvider.System);
         }
     }
 
