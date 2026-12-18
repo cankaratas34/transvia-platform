@@ -1,0 +1,271 @@
+using System.Collections.Concurrent;
+using KuryeOps.Web.Data;
+using KuryeOps.Web.Models.Entities;
+using KuryeOps.Web.Services.Freight;
+using KuryeOps.Web.Services.Notifications;
+using KuryeOps.Web.Services.Realtime;
+using Microsoft.EntityFrameworkCore;
+
+namespace KuryeOps.Web.Services.Reschedule;
+
+/// <summary>Teslimatı yeniden planlama kuralları: saat aralıkları, nedenler, tarih penceresi (İstanbul saatiyle).</summary>
+public static class RescheduleRules
+{
+    public static readonly string[] Windows = ["09:00-12:00", "12:00-15:00", "15:00-18:00", "18:00-21:00"];
+    public static readonly string[] Reasons = ["not_home", "other_address", "other_day", "other"];
+    public const int MaxDaysAhead = 7;
+    public const int NoteMax = 500;
+    public const int RejectReasonMax = 300;
+    public static readonly string[] FinalStatuses = ["Delivered", "Cancelled", "Returned"];
+
+    public static DateOnly TodayIstanbul(TimeProvider clock) => DateOnly.FromDateTime(TrTime.Local(clock.GetUtcNow().UtcDateTime));
+
+    public static bool TryParseWindow(string? window, out TimeOnly start, out TimeOnly end)
+    {
+        start = end = default;
+        if (window is null || !Windows.Contains(window)) return false;
+        var parts = window.Split('-');
+        return TimeOnly.TryParse(parts[0], out start) && TimeOnly.TryParse(parts[1], out end);
+    }
+
+    /// <summary>Bugün (dahil) ile bugün + 7 gün arası; bugünse aralık henüz başlamamış olmalı.</summary>
+    public static bool IsDateAllowed(DateOnly date, DateOnly today) => date >= today && date <= today.AddDays(MaxDaysAhead);
+
+    public static string ReasonLabel(string code) => code switch
+    {
+        "not_home" => "Evde olmayacağım", "other_address" => "Başka adrese", "other_day" => "Başka gün", "other" => "Diğer", _ => code
+    };
+
+    public static string StatusLabel(string status) => status switch
+    {
+        "Pending" => "Bekliyor", "Approved" => "Onaylandı", "Rejected" => "Reddedildi", _ => status
+    };
+
+    /// <summary>Telefonun yalnızca rakamlarının son 4 hanesi.</summary>
+    public static string? Last4(string? phone)
+    {
+        var digits = new string((phone ?? "").Where(char.IsDigit).ToArray());
+        return digits.Length >= 4 ? digits[^4..] : null;
+    }
+}
+
+/// <summary>
+/// Sipariş başına yanlış telefon denemesi sayacı: 5 yanlışta 15 dk kilit. Bellekte tutulur (uygulama yeniden
+/// başlayınca sıfırlanır); IP başına sınır ayrıca hız sınırlayıcıda (HttpPipeline.ReschedulePolicy).
+/// </summary>
+public sealed class RescheduleLockout(TimeProvider clock)
+{
+    public const int MaxFailures = 5;
+    public static readonly TimeSpan LockFor = TimeSpan.FromMinutes(15);
+    private readonly ConcurrentDictionary<int, (int Failures, DateTime? LockedUntil)> state = new();
+
+    public bool IsLocked(int orderId) =>
+        state.TryGetValue(orderId, out var s) && s.LockedUntil is { } until && until > clock.GetUtcNow().UtcDateTime;
+
+    public void Fail(int orderId)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        state.AddOrUpdate(orderId, _ => (1, null), (_, s) =>
+        {
+            if (s.LockedUntil is { } until && until <= now) s = (0, null);   // kilit süresi doldu: sayaç baştan
+            var failures = s.Failures + 1;
+            return (failures, failures >= MaxFailures ? now + LockFor : s.LockedUntil);
+        });
+    }
+
+    public void Reset(int orderId) => state.TryRemove(orderId, out _);
+}
+
+public enum RescheduleLookup { Empty, Found, NotFound, NotEligible, Mismatch, Locked }
+public enum RescheduleCreateResult { Created, AlreadyPending, InvalidDate, InvalidWindow, InvalidReason, NotEligible }
+public enum RescheduleDecision { Done, NotFound, AlreadyDecided, InvalidReason }
+
+public sealed record RescheduleTicket(int OrderId, string OrderNo, string TrackingToken);
+
+/// <summary>Talebi karara bağlayan: Admin/Dispatcher hepsini görür, firma kullanıcısı yalnızca kendi firmasını.</summary>
+public sealed record RescheduleActor(string UserName, bool SeesAll, int? MerchantId);
+
+public sealed record RescheduleRow(int Id, int OrderId, string OrderNo, string? MerchantName, DateOnly RequestedDate, string Window,
+    string ReasonCode, string? Note, string Status, string? RejectReason, DateTime CreatedAt, DateTime? DecidedAt, string? DecidedBy);
+
+public interface IRescheduleService
+{
+    Task<RescheduleLookup> FindAsync(string? number, CancellationToken ct = default);
+    Task<(RescheduleLookup Result, RescheduleTicket? Ticket)> VerifyAsync(string? number, string? last4, CancellationToken ct = default);
+    Task<RescheduleCreateResult> CreateAsync(int orderId, DateOnly date, string? window, string? reason, string? note, CancellationToken ct = default);
+    Task<RescheduleDecision> DecideAsync(int requestId, bool approve, string? rejectReason, RescheduleActor actor, CancellationToken ct = default);
+    Task<IReadOnlyList<RescheduleRow>> ListAsync(RescheduleActor actor, string? status, CancellationToken ct = default);
+    Task<RescheduleRow?> LatestForOrderAsync(int orderId, CancellationToken ct = default);
+}
+
+public sealed class RescheduleService(KuryeOpsDbContext db, RescheduleLockout lockout, IRescheduleNotifier notifier, TimeProvider clock)
+    : IRescheduleService
+{
+    public const int MaxNumberLength = 40;
+
+    private static string? Normalize(string? number) =>
+        number?.Trim().ToUpperInvariant() is { Length: > 0 and <= MaxNumberLength } n ? n : null;
+
+    private async Task<(int OrderId, string OrderNo, string Token, string Status, string? Phone)?> LoadAsync(string number, CancellationToken ct)
+    {
+        var o = await db.Orders.AsNoTracking().Where(x => x.OrderNo == number)
+            .Select(x => new { x.OrderId, x.OrderNo, x.TrackingToken, Status = x.OrderStatus.Code, x.Customer.Phone })
+            .FirstOrDefaultAsync(ct);
+        return o is null ? null : (o.OrderId, o.OrderNo, o.TrackingToken, o.Status, o.Phone);
+    }
+
+    public async Task<RescheduleLookup> FindAsync(string? number, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(number)) return RescheduleLookup.Empty;
+        if (Normalize(number) is not { } n || await LoadAsync(n, ct) is not { } o) return RescheduleLookup.NotFound;
+        return RescheduleRules.FinalStatuses.Contains(o.Status) ? RescheduleLookup.NotEligible : RescheduleLookup.Found;
+    }
+
+    public async Task<(RescheduleLookup Result, RescheduleTicket? Ticket)> VerifyAsync(string? number, string? last4, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(number)) return (RescheduleLookup.Empty, null);
+        // Bilinmeyen numara ile yanlış telefon aynı sonucu verir: numaranın var olup olmadığı sızmaz.
+        if (Normalize(number) is not { } n || await LoadAsync(n, ct) is not { } o) return (RescheduleLookup.Mismatch, null);
+        if (lockout.IsLocked(o.OrderId)) return (RescheduleLookup.Locked, null);
+        var given = new string((last4 ?? "").Where(char.IsDigit).ToArray());
+        if (given.Length != 4 || RescheduleRules.Last4(o.Phone) != given)
+        {
+            lockout.Fail(o.OrderId);
+            return (lockout.IsLocked(o.OrderId) ? RescheduleLookup.Locked : RescheduleLookup.Mismatch, null);
+        }
+        if (RescheduleRules.FinalStatuses.Contains(o.Status)) return (RescheduleLookup.NotEligible, null);
+        lockout.Reset(o.OrderId);
+        return (RescheduleLookup.Found, new RescheduleTicket(o.OrderId, o.OrderNo, o.Token));
+    }
+
+    public async Task<RescheduleCreateResult> CreateAsync(int orderId, DateOnly date, string? window, string? reason, string? note,
+        CancellationToken ct = default)
+    {
+        var today = RescheduleRules.TodayIstanbul(clock);
+        if (!RescheduleRules.IsDateAllowed(date, today)) return RescheduleCreateResult.InvalidDate;
+        if (!RescheduleRules.TryParseWindow(window, out var start, out var end)) return RescheduleCreateResult.InvalidWindow;
+        if (date == today && start <= TimeOnly.FromDateTime(TrTime.Local(clock.GetUtcNow().UtcDateTime)))
+            return RescheduleCreateResult.InvalidWindow;
+        if (reason is null || !RescheduleRules.Reasons.Contains(reason)) return RescheduleCreateResult.InvalidReason;
+
+        var status = await db.Orders.Where(o => o.OrderId == orderId).Select(o => o.OrderStatus.Code).FirstOrDefaultAsync(ct);
+        if (status is null || RescheduleRules.FinalStatuses.Contains(status)) return RescheduleCreateResult.NotEligible;
+        if (await db.DeliveryRescheduleRequests.AnyAsync(r => r.OrderId == orderId && r.Status == "Pending", ct))
+            return RescheduleCreateResult.AlreadyPending;
+
+        var request = new DeliveryRescheduleRequest
+        {
+            OrderId = orderId, RequestedDate = date, WindowStart = start, WindowEnd = end, ReasonCode = reason,
+            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()[..Math.Min(note.Trim().Length, RescheduleRules.NoteMax)],
+            Status = "Pending", CreatedAt = clock.GetUtcNow().UtcDateTime
+        };
+        db.DeliveryRescheduleRequests.Add(request);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException) { return RescheduleCreateResult.AlreadyPending; }   // aynı anda iki talep: filtreli tekil indeks
+        await notifier.NotifyAsync(request, "created", ct);
+        return RescheduleCreateResult.Created;
+    }
+
+    public async Task<RescheduleDecision> DecideAsync(int requestId, bool approve, string? rejectReason, RescheduleActor actor,
+        CancellationToken ct = default)
+    {
+        var request = await Scoped(actor).Include(r => r.Order).ThenInclude(o => o.Deliveries)
+            .FirstOrDefaultAsync(r => r.DeliveryRescheduleRequestId == requestId, ct);
+        if (request is null) return RescheduleDecision.NotFound;
+        if (request.Status != "Pending") return RescheduleDecision.AlreadyDecided;
+        var reason = string.IsNullOrWhiteSpace(rejectReason) ? null : rejectReason.Trim();
+        if (reason is { Length: > RescheduleRules.RejectReasonMax }) return RescheduleDecision.InvalidReason;
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        request.Status = approve ? "Approved" : "Rejected";
+        request.RejectReason = approve ? null : reason;
+        request.DecidedAt = now;
+        request.DecidedBy = actor.UserName;
+        if (approve)
+        {
+            var newPromise = TrTime.ToUtc(request.RequestedDate.ToDateTime(request.WindowEnd));
+            request.Order.PromisedAt = DateTime.SpecifyKind(newPromise, DateTimeKind.Utc);
+            var note = $"Teslimat yeniden planlandı: {request.RequestedDate:dd.MM.yyyy} {request.WindowStart:HH\\:mm}-{request.WindowEnd:HH\\:mm} ({actor.UserName})";
+            // Sipariş geçmişi teslimat olaylarında; henüz teslimat kaydı yoksa denetim kaydına yazılır.
+            if (request.Order.Deliveries.OrderByDescending(d => d.DeliveryId).FirstOrDefault() is { } delivery)
+                db.DeliveryEvents.Add(new DeliveryEvent
+                {
+                    DeliveryId = delivery.DeliveryId, OldStatus = delivery.Status, NewStatus = delivery.Status, Note = note,
+                    CreatedAt = now, CreatedBy = actor.UserName
+                });
+            else
+                db.AuditLogs.Add(new AuditLog
+                {
+                    ActionName = "Reschedule", EntityName = "Order", EntityId = request.OrderId.ToString(), Detail = note, CreatedAt = now
+                });
+        }
+        await db.SaveChangesAsync(ct);
+        await notifier.NotifyAsync(request, approve ? "approved" : "rejected", ct);
+        return RescheduleDecision.Done;
+    }
+
+    private IQueryable<DeliveryRescheduleRequest> Scoped(RescheduleActor actor) =>
+        actor.SeesAll ? db.DeliveryRescheduleRequests
+        : actor.MerchantId is { } m ? db.DeliveryRescheduleRequests.Where(r => r.Order.MerchantId == m)
+        : db.DeliveryRescheduleRequests.Where(_ => false);
+
+    public async Task<IReadOnlyList<RescheduleRow>> ListAsync(RescheduleActor actor, string? status, CancellationToken ct = default)
+    {
+        var q = Scoped(actor).AsNoTracking();
+        if (!string.IsNullOrEmpty(status)) q = q.Where(r => r.Status == status);
+        var rows = await q.OrderBy(r => r.Status == "Pending" ? 0 : 1).ThenByDescending(r => r.CreatedAt).Take(500)
+            .Select(r => new
+            {
+                r.DeliveryRescheduleRequestId, r.OrderId, r.Order.OrderNo, MerchantName = r.Order.Merchant != null ? r.Order.Merchant.MerchantName : null,
+                r.RequestedDate, r.WindowStart, r.WindowEnd, r.ReasonCode, r.Note, r.Status, r.RejectReason, r.CreatedAt, r.DecidedAt, r.DecidedBy
+            }).ToListAsync(ct);
+        return rows.Select(r => new RescheduleRow(r.DeliveryRescheduleRequestId, r.OrderId, r.OrderNo, r.MerchantName, r.RequestedDate,
+            $"{r.WindowStart:HH\\:mm}-{r.WindowEnd:HH\\:mm}", r.ReasonCode, r.Note, r.Status, r.RejectReason, r.CreatedAt, r.DecidedAt, r.DecidedBy)).ToList();
+    }
+
+    public async Task<RescheduleRow?> LatestForOrderAsync(int orderId, CancellationToken ct = default)
+    {
+        var r = await db.DeliveryRescheduleRequests.AsNoTracking().Where(x => x.OrderId == orderId)
+            .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.DeliveryRescheduleRequestId).FirstOrDefaultAsync(ct);
+        return r is null ? null : new RescheduleRow(r.DeliveryRescheduleRequestId, r.OrderId, "", null, r.RequestedDate,
+            $"{r.WindowStart:HH\\:mm}-{r.WindowEnd:HH\\:mm}", r.ReasonCode, null, r.Status, r.RejectReason, r.CreatedAt, r.DecidedAt, null);
+    }
+}
+
+/// <summary>Her adımda firma yöneticilerine ve atanmış kuryeye bildirim (panel içi) + operasyon ekranına canlı dürtü.</summary>
+public interface IRescheduleNotifier
+{
+    Task NotifyAsync(DeliveryRescheduleRequest request, string eventCode, CancellationToken ct = default);
+}
+
+public sealed class RescheduleNotifier(KuryeOpsDbContext db, IUserDirectory users, IRealtimePublisher realtime, TimeProvider clock)
+    : IRescheduleNotifier
+{
+    public async Task NotifyAsync(DeliveryRescheduleRequest request, string eventCode, CancellationToken ct = default)
+    {
+        var order = await db.Orders.AsNoTracking().Where(o => o.OrderId == request.OrderId)
+            .Select(o => new { o.OrderNo, o.MerchantId, o.TrackingToken, Status = o.OrderStatus.Code }).FirstAsync(ct);
+        var courierUser = await db.Deliveries.AsNoTracking().Where(d => d.OrderId == request.OrderId && d.Courier != null)
+            .OrderByDescending(d => d.DeliveryId).Select(d => d.Courier!.UserId).FirstOrDefaultAsync(ct);
+        var recipients = new HashSet<string>();
+        if (order.MerchantId is { } m) recipients.UnionWith(await users.CompanyManagerIdsAsync(m, ct));
+        if (!string.IsNullOrEmpty(courierUser)) recipients.Add(courierUser);
+
+        var window = $"{request.RequestedDate:dd.MM.yyyy} {request.WindowStart:HH\\:mm}-{request.WindowEnd:HH\\:mm}";
+        var (title, body) = eventCode switch
+        {
+            "approved" => ("Yeniden planlama onaylandı", $"{order.OrderNo}: yeni teslimat {window}."),
+            "rejected" => ("Yeniden planlama reddedildi", $"{order.OrderNo}: {window} talebi reddedildi." + (request.RejectReason is { } r ? $" Neden: {r}" : "")),
+            _ => ("Yeni yeniden planlama talebi", $"{order.OrderNo}: alıcı {window} için teslimat istiyor ({RescheduleRules.ReasonLabel(request.ReasonCode)}).")
+        };
+        var now = clock.GetUtcNow().UtcDateTime;
+        foreach (var user in recipients)
+            db.Notifications.Add(new Notification
+            {
+                UserId = user, OrderId = request.OrderId, Title = title, Body = body, Channel = "InApp", Recipient = user,
+                DeliveryStatus = "Sent", IsRead = false, CreatedAt = now
+            });
+        await db.SaveChangesAsync(ct);
+        await realtime.OrderChangedAsync(order.MerchantId, order.OrderNo, order.Status, order.TrackingToken, ct);
+    }
+}
