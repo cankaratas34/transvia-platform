@@ -1,5 +1,5 @@
 /* Kargo modülü: operatör ekranı (/Kargo), kargocu mobil ekranı (/Kargo/Kargocu), müşteri takip adımları. Renk ve ölçüler tokens.css'ten. */
-.kg { --a: var(--mode-cargo); padding: var(--sp-4) var(--sp-6) var(--sp-6); display: grid; gap: var(--sp-4); }
+.kg { --a: var(--mode-cargo); padding: calc(var(--top) + var(--sp-4)) var(--sp-6) var(--sp-6); display: grid; gap: var(--sp-4); }
 .kg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); }
 .kg-head h1 { margin: 0; font-size: var(--fs-6xl); font-weight: 200; }
 .kg-stats { display: flex; gap: var(--sp-6); margin: 0; }

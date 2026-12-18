@@ -7,7 +7,7 @@
 .cr-top { position: sticky; top: 0; z-index: 900; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: calc(12px + env(safe-area-inset-top)) 18px 12px; background: linear-gradient(var(--bg) 60%, transparent); }
 .cr-top .brand { font-size: var(--fs-xl); }
-.cr-top .brand i { width: 24px; height: 24px; border-radius: var(--r-sm); }
+.cr-top .brand .transvia-logo { width: 24px; height: 24px; }
 .cr-who { color: var(--mut); font-size: var(--fs-sm); max-width: 55vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cr-main { outline: none; }
 .cr-page { width: min(560px, 100%); margin: 0 auto; padding: 4px 16px; }

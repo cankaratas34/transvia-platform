@@ -38,7 +38,7 @@ button { font: inherit; color: inherit; }
 .topbar { position: fixed; z-index: 1000; left: 24px; right: 24px; top: 20px; display: flex; align-items: center; gap: 16px; pointer-events: none; }
 .topbar > * { pointer-events: auto; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: var(--fs-2xl); letter-spacing: .2px; text-decoration: none; color: var(--ink); }
-.brand i { width: 30px; height: 30px; border-radius: var(--r-sm); background: var(--a); display: block; transition: background .5s; }
+.brand .transvia-logo { width: 30px; height: 30px; display: block; }
 .tabs { margin: 0 auto; display: flex; gap: 2px; padding: 5px; border-radius: var(--r-pill); }
 .tabs a { padding: 8px 16px; border-radius: var(--r-pill); color: var(--mut); font-size: var(--fs-md); white-space: nowrap; text-decoration: none; transition: background .25s, color .25s; }
 .tabs a:hover { color: var(--ink); }
@@ -139,6 +139,8 @@ button { font: inherit; color: inherit; }
   /* Liste/form sayfalarında üst çubuk satırlara kırılınca içeriğin üstüne binmesin: akışa katılır. */
   body:has(main > .page) .topbar { position: relative; left: auto; right: auto; top: auto; padding: 16px 16px 0; }
   body:has(main > .page) .page { padding-top: 20px; }
+  body:has(main > .kg) .topbar { position: relative; left: auto; right: auto; top: auto; padding: 16px 16px 0; }
+  body:has(main > .kg) .kg { padding-top: var(--sp-4); }
 }
 @media (max-width: 640px) {
   .topbar { left: 12px; right: 12px; top: 12px; gap: 8px; }

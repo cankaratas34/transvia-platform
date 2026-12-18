@@ -41,7 +41,10 @@ a { color: var(--m-ac); }
 .mode-switch a { color: var(--m-mut); text-decoration: none; padding: var(--sp-2) 14px; border-radius: var(--r-sm); font-weight: 600; }
 .mode-switch a:hover { color: var(--m-ink); }
 .mode-switch a[aria-current="page"] { background: var(--m-ac); color: var(--m-on-ac); }
-.mode-switch .mode-brand { color: var(--white); font-weight: 700; font-size: var(--fs-xl); padding-right: var(--sp-3); }
+.mode-switch .mode-brand { color: var(--white); font-weight: 700; font-size: var(--fs-xl); padding-right: var(--sp-3); display: flex; align-items: center; gap: var(--sp-2); }
+.mode-switch .mode-brand .transvia-logo { width: 22px; height: 22px; display: block; }
+/* Ana panele dönüş: mod çubuğunun başında, ayraçla ayrılır. */
+.mode-switch .m-back { color: var(--m-ink); border-right: 1px solid var(--m-line); border-radius: var(--r-sm) 0 0 var(--r-sm); white-space: nowrap; }
 
 /* Dürüstlük rozeti: SİMÜLASYON / CANLI · AIS / CANLI · ADS-B */
 .mode-badge {
@@ -81,6 +84,8 @@ a { color: var(--m-ac); }
 @media (max-width: 900px) {
   .mode-switch { left: var(--sp-2); top: var(--sp-2); }
   .mode-switch .mode-brand { display: none; }
+  /* Dar ekranda yalnızca ok görünür; etiket ekran okuyucuda kalır. */
+  .mode-switch .m-back-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .mode-badge { right: var(--sp-2); top: var(--sp-2); }
 }
 @media (prefers-reduced-motion: reduce) {

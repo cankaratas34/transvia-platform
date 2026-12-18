@@ -53,7 +53,8 @@
         else
         {
         <nav class="m-glass mode-switch" aria-label="Taşıma modları">
-            <a class="mode-brand" href="/" title="Panele dön">Transvia</a>
+            <a class="m-back" href="/Hesap"><span aria-hidden="true">←</span> <span class="m-back-t">Ana panele dön</span></a>
+            <a class="mode-brand" href="/Hesap"><img class="transvia-logo" src="/img/transvia-logo-isaret-beyaz.svg" alt="" width="22" height="22" />Transvia</a>
             @foreach (var m in TransportModes.All.Where(entitled.Contains))
             {
                 <a href="@paths[m]" aria-current="@(m == mode ? "page" : null)">@TransportModes.Label(m)</a>
