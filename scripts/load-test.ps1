@@ -8,12 +8,12 @@
   Anahtar ekrana yazılmaz. Temizlik: scripts/load-test-cleanup.sql (aynı Prefix ile).
 
 .EXAMPLE
-  $env:KURYEOPS_API_KEY = "<anahtar>"   # ya da -ApiKey
+  $env:TRANSVIA_API_KEY = "<anahtar>"   # ya da -ApiKey
   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/load-test.ps1 -Count 200 -RatePerMinute 100
 #>
 param(
     [string]$BaseUrl = "http://localhost:5005",
-    [string]$ApiKey = $env:KURYEOPS_API_KEY,
+    [string]$ApiKey = $env:TRANSVIA_API_KEY,
     [int]$Count = 200,
     [int]$RatePerMinute = 100,
     [string]$Prefix = ("LOAD-" + (Get-Date -Format "yyyyMMddHHmmss")),
@@ -21,7 +21,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-if ([string]::IsNullOrWhiteSpace($ApiKey)) { throw "API anahtarı yok: -ApiKey verin ya da KURYEOPS_API_KEY ortam değişkenini ayarlayın." }
+if ([string]::IsNullOrWhiteSpace($ApiKey)) { throw "API anahtarı yok: -ApiKey verin ya da TRANSVIA_API_KEY ortam değişkenini ayarlayın." }
 if ($Count -lt 1 -or $RatePerMinute -lt 1) { throw "Count ve RatePerMinute 1 veya büyük olmalı." }
 
 Add-Type -AssemblyName System.Net.Http

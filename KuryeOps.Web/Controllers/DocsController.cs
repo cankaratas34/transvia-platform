@@ -92,7 +92,7 @@ public static class WebhookSamples
 
     public static string CurlCreate(string baseUrl) => $$"""
         curl -X POST {{baseUrl}}/api/v1/orders \
-          -H "X-Api-Key: $KURYEOPS_API_KEY" \
+          -H "X-Api-Key: $TRANSVIA_API_KEY" \
           -H "Idempotency-Key: SEPET-10482" \
           -H "Content-Type: application/json" \
           -d @siparis.json
@@ -102,20 +102,20 @@ public static class WebhookSamples
     public static string CurlShipment(string baseUrl, string mode, string body, string reference, string milestone) => $$"""
         # 1) {{mode}} sevkiyatı oluştur (gövde: aşağıdaki JSON)
         curl -X POST {{baseUrl}}/api/v1/shipments \
-          -H "X-Api-Key: $KURYEOPS_API_KEY" -H "Content-Type: application/json" \
+          -H "X-Api-Key: $TRANSVIA_API_KEY" -H "Content-Type: application/json" \
           -d '{{body.Trim().Replace("\n", " ").Replace("\r", "")}}'
 
         # 2) Sıradaki kilometre taşını işaretle (yanıttaki "reference" ile)
         curl -X POST "{{baseUrl}}/api/v1/shipments/{{Uri.EscapeDataString(reference)}}/milestones" \
-          -H "X-Api-Key: $KURYEOPS_API_KEY" -H "Content-Type: application/json" \
+          -H "X-Api-Key: $TRANSVIA_API_KEY" -H "Content-Type: application/json" \
           -d '{ "code": "{{milestone}}" }'
 
         # 3) Taşıtın son konumu
-        curl "{{baseUrl}}/api/v1/shipments/{{Uri.EscapeDataString(reference)}}/position" -H "X-Api-Key: $KURYEOPS_API_KEY"
+        curl "{{baseUrl}}/api/v1/shipments/{{Uri.EscapeDataString(reference)}}/position" -H "X-Api-Key: $TRANSVIA_API_KEY"
         """;
 
     public static string PowerShellCreate(string baseUrl) => $$"""
-        $headers = @{ "X-Api-Key" = $env:KURYEOPS_API_KEY; "Idempotency-Key" = "SEPET-10482" }
+        $headers = @{ "X-Api-Key" = $env:TRANSVIA_API_KEY; "Idempotency-Key" = "SEPET-10482" }
         Invoke-RestMethod -Method Post -Uri "{{baseUrl}}/api/v1/orders" -Headers $headers `
           -ContentType "application/json; charset=utf-8" -InFile .\siparis.json
         """;

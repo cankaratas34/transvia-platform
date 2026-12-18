@@ -81,7 +81,7 @@ Yük testinin 493 siparişi (200 + 143 + 150) ve onlara bağlı teslimat, olay, 
 # 1) Uygulama
 dotnet run --project KuryeOps.Web --launch-profile http
 # 2) Yük testi (anahtar ekrana yazılmaz)
-$env:KURYEOPS_API_KEY = "<mağaza API anahtarı>"
+$env:TRANSVIA_API_KEY = "<mağaza API anahtarı>"
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/load-test.ps1 -Count 200 -RatePerMinute 100 -OutJson yuk.json
 # 3) Temizlik (önek betiğin ilk satırında yazar)
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d KuryeOpsDb -I -f 65001 -v Prefix="LOAD-20261210005319" -i scripts/load-test-cleanup.sql

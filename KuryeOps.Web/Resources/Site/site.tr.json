@@ -350,13 +350,13 @@
       "h": "https://www.google.com/maps/search/?api=1&query=%C5%9Eile%2C%20%C4%B0stanbul"
     },
     {
-      "t": "Çalışma saatleri",
-      "v": "7/24, haftanın her günü",
+      "t": "Teklif ve kurumsal görüşmeler",
+      "v": "09.00 – 18.00",
       "h": ""
     }
   ],
   "abh": "Hakkımızda",
-  "abp": "Transvia, kurye, kargo, deniz, hava ve demiryolu operasyonlarını tek platformda toplayan bir B2B lojistik operasyon yazılımıdır. Kurumsal müşterilerin gönderileri uçtan uca izlemesini, ekiplerini taşıma moduna göre yetkilendirmesini ve sistemlerini API ile entegre etmesini sağlar.",
+  "abp": "Transvia, kurye, kargo, deniz, hava ve demiryolu operasyonlarını tek platformda toplayan bir B2B lojistik operasyon yazılımıdır. Kurumsal müşterilerin gönderilerini izlemesini, ekiplerini taşıma moduna göre yetkilendirmesini ve sistemlerini entegre etmesini sağlar.",
   "lh": "Yasal Bilgiler",
   "legal": [
     {

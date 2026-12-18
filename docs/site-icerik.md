@@ -144,9 +144,9 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
   - t=Telefon | v=+90 500 000 00 00 | bağlantı `tel:+905000000000`
   - t=E-posta | v=destek@transvia.example | bağlantı `mailto:destek@transvia.example` (küçük harf, Türkçe karaktersiz; eski `destek@transvia.example` yazımı yanlıştı, her yerde değiştir)
   - t=Adres | v=Şile, İstanbul | bağlantı Google Haritalar araması
-  - t=Çalışma saatleri | v=7/24, haftanın her günü
+  - t=Teklif ve kurumsal görüşmeler | v=09.00 – 18.00
 - `abh`: Hakkımızda
-- `abp`: Transvia, kurye, kargo, deniz, hava ve demiryolu operasyonlarını tek platformda toplayan bir B2B lojistik operasyon yazılımıdır. Kurumsal müşterilerin gönderileri uçtan uca izlemesini, ekiplerini taşıma moduna göre yetkilendirmesini ve sistemlerini API ile entegre etmesini sağlar.
+- `abp`: Transvia, kurye, kargo, deniz, hava ve demiryolu operasyonlarını tek platformda toplayan bir B2B lojistik operasyon yazılımıdır. Kurumsal müşterilerin gönderilerini izlemesini, ekiplerini taşıma moduna göre yetkilendirmesini ve sistemlerini entegre etmesini sağlar.
 - `lh`: Yasal Bilgiler
 - `legal`:
   - q=Hüküm ve Koşullar | a=Transvia hizmetleri, kurumsal müşterilerle yapılan hizmet sözleşmesi çerçevesinde sunulur. Taşıma süreleri ve sorumluluk sınırları sözleşmede belirtilir.
@@ -262,9 +262,9 @@ Roboto (Google Fonts): UPS web sitesinin kullandığı sans-serif ile görsel ol
   - t=Phone | v=+90 500 000 00 00 | link `tel:+905000000000`
   - t=Email | v=destek@transvia.example | link `mailto:destek@transvia.example`
   - t=Address | v=Şile, Istanbul | link Google Maps search
-  - t=Working hours | v=24/7, every day of the week
+  - t=Quotes and corporate meetings | v=09:00 – 18:00
 - `abh`: About us
-- `abp`: Transvia is a B2B logistics operations platform that brings courier, parcel, sea, air and rail operations together. It lets business customers track shipments end to end, authorise teams by transport mode and integrate their systems through an API.
+- `abp`: Transvia is a B2B logistics operations platform that brings courier, parcel, sea, air and rail operations together. It lets business customers track their shipments, authorise teams by transport mode and integrate their systems.
 - `lh`: Legal information
 - `legal`:
   - q=Terms and Conditions | a=Transvia services are provided under the service agreement with business customers. Transit times and liability limits are set out in the agreement.

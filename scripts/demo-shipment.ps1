@@ -4,19 +4,19 @@
 
 .DESCRIPTION
     Mağaza API'sinin aynısını kullanır: POST /api/v1/shipments, ardından POST /api/v1/shipments/{ref}/milestones.
-    API anahtarı repoya yazılmaz: -ApiKey parametresi ya da KURYEOPS_API_KEY ortam değişkeni. Anahtarın paketi modu
+    API anahtarı repoya yazılmaz: -ApiKey parametresi ya da TRANSVIA_API_KEY ortam değişkeni. Anahtarın paketi modu
     kapsamalıdır (Growth: deniz + hava, Scale: üçü). Otomatik taşlar (liman / havalimanı / sınır çiti) simülasyonla kendiliğinden gelir.
 
 .EXAMPLE
     .\scripts\demo-shipment.ps1 -Mode sea -ApiKey ko_scale_xxxxxxxx -Open
 
 .EXAMPLE
-    $env:KURYEOPS_API_KEY = "ko_scale_..."; .\scripts\demo-shipment.ps1 -Mode rail -Steps 3 -DelaySeconds 4
+    $env:TRANSVIA_API_KEY = "ko_scale_..."; .\scripts\demo-shipment.ps1 -Mode rail -Steps 3 -DelaySeconds 4
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateSet("sea", "air", "rail")][string]$Mode,
-    [string]$ApiKey = $env:KURYEOPS_API_KEY,
+    [string]$ApiKey = $env:TRANSVIA_API_KEY,
     [string]$BaseUrl = "http://localhost:5005",
     # Firma adına sırayla işaretlenecek elle taş sayısı (0 = yalnızca aç).
     [ValidateRange(0, 6)][int]$Steps = 0,
@@ -26,7 +26,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 if ([string]::IsNullOrWhiteSpace($ApiKey)) {
-    throw "API anahtarı gerekli: -ApiKey ko_scale_... ya da KURYEOPS_API_KEY. Anahtar panelde Yönetim > Platform > Entegrasyon (ya da Firmalar) sayfasında üretilir."
+    throw "API anahtarı gerekli: -ApiKey ko_scale_... ya da TRANSVIA_API_KEY. Anahtar panelde Yönetim > Platform > Entegrasyon (ya da Firmalar) sayfasında üretilir."
 }
 $base = $BaseUrl.TrimEnd('/')
 $stamp = Get-Date -Format "HHmmss"

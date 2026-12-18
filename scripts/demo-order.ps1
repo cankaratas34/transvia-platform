@@ -4,17 +4,17 @@
 
 .DESCRIPTION
     Taslak mağaza sitesinin yapacağı isteğin aynısıdır: POST /api/v1/orders, X-Api-Key ve Idempotency-Key başlıklarıyla.
-    API anahtarı panelden (Yönetim > Platform > Entegrasyon ya da Firmalar) üretilir; repoya yazılmaz. Parametre ya da KURYEOPS_API_KEY ortam değişkeniyle verilir.
+    API anahtarı panelden (Yönetim > Platform > Entegrasyon ya da Firmalar) üretilir; repoya yazılmaz. Parametre ya da TRANSVIA_API_KEY ortam değişkeniyle verilir.
 
 .EXAMPLE
     .\scripts\demo-order.ps1 -ApiKey ko_growth_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 .EXAMPLE
-    $env:KURYEOPS_API_KEY = "ko_growth_..."; .\scripts\demo-order.ps1 -ServiceLevel standard -Open
+    $env:TRANSVIA_API_KEY = "ko_growth_..."; .\scripts\demo-order.ps1 -ServiceLevel standard -Open
 #>
 [CmdletBinding()]
 param(
-    [string]$ApiKey = $env:KURYEOPS_API_KEY,
+    [string]$ApiKey = $env:TRANSVIA_API_KEY,
     [string]$BaseUrl = "http://localhost:5005",
     [ValidateSet("express", "standard", "scheduled")]
     [string]$ServiceLevel = "express",
@@ -26,7 +26,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 if ([string]::IsNullOrWhiteSpace($ApiKey)) {
-    throw "API anahtarı gerekli: -ApiKey ko_growth_... ya da KURYEOPS_API_KEY ortam değişkeni. Anahtar panelde Yönetim > Platform > Entegrasyon sayfasında üretilir."
+    throw "API anahtarı gerekli: -ApiKey ko_growth_... ya da TRANSVIA_API_KEY ortam değişkeni. Anahtar panelde Yönetim > Platform > Entegrasyon sayfasında üretilir."
 }
 
 # Kadıköy ve Beşiktaş çevresinden rastgele bir müşteri ve adres
