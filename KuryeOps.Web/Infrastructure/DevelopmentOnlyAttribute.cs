@@ -31,8 +31,26 @@ public sealed class DevelopmentOnlyConvention(bool isDevelopment) : IControllerM
     }
 }
 
+/// <summary>
+/// [DemoSeedEnabled] denetleyicileri: geçit kapalıysa (Development değil ve Demo:EnableSeedButton kapalı) eylemler uç nokta
+/// tablosundan çıkarılır; yetkilendirme ara katmanı 401 dönemeden herkes 404 alır. Ayar açılışta okunur.
+/// </summary>
+public sealed class DemoSeedConvention(bool enabled) : IControllerModelConvention
+{
+    public void Apply(ControllerModel controller)
+    {
+        if (enabled || !controller.Attributes.OfType<DemoSeedEnabledAttribute>().Any()) return;
+        controller.Actions.Clear();
+    }
+}
+
 public static class DevelopmentOnlyExtensions
 {
-    public static IServiceCollection AddKuryeOpsDevelopmentOnly(this IServiceCollection services, IWebHostEnvironment env) =>
+    public static IServiceCollection AddKuryeOpsDevelopmentOnly(this IServiceCollection services, IWebHostEnvironment env)
+    {
         services.Configure<MvcOptions>(o => o.Conventions.Add(new DevelopmentOnlyConvention(env.IsDevelopment())));
+        services.AddOptions<MvcOptions>().Configure<IConfiguration>((o, config) =>
+            o.Conventions.Add(new DemoSeedConvention(DemoSeedEnabledAttribute.IsEnabled(env, config))));
+        return services;
+    }
 }

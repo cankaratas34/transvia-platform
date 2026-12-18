@@ -72,8 +72,9 @@ else
                     <small>@rs.RequestedDate.ToString("dd.MM.yyyy") @rs.Window</small>
                 </div>
             }
-            else
+            else if (!KuryeOps.Web.Services.Reschedule.RescheduleRules.FinalStatuses.Contains(m.Status))
             {
+                @* Teslim edilmiş, iptal ya da iade edilmiş siparişte yeniden planlama yapılamaz: bağlantı gösterilmez. *@
                 <p class="reschedule-link"><a href="/yeniden-planla">Teslimatı yeniden planla</a></p>
             }
 

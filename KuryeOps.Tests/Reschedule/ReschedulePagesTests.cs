@@ -224,6 +224,24 @@ public class ReschedulePagesTests
         public TrafficEstimate Estimate(double distanceKm, double speedKmh, decimal factor) => new(distanceKm, speedKmh, factor, 10, 10);
     }
 
+    [Theory]
+    [InlineData("OnTheWay", true)]
+    [InlineData("Delivered", false)]
+    [InlineData("Cancelled", false)]
+    [InlineData("Returned", false)]
+    public async Task Tracking_page_reschedule_link_only_for_open_orders(string orderStatus, bool linkShown)
+    {
+        var host = await FreightWebHost.StartAsync(configure: s =>
+        {
+            s.AddScoped<ITrackingService>(sp => new TrackingService(sp.GetRequiredService<KuryeOpsDbContext>(), new FlatTraffic(), new StraightRoutes(),
+                sp.GetRequiredService<TimeProvider>(), new CourierSimulationOptions()));
+        });
+        SeedOrder(host.Db, orderStatus);
+        var (status, html, _) = await host.GetAsync("/t/" + Token, "");
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(linkShown, html.Contains("href=\"/yeniden-planla\""));
+    }
+
     [Fact]
     public async Task Tracking_page_shows_request_status()
     {

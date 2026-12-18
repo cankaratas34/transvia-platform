@@ -93,6 +93,21 @@ public class AuthorizationMatrixTests
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
+    /// <summary>Bağımsız incelemede belgede eksik bulunan uçlar matriste yer almalı (satırların doğruluğunu aşağıdaki test sınar).</summary>
+    [Theory]
+    [InlineData("GET /YenidenPlanlama")]
+    [InlineData("POST /YenidenPlanlama/{id:int}/onayla")]
+    [InlineData("POST /YenidenPlanlama/{id:int}/reddet")]
+    [InlineData("GET /Kargo/araclar")]
+    [InlineData("GET /Kargo/araclar/{id:int}")]
+    [InlineData("POST /DemoKontrol/seed-yukle")]
+    public void Matrix_lists_reviewed_endpoints(string key)
+    {
+        Assert.Contains(Routes, r => r.Key == key);
+        var doc = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "GUVENLIK.md"));
+        Assert.Contains($"| `{key}` |", doc);
+    }
+
     /// <summary>docs/GUVENLIK.md'deki rol × uç nokta tablosu koddaki özniteliklerle birebir aynı olmalı.</summary>
     [Fact]
     public void Role_Endpoint_Matrix_Matches_Documentation()

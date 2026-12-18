@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "Demo verisi";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/demo-control.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <h1>Demo verisi</h1>
+            <p>Sunum için örnek firmalar, şubeler, araçlar ve sevkiyatlar. Bu ekran yalnızca <code>Demo:EnableSeedButton</code> ayarı açıkken ve yalnızca yöneticiye görünür.</p>
+        </div>
+    </div>
+    <partial name="_Flash" />
+    <section class="glass dc-card" aria-labelledby="s-h">
+        <h2 id="s-h">Demo verisini yükle</h2>
+        <form method="post" action="/DemoKontrol/seed-yukle" class="dc-form" data-veil="Demo verisi yükleniyor">
+            @Html.AntiForgeryToken()
+            <p>Yedi firma, şubeler, araçlar, üç haftalık kurye geçmişi, kargo ve yük sevkiyatları eklenir. Var olan kayıtlar değişmez; ikinci kez basınca yeni satır eklenmez.</p>
+            <button type="submit" class="btn btn-ghost dc-big">Demo verisini yükle</button>
+        </form>
+    </section>
+</div></div>

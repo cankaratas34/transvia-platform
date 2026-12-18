@@ -1,5 +1,6 @@
 @using KuryeOps.Web.Services.Admin
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
 @model IReadOnlyList<IGrouping<string, IAdminResource>>
 @{
     var controller = ViewContext.RouteData.Values["controller"] as string;
@@ -18,6 +19,10 @@
         @if (Env.IsDevelopment())
         {
             <a href="/DemoKontrol" aria-current="@(controller == "DemoControl" ? "page" : null)">Demo kontrol</a>
+        }
+        else if (KuryeOps.Web.Infrastructure.DemoSeedEnabledAttribute.IsEnabled(Env, Config))
+        {
+            <a href="/DemoVerisi" aria-current="@(controller == "DemoSeed" ? "page" : null)">Demo verisi</a>
         }
     </div>
 }

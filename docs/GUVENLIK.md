@@ -40,6 +40,9 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `POST /Orders/Assign/{id}` | ✗ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `GET /Notifications` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `POST /Notifications/okundu` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /YenidenPlanlama` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /YenidenPlanlama/{id:int}/onayla` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /YenidenPlanlama/{id:int}/reddet` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `GET /Raporlar` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `GET /Yonetim` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `POST /Yonetim/{key}/{id}/sil` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
@@ -47,6 +50,8 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `GET /ApiKeys/Index` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `GET /Entegrasyonum` | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `GET /DemoKontrol` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /DemoKontrol/seed-yukle` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `GET /DemoVerisi` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `POST /Entegrasyonum/gonderim/{id:long}/yeniden` | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `GET /docs/api` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `GET /Firmalar` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
@@ -83,6 +88,8 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `GET /Kargo` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ |
 | `POST /Kargo/Yeni` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ |
 | `POST /Kargo/{id:int}/durum` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ |
+| `GET /Kargo/araclar` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ |
+| `GET /Kargo/araclar/{id:int}` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ |
 | `GET /Kargo/harita` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | `GET /Kargo/Kargocu` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
 | `GET /Kargo/Kargocu/kargo/{id:int}` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
@@ -134,7 +141,7 @@ Kural: Admin tüm taşıma modlarını görür; diğer her rol yalnızca kendi m
 
 ## 2a. Yalnızca geliştirme ortamındaki uç noktalar
 
-`/DemoKontrol/*` (olay simülatörü) ve `POST /Demo/Refresh` `[DevelopmentOnly]` ile işaretli. Development dışında `DevelopmentOnlyConvention` bu denetleyicilerin eylemlerini uç nokta tablosundan çıkarır: istek yetkilendirmeye bile ulaşmaz, anonim de Admin de **404** alır (401/302 dönseydi uç noktanın varlığı sızardı). Filtre ikinci kattır. Development'ta yalnızca Admin (anonim 401, diğer roller 403); testler `IncidentSimulatorTests.Endpoints_*`.
+`/DemoKontrol/*` (olay simülatörü) ve `POST /Demo/Refresh` `[DevelopmentOnly]` ile işaretli. İstisna: `POST /DemoKontrol/seed-yukle` ve `GET /DemoVerisi` (`DemoSeedController`, "Demo verisini yükle") `[DemoSeedEnabled]` ile işaretli: Development'ta her zaman, başka ortamda yalnızca `Demo:EnableSeedButton=true` iken açık (varsayılan kapalı; kapalıyken herkes 404). Açıkken de yalnızca Admin. Development dışında `DevelopmentOnlyConvention` bu denetleyicilerin eylemlerini uç nokta tablosundan çıkarır: istek yetkilendirmeye bile ulaşmaz, anonim de Admin de **404** alır (401/302 dönseydi uç noktanın varlığı sızardı). Filtre ikinci kattır. Development'ta yalnızca Admin (anonim 401, diğer roller 403); testler `IncidentSimulatorTests.Endpoints_*`.
 
 ## 3a. Canlı güncelleme (SignalR)
 
