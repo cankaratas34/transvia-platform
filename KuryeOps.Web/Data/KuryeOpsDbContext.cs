@@ -981,6 +981,7 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.OrderNo).HasMaxLength(20);
             entity.Property(e => e.OrderStatusId).HasDefaultValue(1, "DF_Orders_Status");
             entity.Property(e => e.PromisedAt).HasPrecision(0);
+            entity.Property(e => e.RecipientPhone).HasMaxLength(30);
             entity.Property(e => e.RowVersion)
                 .IsRowVersion()
                 .IsConcurrencyToken();

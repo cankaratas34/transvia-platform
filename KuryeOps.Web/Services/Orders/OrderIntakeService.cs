@@ -82,6 +82,8 @@ public sealed class OrderIntakeService(
                 CreatedAt = now,
                 PromisedAt = now.AddMinutes(sla.TargetMinutes),
                 ExternalRef = req.ExternalRef?.Trim(),
+                // Müşteri e-postayla eşleşince kartındaki telefon eski kalabilir; alıcının bu siparişteki telefonu ayrıca saklanır.
+                RecipientPhone = NormalizePhone(customerIn.Phone!),
                 IdempotencyKey = idempotencyKey,
                 TrackingToken = TrackingTokens.New(),
                 RowVersion = []

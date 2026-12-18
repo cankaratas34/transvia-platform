@@ -49,6 +49,8 @@ public partial class Order
 
     public byte[] RowVersion { get; set; } = null!;
 
+    public string? RecipientPhone { get; set; }
+
     public virtual Coupon? Coupon { get; set; }
 
     public virtual Customer Customer { get; set; } = null!;

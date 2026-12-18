@@ -6,21 +6,21 @@ namespace KuryeOps.Tests;
 /// <summary>scripts_v7_toplu.sql yalnızca ekleyici olmalı ve modele scaffold edilmiş olmalı.</summary>
 public class SchemaV7Tests
 {
-    private static string ScriptText()
+    internal static string ScriptText(string file = "scripts_v7_toplu.sql")
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "scripts_v7_toplu.sql"))) dir = dir.Parent;
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, file))) dir = dir.Parent;
         Assert.NotNull(dir);
         // Yorumlar denetime girmez: yalnızca çalışan SQL.
-        var text = File.ReadAllText(Path.Combine(dir!.FullName, "scripts_v7_toplu.sql"));
+        var text = File.ReadAllText(Path.Combine(dir!.FullName, file));
         text = Regex.Replace(text, @"/\*.*?\*/", "", RegexOptions.Singleline);
         return Regex.Replace(text, @"--[^\n]*", "");
     }
 
-    [Fact]
-    public void Script_Is_Additive_Only()
+    [Theory, InlineData("scripts_v7_toplu.sql"), InlineData("scripts_v8_alici_telefon.sql")]
+    public void Script_Is_Additive_Only(string file)
     {
-        var sql = ScriptText().ToUpperInvariant();
+        var sql = ScriptText(file).ToUpperInvariant();
         foreach (var bad in new[] { "DROP ", "DELETE ", "TRUNCATE", "ALTER COLUMN", "UPDATE ", "MERGE " })
             Assert.DoesNotContain(bad, sql);
         // ALTER TABLE ... ADD <sütun> satırlarının hepsi NULL olmalı (NOT NULL yeni sütun mevcut satırları etkiler).
@@ -40,5 +40,6 @@ public class SchemaV7Tests
         Assert.NotNull(typeof(CargoShipment).GetProperty("CargoVehicleId"));
         Assert.NotNull(typeof(CargoShipment).GetProperty("DestinationHubId"));
         Assert.NotNull(typeof(QuoteRequest).GetProperty("PlanCode"));
+        Assert.NotNull(typeof(Order).GetProperty("RecipientPhone"));   // v8
     }
 }

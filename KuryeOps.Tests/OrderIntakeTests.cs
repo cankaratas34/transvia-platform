@@ -156,6 +156,22 @@ public class OrderIntakeTests
     }
 
     [Fact]
+    public async Task Order_keeps_its_own_recipient_phone_when_customer_matched_by_email()
+    {
+        using var db = Seeded();
+        db.Customers.Add(new Customer { CustomerId = 8, FullName = "Mert Aydın", Phone = "05440000000", Email = "mert@ornek.com",
+            CustomerType = "Individual", CreatedAt = new DateTime(2026, 12, 1) });
+        db.SaveChanges();
+
+        var created = await Service(db).CreateAsync(1, Request(phone: "0532 111 22 33"), null);
+
+        var order = db.Orders.Single(o => o.OrderNo == created.OrderNo);
+        Assert.Equal(8, order.CustomerId);                       // e-postayla aynı müşteri
+        Assert.Equal("05440000000", db.Customers.Single(c => c.CustomerId == 8).Phone);   // müşteri kartı değişmez
+        Assert.Equal("05321112233", order.RecipientPhone);       // siparişte verilen telefon saklanır
+    }
+
+    [Fact]
     public async Task Does_Not_Match_Portal_Account_By_Email()
     {
         using var db = Seeded();

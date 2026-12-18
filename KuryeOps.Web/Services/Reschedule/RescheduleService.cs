@@ -158,7 +158,8 @@ public sealed class RescheduleService(KuryeOpsDbContext db, RescheduleLockout lo
     private async Task<(int OrderId, string OrderNo, string Token, string Status, string? Phone)?> LoadAsync(string number, CancellationToken ct)
     {
         var o = await db.Orders.AsNoTracking().Where(x => x.OrderNo == number)
-            .Select(x => new { x.OrderId, x.OrderNo, x.TrackingToken, Status = x.OrderStatus.Code, x.Customer.Phone })
+            // Önce siparişte verilen alıcı telefonu; eski siparişlerde (v8 öncesi) boşsa müşteri kartındaki telefon.
+            .Select(x => new { x.OrderId, x.OrderNo, x.TrackingToken, Status = x.OrderStatus.Code, Phone = x.RecipientPhone ?? x.Customer.Phone })
             .FirstOrDefaultAsync(ct);
         return o is null ? null : (o.OrderId, o.OrderNo, o.TrackingToken, o.Status, o.Phone);
     }

@@ -79,6 +79,25 @@ public class RescheduleServiceTests
     }
 
     [Fact]
+    public async Task Order_recipient_phone_is_checked_before_customer_card()
+    {
+        var f = Create();   // müşteri kartı 05330000001
+        var order = await f.Db.Orders.SingleAsync();
+        order.RecipientPhone = "0533 444 55 66";
+        await f.Db.SaveChangesAsync();
+        Assert.Equal(RescheduleLookup.Mismatch, (await f.Service.VerifyAsync("KO-69990", "0001")).Result);
+        Assert.Equal(RescheduleLookup.Found, (await f.Service.VerifyAsync("KO-69990", "5566")).Result);
+    }
+
+    [Fact]
+    public async Task Customer_card_phone_used_when_order_has_no_recipient_phone()
+    {
+        var f = Create();
+        Assert.Null((await f.Db.Orders.SingleAsync()).RecipientPhone);
+        Assert.Equal(RescheduleLookup.Found, (await f.Service.VerifyAsync("KO-69990", "0001")).Result);
+    }
+
+    [Fact]
     public async Task Unknown_order_and_wrong_phone_are_indistinguishable_to_caller()
     {
         var f = Create();
