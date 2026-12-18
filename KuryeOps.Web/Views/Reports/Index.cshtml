@@ -7,8 +7,6 @@
     var tr = new System.Globalization.CultureInfo("tr-TR");
     var tables = ReportCsv.Tables(r).ToDictionary(t => t.Key);
     var q = $"from={r.Range.From:yyyy-MM-dd}&to={r.Range.To:yyyy-MM-dd}";
-    var today = ViewData["Today"] as DateOnly? ?? r.Range.To;
-    var oldest = ReportRules.Oldest(today);
     string Pct(double? v) => v is { } x ? x.ToString("0.#", tr) + " %" : "—";
     string Cell(object? v) => v switch
     {
@@ -35,29 +33,7 @@
     <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
 }
 <div class="page"><div class="page-wide">
-    <div class="ph">
-        <div>
-            <h1>Raporlar</h1>
-            <p>@r.Range.From.ToString("d MMMM", tr) – @r.Range.To.ToString("d MMMM yyyy", tr) · @r.Range.Days gün · aralıkta oluşturulan siparişler</p>
-        </div>
-    </div>
-
-    <form method="get" class="rp-filter glass" aria-label="Tarih aralığı">
-        <label for="rp-from">Başlangıç</label>
-        <input id="rp-from" type="date" name="from" value="@r.Range.From.ToString("yyyy-MM-dd")" min="@oldest.ToString("yyyy-MM-dd")" max="@today.ToString("yyyy-MM-dd")" class="form-control" />
-        <label for="rp-to">Bitiş</label>
-        <input id="rp-to" type="date" name="to" value="@r.Range.To.ToString("yyyy-MM-dd")" min="@oldest.ToString("yyyy-MM-dd")" max="@today.ToString("yyyy-MM-dd")" class="form-control" />
-        <button type="submit" class="btn btn-ghost">Uygula</button>
-        <span class="rp-quick">
-            <a href="?from=@today.AddDays(-6).ToString("yyyy-MM-dd")&to=@today.ToString("yyyy-MM-dd")">Son 7 gün</a>
-            <a href="?from=@today.AddDays(-29).ToString("yyyy-MM-dd")&to=@today.ToString("yyyy-MM-dd")">Son 30 gün</a>
-        </span>
-        <small>En fazla @ReportRange.MaxDays gün, en eski @ReportRules.MaxYearsBack yıl öncesi.</small>
-    </form>
-    @if (ViewData["RangeError"] is string rangeError)
-    {
-        <div class="alert alert-warning" role="alert">@rangeError Son 7 gün gösteriliyor.</div>
-    }
+    <partial name="_ReportHead" model="@((r.Range, "kurye siparişleri"))" />
     @if (r.Summary.Orders == 0)
     {
         <p class="rp-empty glass" role="status">Bu aralıkta veri yok.</p>

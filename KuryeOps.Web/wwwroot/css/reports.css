@@ -38,3 +38,9 @@
 .rp-table .tbl-wrap { margin-top: 8px; max-height: 320px; overflow: auto; }
 @media (max-width: 900px) { .rp-grid { grid-template-columns: 1fr; } }
 @media (forced-colors: active) { .rp-chart .rp-bar, .rp-chart .cell, .rp-chart .dot { fill: CanvasText; } .rp-chart .stroke { stroke: CanvasText; } }
+
+/* Mod sekmeleri (kurye, kargo, deniz, hava, demiryolu). */
+.rp-modes { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0 0 var(--sp-3); }
+.rp-modes a { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-pill); color: var(--mut); text-decoration: none; border: 1px solid var(--line); }
+.rp-modes a[aria-current="page"] { color: var(--ink); border-color: var(--a); }
+.rp-empty { padding: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-3); }

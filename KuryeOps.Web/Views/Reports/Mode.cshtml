@@ -1,0 +1,53 @@
+@model KuryeOps.Web.Services.Reports.ModeReport
+@using KuryeOps.Web.Services.Reports
+@using KuryeOps.Web.Services.Modes
+@{
+    ViewData["Title"] = "Raporlar";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var q = $"from={Model.Range.From:yyyy-MM-dd}&to={Model.Range.To:yyyy-MM-dd}";
+    string Cell(object? v) => v switch
+    {
+        null => "—",
+        decimal d => d.ToString("N0", tr),
+        double d => d.ToString("0.0", tr),
+        int i => i.ToString("N0", tr),
+        _ => v.ToString() ?? ""
+    };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <partial name="_ReportHead" model="@((Model.Range, OpsModes.Label(Model.Mode).ToLower(tr) + " kayıtları"))" />
+
+    @if (Model.Tables.All(t => t.Rows.Count == 0))
+    {
+        <p class="rp-empty glass" role="status">Bu aralıkta veri yok.</p>
+    }
+    <div class="rp-stats">
+        @foreach (var k in Model.Kpis)
+        {
+            <div class="glass rp-stat"><span>@k.Label</span><b>@k.Value</b>@if (k.Note is { } note) {<small>@note</small>}</div>
+        }
+    </div>
+
+    <div class="rp-grid">
+        @foreach (var t in Model.Tables)
+        {
+            <section class="glass card rp-card" aria-labelledby="h-@t.Key">
+                <div class="rp-head">
+                    <h2 id="h-@t.Key">@t.Title</h2>
+                    <a class="rp-csv" href="/Raporlar/csv/@t.Key?@q" download>CSV indir</a>
+                </div>
+                <div class="tbl-wrap"><table class="tbl">
+                    <thead><tr>@foreach (var col in t.Columns) { <th scope="col">@col</th> }</tr></thead>
+                    <tbody>
+                        @if (t.Rows.Count == 0) { <tr class="empty-row"><td colspan="@t.Columns.Count">Bu aralıkta veri yok.</td></tr> }
+                        @foreach (var row in t.Rows) { <tr>@foreach (var v in row) { <td>@Cell(v)</td> }</tr> }
+                    </tbody>
+                </table></div>
+            </section>
+        }
+    </div>
+</div></div>

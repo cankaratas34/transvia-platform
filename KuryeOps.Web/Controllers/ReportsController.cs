@@ -13,7 +13,8 @@ namespace KuryeOps.Web.Controllers;
 /// </summary>
 [Authorize(Roles = Roles.Admin + "," + Roles.Dispatcher + "," + Roles.MerchantStaff)]
 [Route("Raporlar")]
-public sealed class ReportsController(IReportService reports, IModeAccess modes, IFeatureGate features, TimeProvider clock) : Controller
+public sealed class ReportsController(IReportService reports, IModeReportService modeReports, IModeAccess modes, IFeatureGate features,
+    IPlanDenialFactory denials, TimeProvider clock) : Controller
 {
     private bool IsStaffOnly => User.IsInRole(Roles.MerchantStaff) && !User.IsInRole(Roles.Admin) && !User.IsInRole(Roles.Dispatcher);
 
@@ -27,8 +28,11 @@ public sealed class ReportsController(IReportService reports, IModeAccess modes,
     private async Task<bool> PlanAllowsAsync(ReportScope scope, CancellationToken ct) =>
         scope.MerchantId is not { } id || await features.IsEnabledAsync(id, Features.Reports, ct);
 
+    /// <summary>Sırayla kurye, kargo, deniz, hava, demiryolu; kullanıcının görebildikleri.</summary>
+    private static IReadOnlyList<string> Tabs(ReportScope scope) => OpsModes.All.Where(scope.Modes.Contains).ToList();
+
     [HttpGet("")]
-    public async Task<IActionResult> Index(string? from, string? to, CancellationToken ct)
+    public async Task<IActionResult> Index(string? from, string? to, string? mode, CancellationToken ct)
     {
         var scope = await ScopeAsync(ct);
         if (!await PlanAllowsAsync(scope, ct))
@@ -36,11 +40,24 @@ public sealed class ReportsController(IReportService reports, IModeAccess modes,
             Response.StatusCode = StatusCodes.Status403Forbidden;
             return View("Upgrade");
         }
+        var tabs = Tabs(scope);
+        mode = string.IsNullOrEmpty(mode) ? tabs.FirstOrDefault() ?? OpsModes.Courier : mode;
+        if (!OpsModes.All.Contains(mode)) return NotFound();
+        if (!tabs.Contains(mode))
+        {
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+            return View("ModeDenied", scope.MerchantId is > 0 and var id
+                ? (await denials.CreateAsync(id, mode, isAdmin: false, ct)).Message
+                : $"{OpsModes.Label(mode)} raporu rolünüzde yok.");
+        }
         var today = ReportRules.TodayIstanbul(clock);
         var parsed = ReportRules.Parse(from, to, today);
         ViewData["RangeError"] = parsed.Error;
         ViewData["Today"] = today;
-        return View(await reports.BuildAsync(parsed.Range, scope, ct));
+        ViewData["Tabs"] = tabs;
+        ViewData["Mode"] = mode;
+        if (mode == OpsModes.Courier) return View(await reports.BuildAsync(parsed.Range, scope, ct));
+        return View("Mode", await modeReports.BuildAsync(mode, parsed.Range, scope, ct));
     }
 
     [HttpGet("csv/{key}")]
@@ -51,7 +68,12 @@ public sealed class ReportsController(IReportService reports, IModeAccess modes,
         var parsed = ReportRules.Parse(from, to, ReportRules.TodayIstanbul(clock));
         if (parsed.Error is not null) return BadRequest(parsed.Error);
         var range = parsed.Range;
-        var table = ReportCsv.Tables(await reports.BuildAsync(range, scope, ct)).FirstOrDefault(t => t.Key == key);
+        var mode = ModeReportService.Modes.FirstOrDefault(m => key.StartsWith(m + "-", StringComparison.Ordinal)) ?? OpsModes.Courier;
+        if (!Tabs(scope).Contains(mode)) return StatusCode(StatusCodes.Status403Forbidden);
+        var tables = mode == OpsModes.Courier
+            ? ReportCsv.Tables(await reports.BuildAsync(range, scope, ct))
+            : (await modeReports.BuildAsync(mode, range, scope, ct)).Tables;
+        var table = tables.FirstOrDefault(t => t.Key == key);
         if (table is null) return NotFound();
         return File(ReportCsv.Write(table), "text/csv; charset=utf-8", $"transvia-{key}-{range.From:yyyyMMdd}-{range.To:yyyyMMdd}.csv");
     }

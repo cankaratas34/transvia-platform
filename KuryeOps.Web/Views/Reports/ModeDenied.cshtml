@@ -1,0 +1,14 @@
+@model string
+@{
+    ViewData["Title"] = "Raporlar";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <section class="glass card" aria-labelledby="den-h">
+        <h1 id="den-h">Bu rapor açılamıyor</h1>
+        <p>@Model</p>
+        <p><a class="btn btn-ghost" href="/Raporlar">Raporlara dön</a></p>
+    </section>
+</div></div>
