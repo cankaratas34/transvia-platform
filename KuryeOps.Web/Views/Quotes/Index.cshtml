@@ -20,12 +20,13 @@ else
 {
     <div class="table-responsive glass">
         <table class="table table-sm align-middle">
-            <thead><tr><th>Tarih</th><th>Ad soyad</th><th>Şirket</th><th>İletişim</th><th>Modlar</th><th>Hacim</th><th>Mesaj</th><th>Dil</th><th>Durum</th></tr></thead>
+            <thead><tr><th>Tarih</th><th>Paket</th><th>Ad soyad</th><th>Şirket</th><th>İletişim</th><th>Modlar</th><th>Hacim</th><th>Mesaj</th><th>Dil</th><th>Durum</th></tr></thead>
             <tbody>
                 @foreach (var q in Model)
                 {
                     <tr>
                         <td><time datetime="@q.CreatedAt.ToString("O")">@q.CreatedAt.ToString("dd.MM.yyyy HH:mm") UTC</time></td>
+                        <td>@QuoteService.PlanLabel(q.PlanCode)</td>
                         <td>@q.FullName</td>
                         <td>@q.Company</td>
                         <td><a href="mailto:@q.Email">@q.Email</a>@if (q.Phone is { } ph) {<br /><a href="tel:@ph">@ph</a>}</td>

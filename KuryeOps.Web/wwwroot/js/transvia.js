@@ -79,6 +79,19 @@
         });
     });
 
+    // Teklif formu: "Teklif alın" bağlantısındaki paket seçiciye yazılır; gönderimde düğme kilitlenir (çift tık).
+    document.addEventListener('transvia:plan', function (e) {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-plan-select]'), function (sel) { sel.value = e.detail; });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('form.quote'), function (form) {
+        form.addEventListener('submit', function () {
+            var btn = form.querySelector('button[type="submit"]');
+            if (!btn) return;
+            if (btn.disabled) return;
+            setTimeout(function () { btn.disabled = true; btn.textContent = form.getAttribute('data-sending') || btn.textContent; }, 0);
+        });
+    });
+
     // Mobil menü.
     var toggle = document.querySelector('.menu-toggle');
     if (toggle) toggle.addEventListener('click', function () {

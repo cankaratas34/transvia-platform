@@ -59,6 +59,10 @@ public sealed record QuoteInput
     public List<string> Modes { get; init; } = [];
     public string? MonthlyVolume { get; init; }
     public string? Message { get; init; }
+    /// <summary>Seçilen paket: starter | growth | scale | undecided (geçersiz değer "undecided" sayılır).</summary>
+    public string? Plan { get; init; }
+    /// <summary>Formun bulunduğu sayfa ("paketler" ise hata durumunda /paketler yeniden gösterilir).</summary>
+    public string? Source { get; init; }
     /// <summary>Bal küpü: insanlar görmez (gizli alan); doluysa bot sayılır.</summary>
     public string? Website { get; init; }
 }
@@ -71,9 +75,20 @@ public interface IQuoteService
     Task<bool> SetStatusAsync(int id, string status, CancellationToken ct = default);
 }
 
-public sealed class QuoteService(KuryeOpsDbContext db, ISiteText texts, TimeProvider clock) : IQuoteService
+public sealed class QuoteService(KuryeOpsDbContext db, ISiteText texts, TimeProvider clock, Notifications.IUserDirectory users) : IQuoteService
 {
     public static readonly string[] Statuses = ["New", "Contacted", "Closed"];
+    public static readonly string[] PlanCodes = ["starter", "growth", "scale", "undecided"];
+
+    /// <summary>Aynı e-posta + firma + mesaj bu süre içinde yeniden gelirse ikinci kayıt açılmaz (çift tık).</summary>
+    public static readonly TimeSpan DuplicateWindow = TimeSpan.FromSeconds(60);
+
+    public static string NormalizePlan(string? plan) => plan?.Trim().ToLowerInvariant() is { } p && PlanCodes.Contains(p) ? p : "undecided";
+
+    public static string PlanLabel(string? code) => code switch
+    {
+        "starter" => "Starter", "growth" => "Growth", "scale" => "Scale", "undecided" => "Henüz karar vermedi", _ => "—"
+    };
 
     public static string StatusLabel(string s) => s switch { "New" => "Yeni", "Contacted" => "İletişime geçildi", "Closed" => "Kapandı", _ => s };
 
@@ -99,13 +114,27 @@ public sealed class QuoteService(KuryeOpsDbContext db, ISiteText texts, TimeProv
         Check(nameof(input.Message), message, 2000, false);
         if (errors.Count > 0) return errors;
 
+        var now = clock.GetUtcNow().UtcDateTime;
+        var since = now - DuplicateWindow;
+        // Çift tık / yeniden gönderim: aynı içerik az önce kaydedildiyse yeni satır yok, kullanıcıya yine başarı.
+        if (await db.QuoteRequests.AnyAsync(q => q.Email == email && q.Company == company && q.Message == message && q.CreatedAt >= since, ct))
+            return errors;
+
         var modes = input.Modes.Where(m => SiteLanguage.ModeCodes.Contains(m)).Distinct().ToList();
+        var plan = NormalizePlan(input.Plan);
         db.QuoteRequests.Add(new QuoteRequest
         {
             FullName = name!, Company = company!, Email = email!, Phone = phone, MonthlyVolume = volume, Message = message,
             Modes = modes.Count == 0 ? null : string.Join(',', modes), Language = SiteLanguage.Normalize(lang), Status = "New",
-            CreatedAt = clock.GetUtcNow().UtcDateTime
+            PlanCode = plan, CreatedAt = now
         });
+        // Yöneticilere panel içi bildirim (Bildirimler ekranı); e-posta gönderilmez.
+        foreach (var admin in await users.UserIdsInRoleAsync(Constants.Roles.Admin, ct))
+            db.Notifications.Add(new Notification
+            {
+                UserId = admin, Title = "Yeni teklif talebi", Body = $"{company} ({PlanLabel(plan)}): {name}, {email}",
+                Channel = "InApp", Recipient = admin, DeliveryStatus = "Sent", IsRead = false, CreatedAt = now
+            });
         await db.SaveChangesAsync(ct);
         return errors;
     }

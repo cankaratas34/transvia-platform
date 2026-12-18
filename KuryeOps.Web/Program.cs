@@ -183,6 +183,7 @@ builder.Services.AddHostedService<UnassignedRetryService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Sla.SlaMonitor>();
 builder.Services.AddHostedService<KuryeOps.Web.Services.Sla.SlaMonitorService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Notifications.IUserDirectory, KuryeOps.Web.Services.Notifications.IdentityUserDirectory>();
 builder.Services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
 // Yük taşımacılığı (deniz, hava, demiryolu)
 builder.Services.AddScoped<KuryeOps.Web.Services.Freight.IShipmentService, KuryeOps.Web.Services.Freight.ShipmentService>();

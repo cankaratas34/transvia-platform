@@ -4,13 +4,27 @@
     var t = Model.Text;
     string? Err(string f) => Model.Errors.TryGetValue(f, out var m) ? m : null;
 }
-<form action="/Teklif" method="post" asp-antiforgery="true" class="card quote" novalidate>
+<form action="/Teklif" method="post" asp-antiforgery="true" class="card quote" novalidate data-sending="@t.Sending">
+    @if (Model.Input.Source is { } src)
+    {
+        <input type="hidden" name="Source" value="@src" />
+    }
     <div class="two">
         <label>@t.F.N<input class="in" name="FullName" value="@Model.Input.FullName" required maxlength="120" autocomplete="name" aria-invalid="@(Err("FullName") is null ? "false" : "true")" />@if (Err("FullName") is { } e1) {<span class="err">@e1</span>}</label>
         <label>@t.F.C<input class="in" name="Company" value="@Model.Input.Company" required maxlength="160" autocomplete="organization" aria-invalid="@(Err("Company") is null ? "false" : "true")" />@if (Err("Company") is { } e2) {<span class="err">@e2</span>}</label>
         <label>@t.F.E<input class="in" type="email" name="Email" value="@Model.Input.Email" required maxlength="256" autocomplete="email" aria-invalid="@(Err("Email") is null ? "false" : "true")" />@if (Err("Email") is { } e3) {<span class="err">@e3</span>}</label>
         <label>@t.F.P<input class="in" type="tel" name="Phone" value="@Model.Input.Phone" maxlength="40" autocomplete="tel" />@if (Err("Phone") is { } e4) {<span class="err">@e4</span>}</label>
     </div>
+    @{ var plan = KuryeOps.Web.Services.Site.QuoteService.NormalizePlan(Model.Input.Plan); }
+    <label>@t.PlanLabel
+        <select class="in" name="Plan" data-plan-select>
+            @foreach (var c in t.Plcols.Select((c, i) => (Code: KuryeOps.Web.Services.Site.PlanTableBuilder.PlanOrder[i], c.N)))
+            {
+                <option value="@c.Code" selected="@(plan == c.Code)">@c.N</option>
+            }
+            <option value="undecided" selected="@(plan == "undecided")">@t.PlanUndecided</option>
+        </select>
+    </label>
     <fieldset>
         <legend>@t.F.M</legend>
         <div class="checks">

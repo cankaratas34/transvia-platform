@@ -9,7 +9,7 @@ namespace KuryeOps.Web.Controllers;
 
 /// <summary>Açılış sitesinin herkese açık uçları: dil seçimi, takip kutusu, kurumsal teklif formu.</summary>
 [AllowAnonymous]
-public sealed class SiteController(ISiteText texts, IPlanService plans, IWebHostEnvironment env, ITrackingLookup lookup, IQuoteService quotes)
+public sealed class SiteController(ISiteText texts, IPlanService plans, IWebHostEnvironment env, ITrackingLookup lookup, IQuoteService quotes, ISitePages pages)
     : Controller
 {
     /// <summary>TR / EN: çerezde bir yıl saklanır; yalnızca yerel adrese geri döner (açık yönlendirme yok).</summary>
@@ -39,6 +39,8 @@ public sealed class SiteController(ISiteText texts, IPlanService plans, IWebHost
         if (!string.IsNullOrEmpty(input.Website)) return Redirect("/Teklif/Tesekkurler");   // bota başarı gibi görünür, kaydedilmez
         var errors = await quotes.CreateAsync(input, SiteLanguage.Current(HttpContext), ct);
         if (errors.Count == 0) return Redirect("/Teklif/Tesekkurler");
+        if (input.Source == "paketler")
+            return View("~/Views/SitePages/Plans.cshtml", await SitePagesController.PlansModelAsync(HttpContext, texts, pages, plans, input, errors, ct));
         var model = await HomeController.Landing(HttpContext, texts, plans, env, null, false, input, errors, ct);
         return View("~/Views/Home/Index.cshtml", model);
     }

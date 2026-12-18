@@ -8,4 +8,7 @@ public static class AppClaims
     /// AspNetUserClaims tablosu üretir; iki taraf aynı adı kullanır.
     /// </summary>
     public const string MerchantId = "merchant_id";
+
+    /// <summary>Firma yöneticisi ("true"): yeniden planlama gibi firma bildirimleri önce yöneticilere gider.</summary>
+    public const string CompanyManager = "company_manager";
 }

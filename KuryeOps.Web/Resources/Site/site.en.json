@@ -530,5 +530,8 @@
     "hp_p": "Our support team is available 24/7.",
     "hp_b": "Back to home",
     "x_nohist": "No incidents in the last 30 days."
-  }
+  },
+  "x_plan": "Plan",
+  "x_plan_undecided": "Not decided yet",
+  "x_sending": "Sending"
 }

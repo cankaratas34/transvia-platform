@@ -530,5 +530,8 @@
     "hp_p": "Destek ekibimize 7/24 ulaşabilirsiniz.",
     "hp_b": "Ana sayfaya dön",
     "x_nohist": "Son 30 günde olay yok."
-  }
+  },
+  "x_plan": "Paket",
+  "x_plan_undecided": "Henüz karar vermedim",
+  "x_sending": "Gönderiliyor"
 }

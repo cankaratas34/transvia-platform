@@ -85,6 +85,9 @@ public sealed class SiteContent
     [JsonPropertyName("x_menu")] public string Menu { get; init; } = "";
     [JsonPropertyName("x_lang")] public string Language { get; init; } = "";
     [JsonPropertyName("x_hero_video")] public string HeroVideo { get; init; } = "";
+    [JsonPropertyName("x_plan")] public string PlanLabel { get; init; } = "";
+    [JsonPropertyName("x_plan_undecided")] public string PlanUndecided { get; init; } = "";
+    [JsonPropertyName("x_sending")] public string Sending { get; init; } = "";
 
     public StatusText Status { get; init; } = new();
 
