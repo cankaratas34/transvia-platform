@@ -19,7 +19,7 @@ namespace KuryeOps.Web.Controllers;
 /// </summary>
 [Authorize(Roles = Roles.Admin + "," + Roles.MerchantStaff + "," + Roles.SeaOperator + "," + Roles.AirOperator + "," + Roles.RailOperator)]
 public sealed class FreightController(IFreightModeAccess access, FeedStatus feeds, FreightPanelService panel, IShipmentService shipments,
-    PortOpsService ports, AirportOpsService airports) : Controller
+    PortOpsService ports, AirportOpsService airports, IPlanDenialFactory denials) : Controller
 {
     private const string Ops = Roles.FreightOperators;
     private PanelScope Scope => PanelScope.For(User)!;
@@ -48,7 +48,7 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
         if (!await access.CanAccessAsync(User, mode, ct))
         {
             Response.StatusCode = StatusCodes.Status403Forbidden;
-            return View("Upgrade", screen with { UpgradeMessage = FeatureGate.UpgradeMessage(Features.ForMode(mode)) });
+            return View("Upgrade", screen with { UpgradeMessage = FeatureGate.UpgradeMessage(Features.ForMode(mode)), Denial = await DenialAsync(mode, ct) });
         }
         var list = await panel.ListAsync(mode, Scope, search, ct);
         var selectedRef = reference ?? list.FirstOrDefault(s => s.Status is not (ShipmentStatuses.Delivered or ShipmentStatuses.Cancelled))?.Reference
@@ -230,21 +230,28 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
     [HttpPost("/Demiryolu/Yeni"), ValidateAntiForgeryToken, Authorize(Policy = ModePolicy.Rail)]
     public Task<IActionResult> CreateRail(FreightBookingInput input, CancellationToken ct) => CreateAsync(TransportModes.Rail, input, ct);
 
-    private async Task<IActionResult> NewAsync(string mode, FreightBookingInput? input, CancellationToken ct, string? error = null)
+    /// <summary>Firma kullanıcısının reddinde firmanın paketiyle açıklama; firmaya bağlı olmayan operatörde null (rol reddi).</summary>
+    private async Task<PlanDenial?> DenialAsync(string mode, CancellationToken ct) =>
+        User.IsInRole(Roles.MerchantStaff) && Scope.MerchantId is > 0 and var id ? await denials.CreateAsync(id, mode, isAdmin: false, ct) : null;
+
+    private async Task<IActionResult> NewAsync(string mode, FreightBookingInput? input, CancellationToken ct, string? error = null, PlanDenial? denial = null)
     {
         ViewData["Mode"] = mode;
         if (!await access.CanAccessAsync(User, mode, ct))
         {
             Response.StatusCode = StatusCodes.Status403Forbidden;
-            return View("Upgrade", Screen(mode) with { UpgradeMessage = FeatureGate.UpgradeMessage(Features.ForMode(mode)) });
+            return View("Upgrade", Screen(mode) with { UpgradeMessage = FeatureGate.UpgradeMessage(Features.ForMode(mode)), Denial = await DenialAsync(mode, ct) });
         }
         input ??= Defaults(mode);
         input.Mode = mode;
+        var merchants = Scope.MerchantId is null ? await panel.MerchantsAsync(ct) : [];
         return View("New", new FreightBookingViewModel
         {
-            Mode = mode, Label = TransportModes.Label(mode), Input = input, Error = error,
+            Mode = mode, Label = TransportModes.Label(mode), Input = input, Error = denial is null ? error : null, Denial = denial,
             Locations = await panel.LocationsAsync(mode, ct), Units = await panel.UnitsAsync(mode, ct),
-            Merchants = Scope.MerchantId is null ? await panel.MerchantsAsync(ct) : []
+            Merchants = merchants,
+            DeniedMerchants = merchants.Count == 0 ? new Dictionary<int, PlanDenial>()
+                : await denials.DeniedAsync(merchants.Select(m => int.Parse(m.Value)), mode, ct)
         });
     }
 
@@ -280,8 +287,10 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
         }
         catch (FreightValidationException ex)
         {
-            Response.StatusCode = ex.Code == FreightErrors.ModeNotInPlan ? StatusCodes.Status403Forbidden : StatusCodes.Status200OK;
-            return await NewAsync(mode, input, ct, ex.Message);
+            if (ex.Code != FreightErrors.ModeNotInPlan) return await NewAsync(mode, input, ct, ex.Message);
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+            return await NewAsync(mode, input, ct, ex.Message,
+                await denials.CreateAsync(merchantId!.Value, mode, isAdmin: User.IsInRole(Roles.Admin), ct));
         }
 
         static string? Trim(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

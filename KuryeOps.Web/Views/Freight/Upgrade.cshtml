@@ -5,9 +5,13 @@
 }
 <section class="m-glass mode-upgrade" aria-labelledby="upg-h">
     <h1 id="upg-h">@Model.Label taşımacılığı paketinizde yok</h1>
-    <p>@Model.UpgradeMessage</p>
-    <p class="m-mut">Paket yükseltmek için Transvia yöneticinizle görüşün. Mevcut sevkiyatlarınız silinmez.</p>
-    <a class="m-btn" href="/">Panele dön</a>
+    <p>@(Model.Denial?.Message ?? Model.UpgradeMessage)</p>
+    <p class="m-mut">Mevcut sevkiyatlarınız silinmez.</p>
+    @if (Model.Denial is { } d)
+    {
+        <a class="m-btn" href="@d.ActionUrl" target="_blank" rel="noopener">@d.ActionLabel</a>
+    }
+    <a class="m-btn" href="/Hesap">Ana panele dön</a>
 </section>
 @section Scripts {
     <script>

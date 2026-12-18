@@ -1,7 +1,8 @@
 namespace KuryeOps.Web.Models.ViewModels;
 
 /// <summary>Deniz / Hava / Demiryolu ekranının ortak modeli. Ekran verisi (sevkiyatlar) sayfa açılınca yetkili uç noktalardan çekilir.</summary>
-public sealed record FreightScreenViewModel(string Mode, string Label, string Badge, string? Degraded, bool CanMark, string? UpgradeMessage = null);
+public sealed record FreightScreenViewModel(string Mode, string Label, string Badge, string? Degraded, bool CanMark, string? UpgradeMessage = null,
+    KuryeOps.Web.Services.Billing.PlanDenial? Denial = null);
 
 /// <summary>Mod ekranı: liste + seçili sevkiyat çekmecesi (sunucuda çizilir; JS canlı yeniler).</summary>
 public sealed class FreightIndexViewModel
@@ -98,5 +99,9 @@ public sealed class FreightBookingViewModel
     public required IReadOnlyList<KuryeOps.Web.Services.Freight.LocationOption> Locations { get; init; }
     public required IReadOnlyList<KuryeOps.Web.Services.Freight.UnitOption> Units { get; init; }
     public IReadOnlyList<KuryeOps.Web.Services.Freight.UnitOption> Merchants { get; init; } = [];
+    /// <summary>Admin formunda paketinde bu mod olmayan firmalar (seçilemez, nedeni yazılır).</summary>
+    public IReadOnlyDictionary<int, KuryeOps.Web.Services.Billing.PlanDenial> DeniedMerchants { get; init; } = new Dictionary<int, KuryeOps.Web.Services.Billing.PlanDenial>();
     public string? Error { get; init; }
+    /// <summary>Gönderim paket nedeniyle reddedildiyse açıklama ve bağlantı.</summary>
+    public KuryeOps.Web.Services.Billing.PlanDenial? Denial { get; init; }
 }

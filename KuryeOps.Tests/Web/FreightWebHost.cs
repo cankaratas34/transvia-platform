@@ -152,6 +152,7 @@ public sealed class FreightWebHost
         builder.Services.AddScoped<KuryeOps.Web.Services.Realtime.IRealtimePublisher, KuryeOps.Tests.Reschedule.RecordingRealtime>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Reschedule.IRescheduleNotifier, KuryeOps.Web.Services.Reschedule.RescheduleNotifier>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Reschedule.IRescheduleService, KuryeOps.Web.Services.Reschedule.RescheduleService>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IPlanDenialFactory, KuryeOps.Web.Services.Billing.PlanDenialFactory>();
         KuryeOps.Web.Infrastructure.HttpPipeline.AddKuryeOpsRateLimits(builder.Services);
         configure?.Invoke(builder.Services);
         var app = builder.Build();

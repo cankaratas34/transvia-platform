@@ -18,19 +18,37 @@
     {
         <p class="m-alert" role="alert">@Model.Error</p>
     }
+    @if (Model.Denial is { } denial)
+    {
+        <div class="m-alert" role="alert">
+            <p>@denial.Message</p>
+            <a class="m-btn" href="@denial.ActionUrl" target="_blank" rel="noopener">@denial.ActionLabel</a>
+        </div>
+    }
     <form method="post" action="@back/Yeni" novalidate>
         @Html.AntiForgeryToken()
         <div asp-validation-summary="ModelOnly" class="m-alert"></div>
         @if (Model.Merchants.Count > 0)
         {
             <label>Firma
-                <select name="MerchantId">
+                <select name="MerchantId" aria-describedby="@(Model.DeniedMerchants.Count > 0 ? "merchant-help" : null)">
                     <option value="">Seçin</option>
                     @foreach (var m in Model.Merchants)
                     {
-                        <option value="@m.Value" selected="@(i.MerchantId?.ToString() == m.Value)">@m.Text</option>
+                        if (Model.DeniedMerchants.TryGetValue(int.Parse(m.Value), out var no))
+                        {
+                            <option value="@m.Value" disabled="disabled">@m.Text (@(no.CurrentPlan.Length > 0 ? no.CurrentPlan + " paketinde" : "paketsiz"), @no.ModeLabel için @no.RequiredPlan gerekli)</option>
+                        }
+                        else
+                        {
+                            <option value="@m.Value" selected="@(i.MerchantId?.ToString() == m.Value)">@m.Text</option>
+                        }
                     }
                 </select>
+                @if (Model.DeniedMerchants.Count > 0)
+                {
+                    <small id="merchant-help" class="m-mut">Paketinde bu mod olmayan firmalar seçilemez. Paketi Firmalar ekranından değiştirebilirsiniz.</small>
+                }
                 @Html.ValidationMessage("MerchantId", new { @class = "m-err" })
             </label>
         }

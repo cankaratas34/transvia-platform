@@ -17,7 +17,7 @@ namespace KuryeOps.Web.Controllers;
 /// </summary>
 [Authorize(Roles = Roles.Admin + "," + Roles.MerchantStaff + "," + Roles.CargoOperator + "," + Roles.CargoCourier)]
 [Authorize(Policy = ModePolicy.Cargo)]
-public sealed class CargoController(ICargoService cargo, IModeAccess modes, KuryeOpsDbContext db) : Controller
+public sealed class CargoController(ICargoService cargo, IModeAccess modes, KuryeOpsDbContext db, IPlanDenialFactory denials) : Controller
 {
     private const string Desk = Roles.Admin + "," + Roles.MerchantStaff + "," + Roles.CargoOperator;
     private const string Field = Roles.Admin + "," + Roles.CargoCourier;
@@ -29,7 +29,9 @@ public sealed class CargoController(ICargoService cargo, IModeAccess modes, Kury
     {
         if (await modes.CanAccessAsync(User, OpsModes.Cargo, ct)) return null;
         Response.StatusCode = StatusCodes.Status403Forbidden;
-        return View("Upgrade", FeatureGate.UpgradeMessage(Features.ModeCargo));
+        var denial = User.IsInRole(Roles.MerchantStaff) && Scope.MerchantId is > 0 and var id
+            ? await denials.CreateAsync(id, OpsModes.Cargo, isAdmin: false, ct) : null;
+        return View("Upgrade", new CargoUpgradeViewModel(FeatureGate.UpgradeMessage(Features.ModeCargo), denial));
     }
 
     // ---------- operatör ekranı ----------
@@ -198,3 +200,6 @@ public sealed class CargoIndexViewModel
     public int OutCount { get; init; }
     public int ProblemCount { get; init; }
 }
+
+/// <summary>Kargo modülü paketinde yoksa: genel ileti ve (firma kullanıcısında) firmanın paketine göre açıklama.</summary>
+public sealed record CargoUpgradeViewModel(string Message, PlanDenial? Denial);

@@ -1,4 +1,4 @@
-@model string
+@model KuryeOps.Web.Controllers.CargoUpgradeViewModel
 @{
     ViewData["Title"] = "Kargo";
 }
@@ -7,7 +7,13 @@
 }
 <section class="kg-card glass kg-upgrade" aria-labelledby="upg-h">
     <h1 id="upg-h">Kargo modülü paketinizde yok</h1>
-    <p>@Model</p>
-    <p class="kg-mut">Paket yükseltmek için Transvia yöneticinizle görüşün. Mevcut kayıtlarınız silinmez.</p>
-    <a class="kg-btn primary" href="/Hesap">Hesabıma dön</a>
+    <p>@(Model.Denial?.Message ?? Model.Message)</p>
+    <p class="kg-mut">Mevcut kayıtlarınız silinmez.</p>
+    <div class="kg-actions">
+        @if (Model.Denial is { } d)
+        {
+            <a class="kg-btn primary" href="@d.ActionUrl" target="_blank" rel="noopener">@d.ActionLabel</a>
+        }
+        <a class="kg-btn" href="/Hesap">Hesabıma dön</a>
+    </div>
 </section>
