@@ -23,9 +23,9 @@ public class RescheduleServiceTests
         public required RescheduleService Service { get; init; }
     }
 
-    private static Fixture Create(string status = "OnTheWay", DateTime? now = null)
+    private static Fixture Create(string status = "OnTheWay", DateTime? now = null, string? dbName = null)
     {
-        var db = TestDb.Create();
+        var db = TestDb.Create(dbName);
         TestDb.SeedOrderScenario(db, status);
         var order = db.Orders.Single();
         order.OrderNo = "KO-69990";
@@ -38,7 +38,7 @@ public class RescheduleServiceTests
         var realtime = new RecordingRealtime();
         var notifier = new RescheduleNotifier(db, users, realtime, clock);
         return new Fixture { Db = db, Clock = clock, Users = users, Realtime = realtime,
-            Service = new RescheduleService(db, new RescheduleLockout(clock), notifier, clock) };
+            Service = new RescheduleService(db, new RescheduleLockout(clock), notifier, clock, new InMemoryRescheduleClaim(db)) };
     }
 
     private static readonly RescheduleActor Admin = new("admin@transvia.example", SeesAll: true, MerchantId: null);
@@ -219,6 +219,177 @@ public class RescheduleServiceTests
         Assert.Equal("Pending", row!.Status);
         Assert.Equal(Today.AddDays(1), row.RequestedDate);
     }
+
+    // ---- Bağımsız inceleme düzeltmeleri ----------------------------------------------------------------------------
+
+    private static async Task<int> PendingAsync(Fixture f, DateOnly? date = null, string window = "15:00-18:00")
+    {
+        Assert.Equal(RescheduleCreateResult.Created, await f.Service.CreateAsync(1, date ?? Today.AddDays(1), window, "not_home", null));
+        return (await f.Db.DeliveryRescheduleRequests.SingleAsync(r => r.Status == "Pending")).DeliveryRescheduleRequestId;
+    }
+
+    [Fact]
+    public async Task Concurrent_approve_and_reject_only_one_wins_and_notifies_once()
+    {
+        var f = Create();
+        var id = await PendingAsync(f);
+        var before = (await f.Db.Orders.SingleAsync()).PromisedAt;
+        var notesBefore = await f.Db.Notifications.CountAsync();
+        // Onaylayan talebi "Bekliyor" olarak okudu; tam karar yazılacakken başka biri reddetti.
+        var racing = new RacingClaim(new InMemoryRescheduleClaim(f.Db), async () =>
+        {
+            var other = new InMemoryRescheduleClaim(f.Db);
+            Assert.True(await other.TryDecideAsync(id, "Rejected", "Kurye yok", DateTime.UtcNow, "dispatcher@transvia.example", default));
+        });
+        var approver = new RescheduleService(f.Db, new RescheduleLockout(f.Clock), new RescheduleNotifier(f.Db, f.Users, f.Realtime, f.Clock), f.Clock, racing);
+
+        Assert.Equal(RescheduleDecision.AlreadyDecided, await approver.DecideAsync(id, approve: true, null, Admin));
+        var req = await f.Db.DeliveryRescheduleRequests.AsNoTracking().SingleAsync();
+        Assert.Equal("Rejected", req.Status);
+        Assert.Equal(before, (await f.Db.Orders.AsNoTracking().SingleAsync()).PromisedAt);   // kaybeden siparişe dokunmaz
+        Assert.Empty(await f.Db.DeliveryEvents.ToListAsync());
+        Assert.Equal(notesBefore, await f.Db.Notifications.CountAsync());                    // kaybeden bildirim göndermez
+    }
+
+    [Theory, InlineData("Delivered"), InlineData("Cancelled"), InlineData("Returned")]
+    public async Task Approve_refused_when_order_closed_meanwhile(string status)
+    {
+        var f = Create();
+        var id = await PendingAsync(f);
+        var before = (await f.Db.Orders.SingleAsync()).PromisedAt;
+        var order = await f.Db.Orders.SingleAsync();
+        order.OrderStatusId = (await f.Db.OrderStatuses.SingleAsync(s => s.Code == status)).OrderStatusId;
+        await f.Db.SaveChangesAsync();
+
+        Assert.Equal(RescheduleDecision.OrderClosed, await f.Service.DecideAsync(id, approve: true, null, Admin));
+        Assert.Equal("Pending", (await f.Db.DeliveryRescheduleRequests.AsNoTracking().SingleAsync()).Status);
+        Assert.Equal(before, (await f.Db.Orders.AsNoTracking().SingleAsync()).PromisedAt);
+        // Ret hâlâ mümkün: bekleyen talep kapatılabilsin.
+        Assert.Equal(RescheduleDecision.Done, await f.Service.DecideAsync(id, approve: false, "Sipariş kapandı", Admin));
+    }
+
+    [Fact]
+    public async Task Approve_refused_when_requested_window_already_over()
+    {
+        var f = Create();   // İstanbul 18 Aralık 12:00
+        var id = await PendingAsync(f, Today, "15:00-18:00");
+        f.Clock.Advance(TimeSpan.FromHours(6));   // İstanbul 18:00: pencere bitti
+        Assert.Equal(RescheduleDecision.Expired, await f.Service.DecideAsync(id, approve: true, null, Admin));
+        Assert.Equal("Pending", (await f.Db.DeliveryRescheduleRequests.AsNoTracking().SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task Approve_allowed_while_window_still_open()
+    {
+        var f = Create();
+        var id = await PendingAsync(f, Today, "15:00-18:00");
+        f.Clock.Advance(TimeSpan.FromHours(5));   // İstanbul 17:00
+        Assert.Equal(RescheduleDecision.Done, await f.Service.DecideAsync(id, approve: true, null, Admin));
+    }
+
+    [Fact]
+    public void Only_pending_index_violation_counts_as_already_pending()
+    {
+        var dup = new DbUpdateException("x", new Exception(
+            "Cannot insert duplicate key row in object 'dbo.DeliveryRescheduleRequests' with unique index 'UX_DeliveryRescheduleRequests_Pending'."));
+        var other = new DbUpdateException("x", new Exception("The INSERT statement conflicted with the FOREIGN KEY constraint."));
+        Assert.True(RescheduleService.IsPendingConflict(dup));
+        Assert.False(RescheduleService.IsPendingConflict(other));
+    }
+
+    [Fact]
+    public async Task Other_save_errors_are_logged_and_rethrown()
+    {
+        var name = Guid.NewGuid().ToString("N");
+        var f = Create(dbName: name);
+        var logger = new ListLogger<RescheduleService>();
+        var throwing = new ThrowingSaveContext(name);
+        var service = new RescheduleService(throwing, new RescheduleLockout(f.Clock),
+            new RescheduleNotifier(throwing, f.Users, f.Realtime, f.Clock), f.Clock, new InMemoryRescheduleClaim(throwing), logger);
+        await Assert.ThrowsAsync<DbUpdateException>(() => service.CreateAsync(1, Today.AddDays(1), "09:00-12:00", "not_home", null));
+        Assert.Contains(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Error);
+    }
+
+    [Fact]
+    public async Task For_order_filters_in_query_even_with_more_than_500_requests()
+    {
+        var f = Create();
+        var id = await PendingAsync(f);
+        Assert.Equal(RescheduleDecision.Done, await f.Service.DecideAsync(id, approve: false, "eski", Admin));
+        // Başka siparişlere ait 600 yeni talep: liste sınırı (500) bu siparişin talebini dışarıda bırakmamalı.
+        var other = await f.Db.Orders.AsNoTracking().SingleAsync();
+        for (var i = 0; i < 600; i++)
+        {
+            var o = new Order
+            {
+                OrderNo = $"KO-7{i:0000}", CustomerId = other.CustomerId, DeliveryAddressId = other.DeliveryAddressId, MerchantId = other.MerchantId,
+                PackageTypeId = other.PackageTypeId, SlaPolicyId = other.SlaPolicyId, OrderStatusId = other.OrderStatusId,
+                CreatedAt = other.CreatedAt, PromisedAt = other.PromisedAt, TrackingToken = $"tok-{i}", RowVersion = new byte[8]
+            };
+            f.Db.Orders.Add(o);
+            f.Db.DeliveryRescheduleRequests.Add(new DeliveryRescheduleRequest
+            {
+                Order = o, RequestedDate = Today.AddDays(2), WindowStart = new TimeOnly(9, 0), WindowEnd = new TimeOnly(12, 0),
+                ReasonCode = "other", Status = "Pending", CreatedAt = Noon.AddMinutes(i + 1)
+            });
+        }
+        await f.Db.SaveChangesAsync();
+        var rows = await f.Service.ForOrderAsync(1, Admin);
+        Assert.Single(rows);
+        Assert.Equal(id, rows[0].Id);
+    }
+}
+
+/// <summary>
+/// Testte UPDATE ... WHERE Status='Pending' yerine: bellek içi sağlayıcı ExecuteUpdate desteklemez. Aynı anlam:
+/// talep hâlâ bekliyorsa sonuçlandırır ve true döner, değilse false.
+/// </summary>
+public sealed class InMemoryRescheduleClaim(KuryeOpsDbContext db) : IRescheduleClaim
+{
+    private static readonly object Gate = new();
+
+    public Task<bool> TryDecideAsync(int requestId, string status, string? rejectReason, DateTime decidedAt, string decidedBy, CancellationToken ct)
+    {
+        lock (Gate)
+        {
+            var row = db.DeliveryRescheduleRequests.Local.FirstOrDefault(r => r.DeliveryRescheduleRequestId == requestId)
+                      ?? db.DeliveryRescheduleRequests.FirstOrDefault(r => r.DeliveryRescheduleRequestId == requestId);
+            if (row is null || row.Status != "Pending") return Task.FromResult(false);
+            row.Status = status; row.RejectReason = rejectReason; row.DecidedAt = decidedAt; row.DecidedBy = decidedBy;
+            db.SaveChanges();
+            return Task.FromResult(true);
+        }
+    }
+}
+
+/// <summary>Karar yazılmadan hemen önce rakip isteği çalıştırır (yarış durumu).</summary>
+public sealed class RacingClaim(IRescheduleClaim inner, Func<Task> competitor) : IRescheduleClaim
+{
+    public async Task<bool> TryDecideAsync(int requestId, string status, string? rejectReason, DateTime decidedAt, string decidedBy, CancellationToken ct)
+    {
+        await competitor();
+        return await inner.TryDecideAsync(requestId, status, rejectReason, decidedAt, decidedBy, ct);
+    }
+}
+
+/// <summary>Kaydetmede tekil indeks dışı bir hata (ör. yabancı anahtar) üreten bağlam.</summary>
+public sealed class ThrowingSaveContext(string name) : KuryeOpsDbContext(
+    new DbContextOptionsBuilder<KuryeOpsDbContext>().UseInMemoryDatabase(name, o => o.EnableNullChecks(false))
+        .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning)).Options)
+{
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
+        ChangeTracker.Entries<DeliveryRescheduleRequest>().Any(e => e.State == EntityState.Added)
+            ? throw new DbUpdateException("x", new Exception("The INSERT statement conflicted with the FOREIGN KEY constraint."))
+            : base.SaveChangesAsync(cancellationToken);
+}
+
+public sealed class ListLogger<T> : Microsoft.Extensions.Logging.ILogger<T>
+{
+    public List<(Microsoft.Extensions.Logging.LogLevel Level, string Message)> Entries { get; } = [];
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+    public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception,
+        Func<TState, Exception?, string> formatter) => Entries.Add((logLevel, formatter(state, exception)));
 }
 
 /// <summary>Gerçek zamanlı yayınları sayar (SignalR yok).</summary>

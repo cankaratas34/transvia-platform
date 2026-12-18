@@ -187,6 +187,29 @@ public class ReschedulePagesTests
         Assert.Equal(HttpStatusCode.Forbidden, status);
     }
 
+    [Theory]
+    [InlineData("bozuk referer")]
+    [InlineData("/Orders/Details/1")]
+    [InlineData("http://[::1")]
+    [InlineData("https://kotu.example/YenidenPlanlama")]
+    public async Task Decision_with_broken_or_foreign_referer_redirects_safely(string referer)
+    {
+        var host = await FreightWebHost.StartAsync();
+        SeedOrder(host.Db);
+        var svc = host.Services<KuryeOps.Web.Services.Reschedule.IRescheduleService>();
+        await svc.CreateAsync(1, KuryeOps.Web.Services.Reschedule.RescheduleRules.TodayIstanbul(host.Clock).AddDays(1), "09:00-12:00", "not_home", null);
+        var id = (await host.Db.DeliveryRescheduleRequests.SingleAsync()).DeliveryRescheduleRequestId;
+
+        host.ExtraHeaders["Referer"] = referer;
+        var (status, _, res) = await host.PostFormAsync("/YenidenPlanlama", $"/YenidenPlanlama/{id}/reddet", "Admin", null,
+            new Dictionary<string, string> { ["reason"] = "Deneme" });
+        Assert.Equal(HttpStatusCode.Redirect, status);
+        var location = res.Headers.Location!.OriginalString;
+        Assert.StartsWith("/", location);
+        Assert.False(location.StartsWith("//"));
+        Assert.Equal(referer == "/Orders/Details/1" ? "/Orders/Details/1" : "/YenidenPlanlama", location);
+    }
+
     private sealed class StraightRoutes : IRouteService
     {
         public Task<RouteResult> GetRouteAsync(IReadOnlyList<GeoPoint> waypoints, CancellationToken ct = default) =>

@@ -28,11 +28,28 @@ public sealed class RescheduleAdminController(IRescheduleService service) : Cont
         switch (await service.DecideAsync(id, approve, reason, RescheduleActor.For(User), ct))
         {
             case RescheduleDecision.NotFound: return NotFound();
-            case RescheduleDecision.AlreadyDecided: TempData["Flash"] = "Bu talep daha önce yanıtlanmış."; break;
+            case RescheduleDecision.AlreadyDecided: TempData["Flash"] = "Bu talep zaten sonuçlanmış."; break;
             case RescheduleDecision.InvalidReason: TempData["Flash"] = $"Ret nedeni en fazla {RescheduleRules.RejectReasonMax} karakter olabilir."; break;
+            case RescheduleDecision.OrderClosed: TempData["Flash"] = "Sipariş teslim edilmiş, iptal ya da iade edilmiş; talep onaylanamaz. Reddedebilirsiniz."; break;
+            case RescheduleDecision.Expired: TempData["Flash"] = "İstenen teslimat aralığı geçti; talep onaylanamaz. Reddedebilirsiniz."; break;
             default: TempData["Flash"] = approve ? "Talep onaylandı, teslimat zamanı güncellendi." : "Talep reddedildi."; break;
         }
-        return Redirect(Request.Headers.Referer.ToString() is { Length: > 0 } back && Url.IsLocalUrl(new Uri(back).PathAndQuery)
-            ? new Uri(back).PathAndQuery : "/YenidenPlanlama");
+        return Redirect(ReturnPath(Request.Headers.Referer.ToString(), Request.Host.Host, Url));
+    }
+
+    /// <summary>
+    /// Geri dönülecek yerel adres: göreli yerel yol ya da bu sunucunun mutlak adresi. Bozuk, başka sunucuya ait ya da
+    /// "//" ile başlayan Referer'da güvenli varsayılan (liste). Hiçbir girdide hata atmaz.
+    /// </summary>
+    internal static string ReturnPath(string? referer, string host, IUrlHelper url)
+    {
+        const string fallback = "/YenidenPlanlama";
+        if (string.IsNullOrWhiteSpace(referer)) return fallback;
+        if (url.IsLocalUrl(referer)) return referer;
+        return Uri.TryCreate(referer, UriKind.Absolute, out var abs)
+               && abs.Scheme is "http" or "https"
+               && string.Equals(abs.Host, host, StringComparison.OrdinalIgnoreCase)
+               && url.IsLocalUrl(abs.PathAndQuery)
+            ? abs.PathAndQuery : fallback;
     }
 }

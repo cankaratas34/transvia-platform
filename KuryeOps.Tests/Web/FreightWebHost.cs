@@ -151,6 +151,7 @@ public sealed class FreightWebHost
         builder.Services.AddSingleton<KuryeOps.Web.Services.Reschedule.RescheduleLockout>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Realtime.IRealtimePublisher, KuryeOps.Tests.Reschedule.RecordingRealtime>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Reschedule.IRescheduleNotifier, KuryeOps.Web.Services.Reschedule.RescheduleNotifier>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Reschedule.IRescheduleClaim, KuryeOps.Tests.Reschedule.InMemoryRescheduleClaim>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Reschedule.IRescheduleService, KuryeOps.Web.Services.Reschedule.RescheduleService>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IReportService, KuryeOps.Web.Services.Reports.ReportService>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Notifications.IInbox, KuryeOps.Web.Services.Notifications.Inbox>();
@@ -169,6 +170,9 @@ public sealed class FreightWebHost
         return host.WithProfiles(profiles);
     }
 
+    /// <summary>Her isteğe eklenen ek başlıklar (ör. bozuk Referer denemesi).</summary>
+    public Dictionary<string, string> ExtraHeaders { get; } = new();
+
     public async Task<(HttpStatusCode Status, string Html, HttpResponseMessage Response)> SendAsync(
         HttpMethod method, string path, string role, int? merchant = null, IDictionary<string, string>? form = null)
     {
@@ -177,6 +181,7 @@ public sealed class FreightWebHost
         if (merchant is { } m) req.Headers.Add("X-Test-Merchant", m.ToString());
         if (User is { } u && role.Length > 0) req.Headers.Add("X-Test-User", u);
         if (cookies.Count > 0) req.Headers.Add("Cookie", string.Join("; ", cookies.Select(c => $"{c.Key}={c.Value}")));
+        foreach (var (k, v) in ExtraHeaders) req.Headers.TryAddWithoutValidation(k, v);
         if (form is not null) req.Content = new FormUrlEncodedContent(form);
         var res = await Client.SendAsync(req);
         if (res.Headers.TryGetValues("Set-Cookie", out var set))
