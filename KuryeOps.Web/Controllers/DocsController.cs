@@ -14,7 +14,7 @@ public sealed class DocsController(IPlanService plans, IConfiguration config) : 
     [HttpGet("api")]
     public async Task<IActionResult> Api(CancellationToken ct)
     {
-        var baseUrl = (config["App:PublicBaseUrl"] ?? $"{Request.Scheme}://{Request.Host}").TrimEnd('/');
+        var baseUrl = KuryeOps.Web.Services.PublicUrl.Base(config, Request)!;
         return View(new ApiDocsViewModel(await plans.AllAsync(ct), baseUrl));
     }
 }

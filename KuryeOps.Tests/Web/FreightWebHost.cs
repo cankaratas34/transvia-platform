@@ -140,6 +140,7 @@ public sealed class FreightWebHost
         builder.Services.AddScoped<KuryeOps.Web.Services.Ai.IOperationsAssistant, KuryeOps.Web.Services.Ai.OperationsAssistant>();
         builder.Services.Configure<KuryeOps.Web.Services.Ai.AiOptions>(_ => { });
         builder.Services.AddSingleton<KuryeOps.Web.Services.Site.ISiteText, KuryeOps.Web.Services.Site.SiteText>();
+        builder.Services.AddSingleton<KuryeOps.Web.Services.Site.IPanelText, KuryeOps.Web.Services.Site.PanelText>();
         builder.Services.AddSingleton<KuryeOps.Web.Services.Site.ISitePages, KuryeOps.Web.Services.Site.SitePages>();
         builder.Services.AddSingleton<KuryeOps.Web.Services.Notifications.IUserDirectory, KuryeOps.Tests.Site.FakeUserDirectory>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Site.ITrackingLookup, KuryeOps.Web.Services.Site.TrackingLookup>();

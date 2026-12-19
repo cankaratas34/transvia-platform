@@ -41,7 +41,7 @@ public sealed record OrderEventRow(DateTime At, string? OldStatus, string NewSta
 
 public sealed record OrderDetail(OrderListItem Order, string CustomerName, string AddressLine, string? ServiceLevel, string TrackingToken,
     IReadOnlyList<OrderEventRow> Events, IReadOnlyList<StatusOption> NextStatuses, bool CanAssign, IReadOnlyList<CourierOption> Couriers, int? CourierId,
-    IReadOnlyList<OrderItemRow> Items);
+    IReadOnlyList<OrderItemRow> Items, string? Phone = null, string? Email = null);
 
 public sealed record OrderItemRow(string Name, int Quantity, decimal UnitPrice, decimal LineTotal);
 
@@ -83,7 +83,9 @@ public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine m
         if (row is null) return null;
 
         var extra = await db.Orders.AsNoTracking().Where(o => o.OrderId == orderId)
-            .Select(o => new { o.Customer.FullName, o.DeliveryAddress.AddressLine, Sla = o.SlaPolicy.PolicyName, o.TrackingToken })
+            .Select(o => new { o.Customer.FullName, o.DeliveryAddress.AddressLine, Sla = o.SlaPolicy.PolicyName, o.TrackingToken,
+                // Firma kendi müşterisinin iletişim bilgisini açık görür (kapsam Visible ile yukarıda sınandı); maske yalnızca herkese açık takipte.
+                Phone = o.RecipientPhone ?? o.Customer.Phone, o.Customer.Email })
             .SingleAsync(ct);
 
         var events = await db.DeliveryEvents.AsNoTracking()
@@ -108,7 +110,7 @@ public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine m
             ToItem(row, TrTime.Now(clock)),
             extra.FullName, extra.AddressLine, extra.Sla, extra.TrackingToken,
             events.Select(e => new OrderEventRow(e.CreatedAt, e.OldStatus, e.NewStatus, DeliveryStatuses.DisplayName(e.NewStatus), e.Note, e.CreatedBy)).ToList(),
-            next, canAssign, couriers, row.CourierId, items);
+            next, canAssign, couriers, row.CourierId, items, extra.Phone, extra.Email);
     }
 
     /// <summary>Aşama düğmesi. Sipariş görünmüyorsa null; geçiş kuralları durum makinesindedir.</summary>

@@ -27,7 +27,7 @@
                     <tr>
                         <td class="num">@n.CreatedAt.ToString("dd.MM HH:mm:ss")</td>
                         <td>@(n.Channel == "Sms" ? "SMS" : "E-posta")</td>
-                        <td class="num">@KuryeOps.Web.Infrastructure.PersonalDataMask.Recipient(n.Recipient)</td>
+                        <td class="num">@n.Recipient</td>
                         <td class="num">@n.OrderNo</td>
                         <td><b class="fw-normal">@n.Title</b><div class="wrap">@n.Body</div></td>
                         <td><span class="st Packed">@n.DeliveryStatus</span></td>

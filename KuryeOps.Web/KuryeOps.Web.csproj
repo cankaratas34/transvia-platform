@@ -25,6 +25,9 @@
     <!-- Açılış sitesi metinleri (docs/site-icerik.md'den), gömülü kaynak. -->
     <Content Remove="Resources\Site\*.json" />
     <EmbeddedResource Include="Resources\Site\*.json" WithCulture="false" LogicalName="Site.%(Filename)%(Extension)" />
+    <!-- Panel metinleri (TR/EN), gömülü kaynak. -->
+    <Content Remove="Resources\Panel\*.json" />
+    <EmbeddedResource Include="Resources\Panel\*.json" WithCulture="false" LogicalName="Panel.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

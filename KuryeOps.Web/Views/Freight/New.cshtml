@@ -1,4 +1,5 @@
 @model FreightBookingViewModel
+@inject TimeProvider Clock
 @{
     Layout = "_ModeShell";
     ViewData["Title"] = $"Yeni {Model.Label.ToLowerInvariant()} sevkiyatı";
@@ -120,7 +121,7 @@
                     }
                 </select>
             </label>
-            <label>Planlanan kalkış (İstanbul saati) <input name="PlannedDeparture" type="datetime-local" value="@(i.PlannedDeparture?.ToString("yyyy-MM-ddTHH:mm"))" /></label>
+            <label>@PanelText.For(Context)["time.planned_departure"] <input name="PlannedDeparture" type="datetime-local" min="@KuryeOps.Web.Services.Freight.PlannedTime.Min(Clock)" value="@(i.PlannedDeparture?.ToString("yyyy-MM-ddTHH:mm"))" />@Html.ValidationMessage("PlannedDeparture", new { @class = "m-err" })</label>
             <label class="span-2">İç not (yalnızca panelde görünür) <textarea name="InternalNote" rows="2" maxlength="500">@i.InternalNote</textarea>@Html.ValidationMessage("InternalNote", new { @class = "m-err" })</label>
         </div>
         <button type="submit" class="m-btn">Oluştur</button>

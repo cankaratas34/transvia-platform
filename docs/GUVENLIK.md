@@ -188,7 +188,7 @@ Hub'lar denetleyici değildir; yetki matrisi testinin dışında kalırlar, kend
 - `--deprecated`: yalnızca `xunit` 2.9.3 ("Legacy", alternatif `xunit.v3`). Güvenlik açığı değil, yalnızca test projesinde; geçiş ileriye bırakıldı.
 - Sır taraması: 42 commit'in tamamında (`git log --all -p`) ve çalışma dizininde ham API anahtarı (`ko_live_`, `ko_growth_`, `ko_starter_`, `ko_scale_`), webhook sırrı (`whsec_`), Anthropic anahtarı, özel anahtar, parola içeren bağlantı dizesi aranadı: **bulgu yok**. Sırlar user-secrets'ta.
 - Günlükler: müşteri telefonu, adresi, API anahtarı ya da token yazılmıyor. EF Core SQL günlüğünde parametre değerleri gizli (`EnableSensitiveDataLogging` kapalı). Yalnızca tohum demo hesaplarının e-postası açılışta yazılıyor (sistem hesapları).
-- Bildirimler ekranı (simüle e-posta/SMS gönderim günlüğü) alıcıyı tam gösteriyordu; artık maskeli (`+90 5** *** ** 33`, `a***@ornek.com`). Test: `PersonalDataMaskTests`.
+- Bildirimler ekranı (simüle e-posta/SMS gönderim günlüğü) bir süre maskeliydi. Tur 3 (19 Aralık) kararı: firma kullanıcısı kendi müşterisinin telefonunu ve e-postasını panelde açık görür (sipariş detayı, bildirimler); kapsam `PanelScope` ile firmaya sınırlı, başka firmanın kaydı görünmez (`ContactVisibilityTests`). Herkese açık takip sayfası telefon ve e-posta hiç taşımaz. `PersonalDataMask` günlük ve ileride herkese açık yüzeyler için duruyor.
 
 ## 6. Bulgular (gece 2)
 
@@ -199,6 +199,6 @@ Hub'lar denetleyici değildir; yetki matrisi testinin dışında kalırlar, kend
 | 3 | `/api` altında gövde sınırı Kestrel varsayılanı 30 MB'tı; 2 MB gövde okunup doğrulanıyordu. | Düşük | Kapatıldı: 1 MB, Türkçe 413. |
 | 4 | Güvenlik başlıkları yoktu (yalnızca belge indirmede `nosniff`). Takip sayfası başka bir sitede çerçeve içine alınabilirdi. | Orta | Kapatıldı: §4. |
 | 5 | Çerez politikası yalnızca oturum çerezinde HttpOnly'ydi; Production'da `Secure` zorlanmıyordu. | Düşük | Kapatıldı: §4. |
-| 6 | Bildirimler ekranında alıcının telefon ve e-postası açık. | Düşük (yetkili personel görüyordu) | Kapatıldı: maskeli. |
+| 6 | Bildirimler ekranında alıcının telefon ve e-postası açık. | Düşük (yetkili personel görüyordu) | Tur 3'te bilerek açıldı: firma yalnızca kendi müşterisini görür. |
 | 7 | CSP zorlayıcı değil (rapor kipi, `'unsafe-inline'`). | Bilgi | Açık: nonce'a geçiş ileriye. |
 | 8 | Leaflet unpkg CDN'den yükleniyor (internet gerektirir, SRI ile). | Bilgi | Açık: yerel kopya ileriye. |

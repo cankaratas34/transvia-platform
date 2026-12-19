@@ -1,0 +1,7 @@
+{
+  "order.phone": "Phone",
+  "order.email": "Email",
+  "common.none": "None",
+  "time.past": "The planned time cannot be in the past. Choose a time after now, Istanbul time.",
+  "time.planned_departure": "Planned departure (Istanbul time)"
+}

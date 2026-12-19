@@ -103,6 +103,9 @@
             <section class="card glass" aria-labelledby="info-h">
                 <h2 id="info-h">Teslimat</h2>
                 <div class="row-kv"><span>Müşteri</span><b>@d.CustomerName</b></div>
+                @{ var tx = PanelText.For(Context); }
+                <div class="row-kv"><span>@tx["order.phone"]</span><b>@if (d.Phone is { } ph) { <a href="tel:@ph">@ph</a> } else { @tx["common.none"] }</b></div>
+                <div class="row-kv"><span>@tx["order.email"]</span><b>@if (d.Email is { } em) { <a href="mailto:@em">@em</a> } else { @tx["common.none"] }</b></div>
                 <div class="row-kv"><span>Adres</span><b>@d.AddressLine</b></div>
                 <div class="row-kv"><span>Bölge</span><b>@o.ZoneName</b></div>
                 <div class="row-kv"><span>Kurye</span><b>@(o.CourierName ?? "—")</b></div>

@@ -1,0 +1,7 @@
+{
+  "order.phone": "Telefon",
+  "order.email": "E-posta",
+  "common.none": "Yok",
+  "time.past": "Planlı zaman geçmişte olamaz. İstanbul saatine göre şimdiden sonraki bir zaman seçin.",
+  "time.planned_departure": "Planlanan kalkış (İstanbul saati)"
+}

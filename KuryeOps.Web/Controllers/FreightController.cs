@@ -267,6 +267,10 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
         input.Mode = mode;
         if (!await access.CanAccessAsync(User, mode, ct)) return await NewAsync(mode, input, ct);
         if (input.RouteError() is { } routeError) ModelState.AddModelError(nameof(FreightBookingInput.Destination), routeError);
+        var clock = HttpContext.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System;
+        if (!PlannedTime.IsValid(input.PlannedDeparture, clock))
+            ModelState.AddModelError(nameof(FreightBookingInput.PlannedDeparture),
+                HttpContext.RequestServices.GetRequiredService<KuryeOps.Web.Services.Site.IPanelText>().For(HttpContext)["time.past"]);
         var merchantId = Scope.MerchantId ?? input.MerchantId;
         if (merchantId is null or 0) ModelState.AddModelError(nameof(FreightBookingInput.MerchantId), "Firma seçilmelidir.");
         if (!ModelState.IsValid) return await NewAsync(mode, input, ct);

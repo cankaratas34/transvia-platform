@@ -97,7 +97,7 @@ public static partial class DevCommands
         var path = UserSecretsFile.PathFor(secretsId);
         UserSecretsFile.Merge(path, new Dictionary<string, string>
         {
-            ["KuryeOps:BaseUrl"] = config["App:PublicBaseUrl"] ?? "http://localhost:5005/",
+            ["KuryeOps:BaseUrl"] = (KuryeOps.Web.Services.PublicUrl.Base(config, null) ?? "http://localhost:5005") + "/",
             ["KuryeOps:ApiKey"] = credentials.ApiKey,
             ["KuryeOps:WebhookSecret"] = credentials.WebhookSecret
         });

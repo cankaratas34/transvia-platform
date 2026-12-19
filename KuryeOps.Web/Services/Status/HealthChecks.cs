@@ -198,7 +198,7 @@ public sealed class SelfStatusHttp(IHttpClientFactory factory, IOptions<StatusOp
 
     private string BaseUrl()
     {
-        var configured = options.Value.SelfBaseUrl ?? config["App:PublicBaseUrl"];
+        var configured = !string.IsNullOrWhiteSpace(options.Value.SelfBaseUrl) ? options.Value.SelfBaseUrl : KuryeOps.Web.Services.PublicUrl.Base(config, null);
         if (!string.IsNullOrWhiteSpace(configured)) return configured;
         var addresses = server.Features.Get<Microsoft.AspNetCore.Hosting.Server.Features.IServerAddressesFeature>()?.Addresses;
         var address = addresses?.FirstOrDefault(a => a.StartsWith("http://", StringComparison.Ordinal)) ?? addresses?.FirstOrDefault()
