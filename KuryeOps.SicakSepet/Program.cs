@@ -1,3 +1,4 @@
+using KuryeOps.SicakSepet;
 using KuryeOps.SicakSepet.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,6 +38,7 @@ app.Use(async (ctx, next) =>
 app.UseStatusCodePagesWithReExecute("/hata/{0}");
 app.UseRouting();
 app.UseSession();
+app.MapProbes(() => app.Configuration["Transvia:BaseUrl"]);
 app.MapStaticAssets();
 app.MapControllers().WithStaticAssets();
 

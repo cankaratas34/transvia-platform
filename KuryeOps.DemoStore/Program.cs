@@ -1,3 +1,4 @@
+using KuryeOps.DemoStore;
 using KuryeOps.DemoStore.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,6 +37,7 @@ app.UseStatusCodePages();
 app.UseRouting();
 app.UseSession();
 app.UseAuthorization();
+app.MapProbes(() => app.Configuration["KuryeOps:BaseUrl"]);
 app.MapStaticAssets();
 app.MapControllers().WithStaticAssets();
 app.Map("/Error", () => Results.Problem(title: "Beklenmeyen bir hata oluştu", statusCode: 500));

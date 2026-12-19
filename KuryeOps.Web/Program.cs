@@ -357,6 +357,7 @@ app.MapStaticAssets();
 
 app.MapOpenApi("/openapi/{documentName}.json");
 app.MapKuryeOpsHealth(detailed: app.Environment.IsDevelopment());
+app.MapTransviaProbes();
 // Servis Durumu ölçümü için iç kontroller (girişsiz, gövde yalnızca "ok"/"down"; veri yok). Sabit yol {token}'dan önce eşleşir.
 app.MapGet("/t/health", KuryeOps.Web.Services.Status.StatusEndpoints.DatabaseAsync).AllowAnonymous().DisableHttpMetrics();
 app.MapGet("/api/v1/health", KuryeOps.Web.Services.Status.StatusEndpoints.DatabaseAsync).AllowAnonymous().DisableHttpMetrics();
