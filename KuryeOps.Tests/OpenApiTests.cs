@@ -32,7 +32,8 @@ public class OpenApiTests
         var doc = await Document();
 
         var paths = doc.GetProperty("paths").EnumerateObject().Select(p => p.Name).ToList();
-        Assert.Equal(["/api/v1/orders", "/api/v1/orders/{orderNo}", "/api/v1/orders/{orderNo}/cancel",
+        Assert.Equal(["/api/v1/food/customers/{email}", "/api/v1/food/districts", "/api/v1/food/orders", "/api/v1/food/orders/{trackingNo}",
+            "/api/v1/food/restaurants", "/api/v1/food/restaurants/{code}", "/api/v1/orders", "/api/v1/orders/{orderNo}", "/api/v1/orders/{orderNo}/cancel",
             "/api/v1/shipments", "/api/v1/shipments/{reference}", "/api/v1/shipments/{reference}/milestones", "/api/v1/shipments/{reference}/position"],
             paths.Order(StringComparer.Ordinal));   // panelin iç uçları yok
 

@@ -36,9 +36,12 @@ internal sealed class FoodFixture : IDisposable
     public FoodOrderService Food => Services.GetRequiredService<FoodOrderService>();
     public IOrderStateMachine Machine => Services.GetRequiredService<IOrderStateMachine>();
 
+    public string DbName { get; }
+
     public FoodFixture()
     {
-        var db = TestDb.Create();
+        DbName = Guid.NewGuid().ToString("N");
+        var db = TestDb.Create(DbName);
         TestDb.SeedOrderScenario(db);
         db.Plans.Add(new Plan { PlanId = 2, Code = "growth", PlanName = "Growth", MonthlyPriceUsd = 199, MonthlyOrderQuota = 10000, RequestsPerMinute = 120, OverageUsdPerOrder = 0.05m, FeaturesJson = "{}", IsActive = true });
         db.SaveChanges();
@@ -50,6 +53,15 @@ internal sealed class FoodFixture : IDisposable
         services.AddSingleton<TimeProvider>(Clock);
         services.AddSingleton<ITrackingLinks, Links>();
         services.AddSingleton<ISeedUsers>(Users);
+        AddFood(services);
+        services.AddScoped<FoodSeedLoader>();
+        root = services.BuildServiceProvider();
+        scope = root.CreateScope();
+    }
+
+    /// <summary>Yemek akışının servisleri (TimeProvider, ITrackingLinks ve veritabanı çağıranda).</summary>
+    public static void AddFood(IServiceCollection services)
+    {
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IWebhookDispatcher, WebhookDispatcher>();
         services.AddScoped<ICourierAssignmentService, CourierAssignmentService>();
@@ -57,10 +69,8 @@ internal sealed class FoodFixture : IDisposable
         services.AddScoped<IOrderIntakeService, OrderIntakeService>();
         services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<FoodOrderService>();
+        services.AddScoped<FoodQueries>();
         services.AddScoped<IOrderTransitionObserver, FoodOrderSync>();
-        services.AddScoped<FoodSeedLoader>();
-        root = services.BuildServiceProvider();
-        scope = root.CreateScope();
     }
 
     public static string SeedPath() => FoodSeed.DefaultPath(Site.SiteFiles.Root);

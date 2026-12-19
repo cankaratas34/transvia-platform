@@ -34,6 +34,7 @@ public sealed class FoodOrderService(
     IOrderIntakeService intake,
     IOrderStateMachine machine,
     IAuditService audit,
+    ITrackingLinks links,
     TimeProvider clock,
     ILogger<FoodOrderService> logger)
 {
@@ -171,6 +172,7 @@ public sealed class FoodOrderService(
         // Müşteri bildirimi mevcut kanaldan: bağlı siparişin iptali "İptal edildi" bildirimini kuyruğa yazar.
         if (order.OrderId is { } oid)
             await machine.TransitionAsync(oid, DeliveryStatuses.Cancelled, Roles.MerchantStaff, actor, RejectReason, ct);
+        await NotifyRejectedAsync(order, ct);
         await audit.LogAsync(actor, "Reddet", "FoodOrder", order.TrackingNo, RejectReason, ct);
         return new FoodResult(FoodError.None, null, order);
     }
@@ -257,6 +259,25 @@ public sealed class FoodOrderService(
     }
 
     // ------------------------------------------------------------------ yardımcılar
+
+    public const string RejectedTitle = "Siparişiniz iptal edildi";
+
+    /// <summary>Ret bildirimi (simüle e-posta ve SMS satırı). Kurye siparişi bildirimleri iptalde mesaj yazmadığı için burada.</summary>
+    private async Task NotifyRejectedAsync(FoodOrder order, CancellationToken ct)
+    {
+        var customer = await db.FoodCustomers.AsNoTracking().FirstAsync(c => c.FoodCustomerId == order.FoodCustomerId, ct);
+        var token = order.OrderId is { } oid ? await db.Orders.Where(o => o.OrderId == oid).Select(o => o.TrackingToken).FirstOrDefaultAsync(ct) : null;
+        var body = $"{order.Restaurant.RestaurantName} {order.TrackingNo} numaralı siparişinizi kabul edemedi. Sebep: {RejectReason}. Ücret alınmadı."
+                   + (token is null ? "" : " Takip: " + links.For(token));
+        var now = Now();
+        foreach (var (channel, to) in new[] { ("Email", customer.Email), ("Sms", customer.Phone) })
+            db.Notifications.Add(new Notification
+            {
+                OrderId = order.OrderId, Channel = channel, Recipient = to, Title = RejectedTitle,
+                Body = body.Length > 400 ? body[..400] : body, DeliveryStatus = KuryeOps.Web.Services.Notifications.NotificationService.Simulated, CreatedAt = now
+            });
+        await db.SaveChangesAsync(ct);
+    }
 
     /// <summary>Kapsam dışındaki sipariş "yok" sayılır (başka restoranın siparişi 404).</summary>
     public Task<FoodOrder?> FindAsync(string trackingNo, FoodScope scope, CancellationToken ct)

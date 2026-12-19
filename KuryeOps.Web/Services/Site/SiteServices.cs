@@ -22,7 +22,11 @@ public sealed class TrackingLookup(KuryeOpsDbContext db) : ITrackingLookup
         if (string.IsNullOrEmpty(n) || n.Length > MaxLength) return null;
         return await db.Orders.AsNoTracking().Where(o => o.OrderNo == n).Select(o => o.TrackingToken).FirstOrDefaultAsync(ct)
             ?? await db.Shipments.AsNoTracking().Where(s => s.ReferenceNo == n).Select(s => s.TrackingToken).FirstOrDefaultAsync(ct)
-            ?? await db.CargoShipments.AsNoTracking().Where(c => c.TrackingNo == n).Select(c => c.TrackingToken).FirstOrDefaultAsync(ct);
+            ?? await db.CargoShipments.AsNoTracking().Where(c => c.TrackingNo == n).Select(c => c.TrackingToken).FirstOrDefaultAsync(ct)
+            // Yemek siparişi (YM-…): bağlı kurye siparişinin takip sayfası. Geçmiş seed siparişlerinin bağlı siparişi yoktur.
+            ?? (n.StartsWith("YM-", StringComparison.Ordinal)
+                ? await db.FoodOrders.AsNoTracking().Where(f => f.TrackingNo == n && f.Order != null).Select(f => f.Order!.TrackingToken).FirstOrDefaultAsync(ct)
+                : null);
     }
 }
 
