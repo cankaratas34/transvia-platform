@@ -102,6 +102,10 @@ public class AuthorizationMatrixTests
     [InlineData("GET /Kargo/araclar/{id:int}")]
     [InlineData("POST /DemoKontrol/seed-yukle")]
     [InlineData("GET /Panel")]
+    [InlineData("GET /Yemek")]
+    [InlineData("POST /Yemek/{no}/kabul")]
+    [InlineData("POST /Yemek/{no}/reddet")]
+    [InlineData("POST /DemoKontrol/seed-yemek")]
     public void Matrix_lists_reviewed_endpoints(string key)
     {
         Assert.Contains(Routes, r => r.Key == key);
@@ -120,7 +124,7 @@ public class AuthorizationMatrixTests
         // Sütunlar başlık satırından okunur ("Girişsiz" = anonim); mod rolleri eklendikçe tablo genişler.
         var header = block.Groups[1].Value.Split('\n').Select(l => l.Trim()).First(l => l.StartsWith("| Uç nokta"));
         var roles = header.Trim('|').Split('|').Skip(1).Select(c => c.Trim()).Select(c => c == "Girişsiz" ? "anon" : c).ToArray();
-        string[] required = ["anon", "Admin", "Dispatcher", "MerchantStaff", "Courier", "SeaOperator", "AirOperator", "RailOperator", "CargoOperator", "CargoCourier"];
+        string[] required = ["anon", "Admin", "Dispatcher", "MerchantStaff", "Courier", "SeaOperator", "AirOperator", "RailOperator", "CargoOperator", "CargoCourier", "RestaurantStaff"];
         Assert.True(required.All(roles.Contains), "Tabloda eksik rol sütunu: " + string.Join(", ", required.Except(roles)));
         var rows = block.Groups[1].Value.Split('\n')
             .Select(l => l.Trim()).Where(l => l.StartsWith("| `")).ToList();

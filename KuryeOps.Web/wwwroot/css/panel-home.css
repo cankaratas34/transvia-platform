@@ -17,6 +17,7 @@ body:has(.phm) { background: transparent; }
 .phm .dot[data-m=sea] { background: var(--mode-sea); }
 .phm .dot[data-m=air] { background: var(--mode-air); }
 .phm .dot[data-m=rail] { background: var(--mode-rail); }
+.phm .dot[data-m=food] { background: var(--mode-food); }
 .phm .dot[data-m=api] { background: var(--ink-soft); }
 .phm .bad { color: var(--bad-ink); }
 

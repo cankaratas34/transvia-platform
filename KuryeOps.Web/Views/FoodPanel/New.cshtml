@@ -1,0 +1,67 @@
+@model KuryeOps.Web.Controllers.FoodManualOrderViewModel
+@{
+    var tx = PanelText.For(Context);
+    ViewData["Title"] = tx["food.new"];
+    var selected = Model.Restaurants.FirstOrDefault(r => r.Code == Model.Restaurant);
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/food.css" asp-append-version="true" />
+}
+<div class="page fd"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <h1><span class="dot" aria-hidden="true"></span>@tx["food.new"]</h1>
+            <p>@tx["food.new.lead"]</p>
+        </div>
+        <a class="btn btn-ghost" href="/Yemek">@tx["food.back"]</a>
+    </div>
+    @if (Model.ErrorKey is { } err)
+    {
+        <div class="flash-msg bad" role="alert">@tx[err]</div>
+    }
+    <form class="fd-form glass" method="get" action="/Yemek/Yeni">
+        <fieldset>
+            <legend>@tx["food.new.step1"]</legend>
+            <label for="fd-rest">@tx["food.restaurant"]</label>
+            <select id="fd-rest" name="r" class="form-select">
+                <option value="">@tx["food.new.choose"]</option>
+                @foreach (var r in Model.Restaurants)
+                {
+                    <option value="@r.Code" selected="@(r.Code == Model.Restaurant)">@r.Name (@r.Side)</option>
+                }
+            </select>
+            <button class="btn btn-ghost" type="submit">@tx["food.new.show_menu"]</button>
+        </fieldset>
+    </form>
+    @if (selected is not null)
+    {
+        <form class="fd-form glass" method="post" action="/Yemek/Yeni">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Restaurant" value="@selected.Code" />
+            <fieldset>
+                <legend>@tx["food.new.step2"]</legend>
+                <label for="fd-cust">@tx["food.col.customer"]</label>
+                <select id="fd-cust" name="Customer" class="form-select" required>
+                    @foreach (var c in Model.Customers)
+                    {
+                        <option value="@c.Email" selected="@(c.Email == Model.Input.Customer)">@c.Name · @c.Address</option>
+                    }
+                </select>
+                @if (Model.Customers.Count == 0) { <p class="fd-note">@tx["food.new.no_customer"]</p> }
+                <p class="fd-note">@tx.F("food.new.side_note", selected.Side)</p>
+            </fieldset>
+            <fieldset>
+                <legend>@tx["food.new.step3"]</legend>
+                <div class="fd-menu">
+                    @foreach (var m in Model.Menu)
+                    {
+                        <label><span>@m.Name · @m.Price.ToString("N0", tx.Culture) TL</span>
+                            <input class="form-control" type="number" min="0" max="20" name="Qty[@m.Id]" value="@(Model.Input.Qty.GetValueOrDefault(m.Id))" aria-label="@tx.F("food.new.qty", m.Name)" /></label>
+                    }
+                </div>
+            </fieldset>
+            <button class="btn btn-primary" type="submit">@tx["food.new.submit"]</button>
+        </form>
+    }
+</div></div>

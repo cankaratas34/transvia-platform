@@ -86,7 +86,7 @@ public sealed class CourierWorkService(
             .ToListAsync(ct);
 
         return new CourierDeliveryDetailVm(
-            summary, row.MerchantName, pickup is null ? null : row.HubName,
+            summary, row.MerchantName, pickup is null ? null : row.FoodNo is not null ? row.RestaurantName : row.HubName,
             pickup is { } pk ? [pk.Lat, pk.Lng] : null,
             [destination.Lat, destination.Lng],
             position is { } pos ? [pos.Lat, pos.Lng] : null,
@@ -185,6 +185,11 @@ public sealed class CourierWorkService(
         public decimal? HubLng { get; init; }
         public decimal? SpeedKmh { get; init; }
         public DateTime? PromisedAt { get; init; }
+        public string? FoodNo { get; init; }
+        public string? RestaurantName { get; init; }
+        public string? RestaurantAddress { get; init; }
+        public decimal? RestLat { get; init; }
+        public decimal? RestLng { get; init; }
     }
 
     private IQueryable<Row> Rows(int courierId) => db.Deliveries.AsNoTracking()
@@ -206,14 +211,22 @@ public sealed class CourierWorkService(
             HubLat = d.Order.Hub != null ? (decimal?)d.Order.Hub.Lat : null,
             HubLng = d.Order.Hub != null ? (decimal?)d.Order.Hub.Lng : null,
             SpeedKmh = d.Courier!.Vehicle != null ? (decimal?)d.Courier.Vehicle.VehicleType.AvgSpeedKmh : null,
-            PromisedAt = d.Order.PromisedAt
+            PromisedAt = d.Order.PromisedAt,
+            FoodNo = d.Order.FoodOrder != null ? d.Order.FoodOrder.TrackingNo : null,
+            RestaurantName = d.Order.FoodOrder != null ? d.Order.FoodOrder.Restaurant.RestaurantName : null,
+            RestaurantAddress = d.Order.FoodOrder != null
+                ? d.Order.FoodOrder.Restaurant.FoodNeighborhood.NeighborhoodName + ", " + d.Order.FoodOrder.Restaurant.FoodNeighborhood.FoodDistrict.DistrictName : null,
+            RestLat = d.Order.FoodOrder != null ? (decimal?)d.Order.FoodOrder.Restaurant.Lat : null,
+            RestLng = d.Order.FoodOrder != null ? (decimal?)d.Order.FoodOrder.Restaurant.Lng : null
         });
 
     private static GeoPoint Destination(Row r) => new((double)r.Lat, (double)r.Lng);
 
-    /// <summary>Teslim almadan önce (Assigned) depo varsa önce oraya gidilir.</summary>
+    /// <summary>Teslim almadan önce (Assigned) önce alış noktasına gidilir: yemek siparişinde restoran, diğerlerinde depo.</summary>
     private static GeoPoint? Pickup(Row r) =>
-        r.Status == DeliveryStatuses.Assigned && r is { HubLat: { } lat, HubLng: { } lng } ? new GeoPoint((double)lat, (double)lng) : null;
+        r.Status != DeliveryStatuses.Assigned ? null
+        : r is { FoodNo: not null, RestLat: { } flat, RestLng: { } flng } ? new GeoPoint((double)flat, (double)flng)
+        : r is { HubLat: { } lat, HubLng: { } lng } ? new GeoPoint((double)lat, (double)lng) : null;
 
     private async Task<GeoPoint?> PositionAsync(int courierId, CancellationToken ct)
     {
@@ -243,7 +256,8 @@ public sealed class CourierWorkService(
         return new CourierDeliveryVm(
             r.DeliveryId, r.OrderNo, r.Status, DeliveryStatuses.DisplayName(r.Status),
             TrackingService.ShortName(r.CustomerName), r.ZoneName, r.AddressLine,
-            km, eta, r.PromisedAt, Late: r.PromisedAt is { } p && SlaEvaluator.IsOverdue(now, p));
+            km, eta, r.PromisedAt, Late: r.PromisedAt is { } p && SlaEvaluator.IsOverdue(now, p),
+            FoodNo: r.FoodNo, Restaurant: r.RestaurantName, RestaurantAddress: r.RestaurantAddress);
     }
 
     private async Task FreeIfIdleAsync(int courierId, CancellationToken ct)

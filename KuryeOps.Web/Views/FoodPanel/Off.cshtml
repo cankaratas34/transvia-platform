@@ -1,0 +1,10 @@
+@{
+    var tx = PanelText.For(Context);
+    ViewData["Title"] = tx["food.title"];
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph"><div><h1>@tx["food.off.title"]</h1><p>@tx["food.off.body"]</p></div></div>
+</div></div>

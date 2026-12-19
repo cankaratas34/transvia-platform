@@ -36,6 +36,7 @@ public sealed class FreightWebHost
             var claims = new List<Claim> { new(ClaimTypes.Name, "test@kuryeops.local"), new(ClaimTypes.Role, role.ToString()) };
             if (Request.Headers.TryGetValue("X-Test-Merchant", out var m)) claims.Add(new Claim(AppClaims.MerchantId, m.ToString()));
             if (Request.Headers.TryGetValue("X-Test-User", out var u)) claims.Add(new Claim(ClaimTypes.NameIdentifier, u.ToString()));
+            if (Request.Headers.TryGetValue("X-Test-Restaurant", out var rest)) claims.Add(new Claim(AppClaims.RestaurantId, rest.ToString()));
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(claims, "Test")), "Test")));
         }
     }
@@ -142,6 +143,7 @@ public sealed class FreightWebHost
         builder.Services.AddSingleton<KuryeOps.Web.Services.Site.ISiteText, KuryeOps.Web.Services.Site.SiteText>();
         builder.Services.AddSingleton<KuryeOps.Web.Services.Site.IPanelText, KuryeOps.Web.Services.Site.PanelText>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Home.PanelHomeService>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Food.IFoodAccess, KuryeOps.Web.Services.Food.FoodAccess>();
         builder.Services.AddSingleton<KuryeOps.Web.Services.Site.ISitePages, KuryeOps.Web.Services.Site.SitePages>();
         builder.Services.AddSingleton<KuryeOps.Web.Services.Notifications.IUserDirectory, KuryeOps.Tests.Site.FakeUserDirectory>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Site.ITrackingLookup, KuryeOps.Web.Services.Site.TrackingLookup>();

@@ -12,7 +12,7 @@
         ? tx["home.locked_role"] : tx.F("home.locked_plan", c.MinPlan);
     string NewHref(string m) => m switch
     {
-        OpsModes.Courier => "/Orders/Yeni", OpsModes.Cargo => "/Kargo#yeni", _ => OpsModes.PathOf(m) + "/Yeni"
+        OpsModes.Courier => "/Orders/Yeni", OpsModes.Cargo => "/Kargo#yeni", "food" => "/Yemek/Yeni", _ => OpsModes.PathOf(m) + "/Yeni"
     };
     string Status(KuryeOps.Web.Services.Home.FeedItem f) => tx.Map.TryGetValue($"st.{f.Mode}.{f.Code}", out var v) ? v : f.Label;
     string ChipText(string chip) => chip switch { "ok" => tx["st.courier.Delivered"], "late" => tx["chip.failed"], "nw" => tx["chip.new"], _ => tx["home.card.moving"] };

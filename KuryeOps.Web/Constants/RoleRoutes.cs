@@ -7,6 +7,7 @@ public static class RoleRoutes
     public const string Courier = "/Courier";
     public const string Portal = "/Portal";
     public const string Orders = "/Orders";
+    public const string Food = "/Yemek";
 
     /// <summary>Birden fazla rolü olan kullanıcıda en yetkili rolün sayfası seçilir.</summary>
     public static string HomeFor(IEnumerable<string> roles)
@@ -19,6 +20,7 @@ public static class RoleRoutes
         if (set.Contains(Roles.SeaOperator)) return "/Deniz";
         if (set.Contains(Roles.AirOperator)) return "/Hava";
         if (set.Contains(Roles.RailOperator)) return "/Demiryolu";
+        if (set.Contains(Roles.RestaurantStaff)) return Food;
         if (set.Contains(Roles.Courier)) return Courier;
         if (set.Contains(Roles.Customer)) return Portal;
         return "/Account/AccessDenied";

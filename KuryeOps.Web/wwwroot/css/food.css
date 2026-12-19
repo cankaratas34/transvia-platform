@@ -1,0 +1,29 @@
+/* Yemek ekranı (/Yemek) ve elle yemek siparişi. Renk ve ölçüler tokens.css'ten; mod rengi --mode-food. */
+.fd { --a: var(--mode-food); }
+.fd .ph h1 .dot { display: inline-block; width: 12px; height: 12px; margin-right: var(--sp-2); border-radius: var(--r-round); background: var(--a); vertical-align: middle; }
+.fd-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.fd-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.fd-tabs a { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); border-radius: var(--r-round); color: var(--ink-soft); text-decoration: none; background: var(--glass); }
+.fd-tabs a[aria-current="page"] { color: var(--ink); background: var(--ok-15); box-shadow: inset 0 0 0 1px var(--a); }
+.fd-tabs a:focus-visible, .fd-form :focus-visible, .fd .btn:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+.fd-tabs .n { font-variant-numeric: tabular-nums; color: var(--ink); }
+.fd-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.fd-pick label { color: var(--ink-soft); font-size: var(--fs-sm); }
+.fd-act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.fd-act form { display: flex; align-items: center; gap: var(--sp-2); margin: 0; }
+.fd-act select { width: auto; }
+.fd-chip { display: inline-block; padding: 2px var(--sp-2); border-radius: var(--r-round); font-size: var(--fs-sm); background: var(--glass); white-space: nowrap; }
+.fd-chip.wait { background: var(--warn-16); color: var(--warn-ink); }
+.fd-chip.go { background: var(--ok-15); color: var(--ok-ink); }
+.fd-chip.bad { background: var(--bad-16); color: var(--bad-ink); }
+.fd-items { color: var(--ink-soft); font-size: var(--fs-sm); }
+.fd-hl td { box-shadow: inset 0 1px 0 var(--a), inset 0 -1px 0 var(--a); }
+.fd-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.fd-range label { display: grid; gap: var(--sp-1); color: var(--ink-soft); font-size: var(--fs-sm); }
+.fd-form { display: grid; gap: var(--sp-4); max-width: 760px; padding: var(--sp-5); border-radius: var(--r-xl); }
+.fd-form fieldset { display: grid; gap: var(--sp-2); margin: 0; padding: 0; border: 0; }
+.fd-form legend { margin-bottom: var(--sp-2); font-size: var(--fs-2xl); }
+.fd-menu { display: grid; gap: var(--sp-2); }
+.fd-menu label { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--glass); }
+.fd-menu input { width: 80px; }
+.fd-note { color: var(--ink-soft); font-size: var(--fs-sm); margin: 0; }

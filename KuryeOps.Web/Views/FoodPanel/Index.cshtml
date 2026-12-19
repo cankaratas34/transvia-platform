@@ -1,0 +1,190 @@
+@model KuryeOps.Web.Services.Food.FoodBoard
+@using KuryeOps.Web.Services.Food
+@{
+    var tx = PanelText.For(Context);
+    ViewData["Title"] = tx["food.title"];
+    var highlight = ViewData["Highlight"] as string;
+    string Url(string tab) => $"/Yemek?tab={tab}" + (Model.Selected is null ? "" : "&r=" + Uri.EscapeDataString(Model.Selected));
+    string Cur(string tab) => Model.Tab == tab ? "page" : null!;
+    string Money(decimal v) => v.ToString("N0", tx.Culture) + " TL";
+    string Chip(string status) => status switch
+    {
+        FoodStatuses.Delivered => "go", FoodStatuses.Cancelled => "bad", FoodStatuses.Preparing or FoodStatuses.Received => "wait", _ => "go"
+    };
+    int[] preps = [10, 15, 20, 25, 30, 35, 40, 45, 60, 75, 90];
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/food.css" asp-append-version="true" />
+}
+<div class="page fd"><div class="page-wide">
+    <div class="ph">
+        <div>
+            <h1><span class="dot" aria-hidden="true"></span>@tx["food.title"]</h1>
+            <p>@tx["food.lead"]</p>
+        </div>
+        <div class="fd-act">
+            <a class="btn btn-ghost" href="@Url(Model.Tab)">@tx["food.refresh"]</a>
+            <a class="btn btn-primary" href="/Yemek/Yeni@(Model.Selected is null ? "" : "?r=" + Uri.EscapeDataString(Model.Selected))">@tx["food.new"]</a>
+        </div>
+    </div>
+
+    @if (TempData["Flash"] is string flash)
+    {
+        <div class="flash-msg @(TempData["FlashKind"] as string ?? "ok")" role="status">@flash</div>
+    }
+
+    <div class="fd-bar">
+        <ul class="fd-tabs" aria-label="@tx["food.title"]">
+            <li><a href="@Url(FoodTabs.Incoming)" aria-current="@Cur(FoodTabs.Incoming)">@tx["food.tab.incoming"] <span class="n">@Model.IncomingCount</span></a></li>
+            <li><a href="@Url(FoodTabs.Active)" aria-current="@Cur(FoodTabs.Active)">@tx["food.tab.active"] <span class="n">@Model.ActiveCount</span></a></li>
+            <li><a href="@Url(FoodTabs.History)" aria-current="@Cur(FoodTabs.History)">@tx["food.tab.history"]</a></li>
+        </ul>
+        @if (Model.CanChooseRestaurant)
+        {
+            <form class="fd-pick" method="get" action="/Yemek">
+                <input type="hidden" name="tab" value="@Model.Tab" />
+                <label for="fd-r">@tx["food.restaurant"]</label>
+                <select id="fd-r" name="r" class="form-select" onchange="this.form.submit()">
+                    <option value="">@tx["food.all_restaurants"]</option>
+                    @foreach (var r in Model.Restaurants)
+                    {
+                        <option value="@r.Code" selected="@(r.Code == Model.Selected)">@r.Name (@r.Side)</option>
+                    }
+                </select>
+                <noscript><button class="btn btn-ghost btn-sm" type="submit">@tx["food.apply"]</button></noscript>
+            </form>
+        }
+        else if (Model.Restaurants.Count == 1)
+        {
+            <p class="fd-note">@Model.Restaurants[0].Name · @Model.Restaurants[0].Side</p>
+        }
+    </div>
+
+    @if (Model.Tab == FoodTabs.Incoming)
+    {
+        <section class="glass tbl-wrap">
+            <table class="tbl stack">
+                <thead><tr><th scope="col">@tx["food.col.no"]</th><th scope="col">@tx["food.col.customer"]</th><th scope="col">@tx["food.col.district"]</th><th scope="col">@tx["food.col.items"]</th><th scope="col">@tx["food.col.elapsed"]</th><th scope="col">@tx["food.col.action"]</th></tr></thead>
+                <tbody>
+                    @if (Model.Incoming.Count == 0)
+                    {
+                        <tr class="empty-row"><td colspan="6">@tx["food.empty.incoming"]</td></tr>
+                    }
+                    @foreach (var o in Model.Incoming)
+                    {
+                        <tr class="@(o.TrackingNo == highlight ? "fd-hl" : "")" data-food-no="@o.TrackingNo">
+                            <td class="num" data-label="@tx["food.col.no"]">@o.TrackingNo<div class="fd-items">@o.RestaurantName</div></td>
+                            <td data-label="@tx["food.col.customer"]">@o.CustomerName</td>
+                            <td data-label="@tx["food.col.district"]">@o.District<div class="fd-items">@o.Neighborhood</div></td>
+                            <td data-label="@tx["food.col.items"]"><span class="fd-items">@o.Items</span><div>@Money(o.Total)</div></td>
+                            <td class="num" data-label="@tx["food.col.elapsed"]">@tx.F("food.minutes", o.ElapsedMinutes)</td>
+                            <td data-label="@tx["food.col.action"]">
+                                <div class="fd-act">
+                                    <form method="post" action="/Yemek/@o.TrackingNo/kabul">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="r" value="@Model.Selected" />
+                                        <label class="visually-hidden" for="prep-@o.TrackingNo">@tx["food.prep_label"]</label>
+                                        <select id="prep-@o.TrackingNo" name="prep" class="form-select form-select-sm">
+                                            @foreach (var p in preps.Append(o.DefaultPrep).Distinct().Order())
+                                            {
+                                                <option value="@p" selected="@(p == o.DefaultPrep)">@tx.F("food.minutes", p)</option>
+                                            }
+                                        </select>
+                                        <button class="btn btn-primary btn-sm" type="submit">@tx["food.accept"]</button>
+                                    </form>
+                                    <form method="post" action="/Yemek/@o.TrackingNo/reddet">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="r" value="@Model.Selected" />
+                                        <button class="btn btn-danger-soft btn-sm" type="submit">@tx["food.reject"]</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+    else if (Model.Tab == FoodTabs.Active)
+    {
+        <section class="glass tbl-wrap">
+            <table class="tbl stack">
+                <thead><tr><th scope="col">@tx["food.col.no"]</th><th scope="col">@tx["food.col.status"]</th><th scope="col">@tx["food.col.courier"]</th><th scope="col">@tx["food.col.distance"]</th><th scope="col">@tx["food.col.district"]</th><th scope="col">@tx["food.col.promised"]</th></tr></thead>
+                <tbody>
+                    @if (Model.Active.Count == 0)
+                    {
+                        <tr class="empty-row"><td colspan="6">@tx["food.empty.active"]</td></tr>
+                    }
+                    @foreach (var o in Model.Active)
+                    {
+                        <tr class="@(o.TrackingNo == highlight ? "fd-hl" : "")" data-food-no="@o.TrackingNo">
+                            <td class="num" data-label="@tx["food.col.no"]">@o.TrackingNo<div class="fd-items">@o.RestaurantName</div></td>
+                            <td data-label="@tx["food.col.status"]">
+                                <span class="fd-chip @Chip(o.Status)">@tx[FoodStatuses.LabelKey(o.Status)]</span>
+                                @if (o.Searching) { <span class="fd-chip wait">@tx["food.searching"]</span> }
+                            </td>
+                            <td data-label="@tx["food.col.courier"]">@(o.CourierName ?? "-")</td>
+                            <td class="num" data-label="@tx["food.col.distance"]">@(o.CourierKm is { } km ? km.ToString("0.0", tx.Culture) + " km" : "-")</td>
+                            <td data-label="@tx["food.col.district"]">@o.District</td>
+                            <td class="num" data-label="@tx["food.col.promised"]">@(o.PromisedAt?.ToString("HH:mm") ?? "-") @if (o.Late) { <span class="fd-chip bad">@tx["food.late"]</span> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+    else
+    {
+        <form class="fd-range" method="get" action="/Yemek">
+            <input type="hidden" name="tab" value="@FoodTabs.History" />
+            @if (Model.Selected is not null) { <input type="hidden" name="r" value="@Model.Selected" /> }
+            <label>@tx["food.from"] <input class="form-control" type="date" name="from" value="@Model.Range.From.ToString("yyyy-MM-dd")" /></label>
+            <label>@tx["food.to"] <input class="form-control" type="date" name="to" value="@Model.Range.To.ToString("yyyy-MM-dd")" /></label>
+            <button class="btn btn-ghost" type="submit">@tx["food.apply"]</button>
+            <a class="btn btn-ghost" href="/Yemek/csv?from=@Model.Range.From.ToString("yyyy-MM-dd")&to=@Model.Range.To.ToString("yyyy-MM-dd")@(Model.Selected is null ? "" : "&r=" + Uri.EscapeDataString(Model.Selected))">@tx["food.csv"]</a>
+        </form>
+        @if (Model.RangeErrorKey is { } err)
+        {
+            <div class="flash-msg bad" role="alert">@tx[err]</div>
+        }
+        <section class="glass tbl-wrap">
+            <table class="tbl stack">
+                <thead><tr><th scope="col">@tx["food.col.no"]</th><th scope="col">@tx["food.col.date"]</th><th scope="col">@tx["food.col.restaurant"]</th><th scope="col">@tx["food.col.customer"]</th><th scope="col">@tx["food.col.status"]</th><th scope="col">@tx["food.col.total"]</th></tr></thead>
+                <tbody>
+                    @if (Model.History.Count == 0)
+                    {
+                        <tr class="empty-row"><td colspan="6">@tx["food.empty.history"]</td></tr>
+                    }
+                    @foreach (var o in Model.History)
+                    {
+                        <tr class="@(o.TrackingNo == highlight ? "fd-hl" : "")">
+                            <td class="num" data-label="@tx["food.col.no"]">@o.TrackingNo</td>
+                            <td class="num" data-label="@tx["food.col.date"]">@o.CreatedAt.ToString("dd.MM HH:mm")</td>
+                            <td data-label="@tx["food.col.restaurant"]">@o.RestaurantName<div class="fd-items">@o.District</div></td>
+                            <td data-label="@tx["food.col.customer"]">@o.CustomerName</td>
+                            <td data-label="@tx["food.col.status"]">
+                                <span class="fd-chip @Chip(o.Status)">@tx[FoodStatuses.LabelKey(o.Status)]</span>
+                                @if (o.Late) { <span class="fd-chip bad">@tx["food.late"]</span> }
+                                @if (o.CancelReason is { } why) { <div class="fd-items">@why</div> }
+                            </td>
+                            <td class="num" data-label="@tx["food.col.total"]">@Money(o.Total)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+        <p class="fd-note">@tx.F("food.history_note", FoodBoardService.HistoryLimit)</p>
+    }
+</div></div>
+@if (Model.Tab != FoodTabs.History)
+{
+    @* Gelen ve hazırlanan sekmeleri 20 sn'de bir yenilenir; bir seçim kutusu açıkken ya da odaktayken beklenir. *@
+    <script>
+        setInterval(function () {
+            var a = document.activeElement;
+            if (a && (a.tagName === 'SELECT' || a.tagName === 'INPUT' || a.tagName === 'BUTTON')) return;
+            location.reload();
+        }, 20000);
+    </script>
+}

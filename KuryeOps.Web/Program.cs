@@ -189,6 +189,7 @@ builder.Services.AddHostedService<UnassignedRetryService>();
 // Yemek kuryesi modülü (Sıcak Sepet): bağlı kurye siparişi, en yakın kurye, durum yansıtma, 30 sn yeniden atama.
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodOrderService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodQueries>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodBoardService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Orders.IOrderTransitionObserver, KuryeOps.Web.Services.Food.FoodOrderSync>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.IFoodAccess, KuryeOps.Web.Services.Food.FoodAccess>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodSeedLoader>();

@@ -39,6 +39,10 @@
                             <b>@d.OrderNo</b>
                             <span class="cr-badge st-@d.Status.ToLowerInvariant()">@d.StatusLabel</span>
                         </span>
+                        @if (d.GoToRestaurant)
+                        {
+                            <span class="cr-addr" data-food-goto>@PanelText.For(Context).F("food.courier.goto", d.Restaurant, d.RestaurantAddress)</span>
+                        }
                         <span class="cr-addr">@d.AddressLine</span>
                         <span class="cr-meta">
                             <span>@d.CustomerName · @d.ZoneName</span>

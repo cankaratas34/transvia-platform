@@ -13,7 +13,7 @@ namespace KuryeOps.Web.Controllers;
 /// </summary>
 [Authorize(Roles = Roles.Admin + "," + Roles.Dispatcher + "," + Roles.MerchantStaff + "," + Roles.SeaOperator + "," + Roles.AirOperator + ","
                    + Roles.RailOperator + "," + Roles.CargoOperator)]
-public sealed class PanelHomeController(PanelHomeService home, IModeAccess modes) : Controller
+public sealed class PanelHomeController(PanelHomeService home, IModeAccess modes, KuryeOps.Web.Services.Food.IFoodAccess food) : Controller
 {
     public const string Path = "/Panel";
 
@@ -22,8 +22,9 @@ public sealed class PanelHomeController(PanelHomeService home, IModeAccess modes
     {
         var scope = PanelScope.For(User)!;
         var allowed = await modes.AllowedAsync(User, ct);
-        var model = await home.BuildAsync(scope.MerchantId, allowed, hareket, ct);
-        ViewData["FeedMode"] = OpsModes.IsValid(hareket) && allowed.Contains(hareket!) ? hareket : null;
+        var foodOn = await food.CanUseAsync(User, ct);
+        var model = await home.BuildAsync(scope.MerchantId, allowed, hareket, ct, foodOn);
+        ViewData["FeedMode"] = (OpsModes.IsValid(hareket) && allowed.Contains(hareket!)) || (foodOn && hareket == PanelHomeService.FoodMode) ? hareket : null;
         return View("~/Views/PanelHome/Index.cshtml", model);
     }
 }

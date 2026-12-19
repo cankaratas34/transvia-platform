@@ -14,7 +14,14 @@ public sealed record CourierDeliveryVm(
     double? DistanceKm,
     int? EtaMinutes,
     DateTime? PromisedAt,
-    bool Late);
+    bool Late,
+    string? FoodNo = null,
+    string? Restaurant = null,
+    string? RestaurantAddress = null)
+{
+    /// <summary>Yemek siparişinde kurye henüz siparişi almadıysa önce restorana gider.</summary>
+    public bool GoToRestaurant => FoodNo is not null && Status == Constants.DeliveryStatuses.Assigned;
+}
 
 /// <summary>Tek dokunuşluk sonraki aşama düğmesi ("Teslim aldım", "Yola çıktım", "Teslim ettim").</summary>
 public sealed record CourierAction(string StatusCode, string Label);

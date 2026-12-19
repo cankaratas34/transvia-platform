@@ -54,7 +54,10 @@ public sealed class PanelHomeService(KuryeOpsDbContext db, IPlanService plans, T
     private static readonly string[] CargoMoving = [CargoStatuses.ToTransfer, CargoStatuses.OutForDelivery];
     private static readonly string[] FreightOpen = [ShipmentStatuses.Booked, ShipmentStatuses.InTransit, ShipmentStatuses.Arrived];
 
-    public async Task<PanelHome> BuildAsync(int? merchantId, IReadOnlyList<string> allowedModes, string? feedMode, CancellationToken ct)
+    /// <summary>Yemek kartının mod kodu. Yemek bir taşıma modu değil, firma modülüdür (Merchants.FoodModuleEnabled); paketten bağımsız.</summary>
+    public const string FoodMode = "food";
+
+    public async Task<PanelHome> BuildAsync(int? merchantId, IReadOnlyList<string> allowedModes, string? feedMode, CancellationToken ct, bool food = false)
     {
         var nowLocal = TrTime.Now(clock);
         var nowUtc = clock.GetUtcNow().UtcDateTime;
@@ -83,7 +86,11 @@ public sealed class PanelHomeService(KuryeOpsDbContext db, IPlanService plans, T
                 _ => await FreightAsync(mode, merchantId, nowUtc, todayUtc, ct)
             };
             cards.Add(new ModeCard(mode, true, min, a, mv, late, done, mode == OpsModes.Courier ? "/Orders" : OpsModes.PathOf(mode)));
+            if (mode == OpsModes.Cargo && food) cards.Add(await FoodAsync(merchantId, nowLocal, todayLocal, ct));
         }
+        // Kargo kartı kilitliyse yemek kartı yine kargonun yerinde (tasarımdaki sıra: kurye, kargo, yemek, deniz, hava, demiryolu).
+        if (food && cards.All(c => c.Mode != FoodMode))
+            cards.Insert(Math.Min(2, cards.Count), await FoodAsync(merchantId, nowLocal, todayLocal, ct));
 
         var attention = await AttentionAsync(merchantId, allowedModes, nowLocal, nowUtc, ct);
         UsageInfo? usage = null;
@@ -95,7 +102,8 @@ public sealed class PanelHomeService(KuryeOpsDbContext db, IPlanService plans, T
             usage = new UsageInfo(plan.Name, counter?.OrderCount ?? 0, plan.MonthlyOrderQuota, plan.RequestsPerMinute, counter?.ApiCalls ?? 0);
         }
 
-        var feedModes = OpsModes.IsValid(feedMode) && allowedModes.Contains(feedMode!) ? [feedMode!] : allowedModes;
+        IReadOnlyList<string> withFood = food ? [.. allowedModes, FoodMode] : allowedModes;
+        var feedModes = (OpsModes.IsValid(feedMode) || feedMode == FoodMode) && withFood.Contains(feedMode!) ? [feedMode!] : withFood;
         var feed = await FeedAsync(merchantId, feedModes, ct);
         return new PanelHome(nowLocal, merchantName, plan?.Code, plan?.Name, cards, attention, usage, feed);
     }
@@ -109,9 +117,21 @@ public sealed class PanelHomeService(KuryeOpsDbContext db, IPlanService plans, T
         return found?.Name ?? FallbackMinPlan(mode);
     }
 
+    /// <summary>Yemek kartı: aktif = kapanmamış, yolda = Siparişi aldı/Yolda, geciken = söz verilen saat geçmiş, bugün = bugün teslim. Yerel saat.</summary>
+    private async Task<ModeCard> FoodAsync(int? merchantId, DateTime nowLocal, DateTime todayLocal, CancellationToken ct)
+    {
+        var all = db.FoodOrders.AsNoTracking().Where(f => merchantId == null || f.Restaurant.MerchantId == merchantId);
+        var open = all.Where(f => FoodStatuses.Open.Contains(f.Status));
+        return new ModeCard(FoodMode, true, null, await open.CountAsync(ct),
+            await open.CountAsync(f => f.Status == FoodStatuses.PickedUp || f.Status == FoodStatuses.OnTheWay, ct),
+            await open.CountAsync(f => f.PromisedAt != null && f.PromisedAt < nowLocal, ct),
+            await all.CountAsync(f => f.Status == FoodStatuses.Delivered && f.DeliveredAt >= todayLocal, ct), "/Yemek");
+    }
+
     private async Task<(int, int, int, int)> CourierAsync(int? merchantId, DateTime nowLocal, DateTime todayLocal, CancellationToken ct)
     {
-        var orders = db.Orders.AsNoTracking().Where(o => merchantId == null || o.MerchantId == merchantId);
+        // Yemek siparişine bağlı kurye siparişleri yemek kartında sayılır; iki kez sayılmasın.
+        var orders = db.Orders.AsNoTracking().Where(o => (merchantId == null || o.MerchantId == merchantId) && o.FoodOrder == null);
         var open = orders.Where(o => !CourierClosed.Contains(o.OrderStatus.Code));
         var active = await open.CountAsync(ct);
         var moving = await open.CountAsync(o => CourierMoving.Contains(o.OrderStatus.Code), ct);
@@ -204,13 +224,28 @@ public sealed class PanelHomeService(KuryeOpsDbContext db, IPlanService plans, T
         if (modes.Contains(OpsModes.Courier))
         {
             var rows = await db.DeliveryEvents.AsNoTracking()
-                .Where(e => merchantId == null || e.Delivery.Order.MerchantId == merchantId)
+                .Where(e => (merchantId == null || e.Delivery.Order.MerchantId == merchantId) && e.Delivery.Order.FoodOrder == null)
                 .OrderByDescending(e => e.CreatedAt).ThenByDescending(e => e.DeliveryEventId).Take(FeedSize)
                 .Select(e => new { e.CreatedAt, e.NewStatus, e.Delivery.Order.OrderNo, e.Delivery.OrderId, Zone = e.Delivery.Order.DeliveryAddress.Zone.ZoneName })
                 .ToListAsync(ct);
             items.AddRange(rows.Select(r => new FeedItem(r.CreatedAt, OpsModes.Courier, r.OrderNo, r.NewStatus, DeliveryStatuses.DisplayName(r.NewStatus), r.Zone,
                 ChipOf(r.NewStatus == DeliveryStatuses.Delivered, r.NewStatus is DeliveryStatuses.Failed or DeliveryStatuses.Cancelled or DeliveryStatuses.Returned,
                     r.NewStatus is DeliveryStatuses.Created), $"/Orders/Details/{r.OrderId}")));
+        }
+        if (modes.Contains(FoodMode))
+        {
+            // Yemek: bağlı kurye siparişinin hareketleri, YM numarası ve restoranla. Paketlendi adımı yemekte ayrı görünmez.
+            var rows = await db.DeliveryEvents.AsNoTracking()
+                .Where(e => e.Delivery.Order.FoodOrder != null && e.NewStatus != DeliveryStatuses.Packed
+                            && (merchantId == null || e.Delivery.Order.MerchantId == merchantId))
+                .OrderByDescending(e => e.CreatedAt).ThenByDescending(e => e.DeliveryEventId).Take(FeedSize)
+                .Select(e => new { e.CreatedAt, e.NewStatus, e.Delivery.Order.FoodOrder!.TrackingNo, e.Delivery.Order.FoodOrder.Restaurant.RestaurantName,
+                    District = e.Delivery.Order.FoodOrder.FoodNeighborhood.FoodDistrict.DistrictName })
+                .ToListAsync(ct);
+            items.AddRange(rows.Select(r => new FeedItem(r.CreatedAt, FoodMode, r.TrackingNo, r.NewStatus, DeliveryStatuses.DisplayName(r.NewStatus),
+                $"{r.RestaurantName}, {r.District}",
+                ChipOf(r.NewStatus == DeliveryStatuses.Delivered, r.NewStatus is DeliveryStatuses.Failed or DeliveryStatuses.Cancelled,
+                    r.NewStatus is DeliveryStatuses.Created), "/Yemek?no=" + Uri.EscapeDataString(r.TrackingNo))));
         }
         if (modes.Contains(OpsModes.Cargo))
         {

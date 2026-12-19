@@ -35,6 +35,12 @@
 {
     <a href="/Kargo" aria-current="@Current("Cargo")">Kargo</a>
 }
+@if (Context.RequestServices.GetService(typeof(KuryeOps.Web.Services.Food.IFoodAccess)) is KuryeOps.Web.Services.Food.IFoodAccess foodAccess
+     && await foodAccess.CanUseAsync(User, Context.RequestAborted))
+{
+    @* Yemek modülü: Admin, modülü açık firmanın kullanıcısı ve restoran personeli. *@
+    <a href="/Yemek" aria-current="@Current("FoodPanel")">@navTx["nav.food"]</a>
+}
 @foreach (var m in allowed.Where(KuryeOps.Web.Services.Freight.TransportModes.IsValid))
 {
     <a href="@KuryeOps.Web.Services.Modes.OpsModes.PathOf(m)">@KuryeOps.Web.Services.Modes.OpsModes.Label(m)</a>
