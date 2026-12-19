@@ -22,9 +22,11 @@ public class AirportScreenTests
     public void Selecting_airport_flies_map_and_clearing_restores_view()
     {
         var js = SiteFiles.Read("wwwroot/js/air.js");
-        Assert.Contains("freight.view.flyTo({ lat: a.lat, lon: a.lon", js);
+        Assert.Contains("map.flyTo(map.unproject(pt.add([shift, 0]), zoom), zoom", js);
         Assert.Contains("before = { center: map.getCenter(), zoom: map.getZoom() }", js);
         Assert.Contains("map.flyTo(before.center, before.zoom", js);
         Assert.Contains("hint.hidden = !!code", js);
+        Assert.Contains("radius: picked ? 8", js);                  // seçili işaretçi vurgulanır
+        Assert.Contains("selectedApt = code || ''", js);
     }
 }

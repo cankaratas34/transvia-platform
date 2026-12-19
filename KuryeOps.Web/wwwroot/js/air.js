@@ -84,13 +84,17 @@
     });
 
     const labels = L.layerGroup().addTo(freight.view.map);
+    // Madde 10: seçili havalimanı işaretçisi büyür ve mod rengini alır.
+    let selectedApt = '';
+    const accent = (getComputedStyle(document.documentElement).getPropertyValue('--m-ac') || '#ffb000').trim();
     function drawAirports() {
       labels.clearLayers();
       const z = freight.view.map.getZoom();
       airports.forEach(a => {
         const key = routeCodes.includes(a.code);
-        if (z < 4.5 && !key) return;
-        L.circleMarker([a.lat, a.lon], { pane: 'route', radius: key ? 4 : 3, weight: 0, fillColor: key ? '#fff' : '#7b7f8c', fillOpacity: 1, interactive: false })
+        const picked = a.code === selectedApt;
+        if (z < 4.5 && !key && !picked) return;
+        L.circleMarker([a.lat, a.lon], { pane: 'route', radius: picked ? 8 : key ? 4 : 3, weight: picked ? 3 : 0, color: accent, fillColor: picked ? accent : key ? '#fff' : '#7b7f8c', fillOpacity: 1, interactive: false })
           .bindTooltip(a.code, { permanent: true, direction: 'right', className: 'ko-stop-label ko-apt', offset: [5, -6] }).addTo(labels);
       });
     }
@@ -107,7 +111,10 @@
       const a = airports.find(x => x.code === code);
       if (a) {
         if (!before) before = { center: map.getCenter(), zoom: map.getZoom() };
-        freight.view.flyTo({ lat: a.lat, lon: a.lon, zoom: 10 });
+        // Havalimanı noktası panelin altında kalmasın: hedef, panelle sol kart arasındaki boşluğa denk gelecek kadar kaydırılır.
+        const zoom = 9, pt = map.project([a.lat, a.lon], zoom);
+        const shift = innerWidth > 900 ? Math.min(200, innerWidth / 7) : 0;
+        map.flyTo(map.unproject(pt.add([shift, 0]), zoom), zoom, { duration: .8 });
       } else if (before) {
         map.flyTo(before.center, before.zoom, { duration: .8 });
         before = null;
@@ -115,6 +122,8 @@
     }
     async function loadAirport(code) {
       if (hint) hint.hidden = !!code;
+      selectedApt = code || '';
+      drawAirports();
       focusAirport(code);
       if (!code) { box.hidden = true; box.innerHTML = ''; return; }
       const r = await fetch('/yuk/air/havalimani/' + encodeURIComponent(code), { credentials: 'same-origin' });
