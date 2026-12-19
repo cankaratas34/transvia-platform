@@ -403,5 +403,19 @@
   "co.err.email": "E-posta adresi geçerli değil. ad@firma.com biçiminde girin.",
   "co.err.email_taken": "Bu e-posta ile kayıtlı bir kullanıcı ya da firma var. Başka bir adres girin.",
   "co.err.hub": "Seçilen şubelerden biri bulunamadı. Listeyi yenileyip yeniden seçin.",
-  "co.err.zone": "Tanımlı bölge yok. Önce Yönetim ekranından bir bölge ekleyin."
+  "co.err.zone": "Tanımlı bölge yok. Önce Yönetim ekranından bir bölge ekleyin.",
+  "unit.later": "Sonra atanacak",
+  "unit.empty": "Listede taşıt yok. Yeni ekleyebilir ya da sonra atayabilirsiniz.",
+  "unit.add": "+ Yeni ekle",
+  "unit.name": "Taşıt adı",
+  "unit.ref": "Kod (IMO, uçuş ya da tren no)",
+  "unit.hired": "Kiralık / dış taşıyıcı",
+  "unit.hired_short": "kiralık",
+  "unit.save": "Ekle ve seç",
+  "unit.err.role": "Bu rol taşıt ekleyemez. Firma kullanıcısı ya da operatörle giriş yapın.",
+  "unit.err.mode": "Bu modda taşıt eklenmez. Deniz, hava ya da demiryolu formunu kullanın.",
+  "unit.err.name": "Taşıt adı 2-80 karakter olmalı.",
+  "unit.err.ref": "Kod 2-30 karakter olmalı; harf, rakam, boşluk, tire ya da eğik çizgi kullanın.",
+  "unit.err.taken": "Bu kodla kayıtlı bir taşıt var. Listeden seçin ya da başka bir kod girin.",
+  "unit.err.network": "Taşıt eklenemedi. Bağlantınızı kontrol edip yeniden deneyin."
 }

@@ -21,7 +21,13 @@ public partial class TransportUnit
 
     public bool IsSimulated { get; set; }
 
+    public int? MerchantId { get; set; }
+
+    public bool? IsHired { get; set; }
+
     public virtual Carrier? Carrier { get; set; }
+
+    public virtual Merchant? Merchant { get; set; }
 
     public virtual ICollection<PositionSnapshot> PositionSnapshots { get; set; } = new List<PositionSnapshot>();
 

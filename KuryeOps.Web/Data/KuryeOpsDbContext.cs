@@ -1569,6 +1569,8 @@ public partial class KuryeOpsDbContext : DbContext
 
         modelBuilder.Entity<TransportUnit>(entity =>
         {
+            entity.HasIndex(e => e.MerchantId, "IX_TransportUnits_MerchantId");
+
             entity.HasIndex(e => e.Ref, "UQ_TransportUnits_Ref").IsUnique();
 
             entity.Property(e => e.ExternalTrackId).HasMaxLength(40);
@@ -1583,6 +1585,10 @@ public partial class KuryeOpsDbContext : DbContext
             entity.HasOne(d => d.Carrier).WithMany(p => p.TransportUnits)
                 .HasForeignKey(d => d.CarrierId)
                 .HasConstraintName("FK_TransportUnits_Carriers");
+
+            entity.HasOne(d => d.Merchant).WithMany(p => p.TransportUnits)
+                .HasForeignKey(d => d.MerchantId)
+                .HasConstraintName("FK_TransportUnits_Merchants");
         });
 
         modelBuilder.Entity<UsageCounter>(entity =>

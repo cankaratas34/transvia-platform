@@ -11,6 +11,10 @@
         _ => ("Yeni demiryolu sevkiyatı", "Çıkış istasyonu", "Varış istasyonu", "Taşıma senedi (CIM) no", "Tren")
     };
     var back = Model.Mode switch { "sea" => "/Deniz", "air" => "/Hava", _ => "/Demiryolu" };
+    var ftx = PanelText.For(Context);
+}
+@section Scripts {
+    <script src="~/js/unit-add.js" asp-append-version="true"></script>
 }
 <section class="m-glass freight-form" aria-labelledby="form-h">
     <a class="m-sm" href="@back">← @Model.Label ekranına dön</a>
@@ -112,15 +116,27 @@
             {
                 <label>@docLabel <input name="DocumentNumber" value="@i.DocumentNumber" maxlength="40" />@Html.ValidationMessage("DocumentNumber", new { @class = "m-err" })</label>
             }
-            <label>@unitLabel
-                <select name="TransportRef">
-                    <option value="">Sonra atanacak</option>
-                    @foreach (var u in Model.Units)
-                    {
-                        <option value="@u.Value" selected="@(i.TransportRef == u.Value)">@u.Text (@u.Value)</option>
-                    }
-                </select>
-            </label>
+            <div class="unit-field" data-unit-field data-mode="@Model.Mode" data-failed="@ftx["unit.err.network"]">
+                <label>@unitLabel
+                    <select name="TransportRef" data-unit-select>
+                        <option value="">@ftx["unit.later"]</option>
+                        @foreach (var u in Model.Units)
+                        {
+                            <option value="@u.Value" selected="@(i.TransportRef == u.Value)">@u.Text (@u.Value)@(u.Hired ? " · " + ftx["unit.hired_short"] : "")</option>
+                        }
+                    </select>
+                </label>
+                @if (Model.Units.Count == 0) { <p class="m-mut m-sm">@ftx["unit.empty"]</p> }
+                <button type="button" class="m-btn2 m-sm" data-unit-open aria-expanded="false">@ftx["unit.add"]</button>
+                @* Satır içi ekleme: alanların adı yok, ana forma gönderilmez; JS ayrı istekle ekler. *@
+                <div class="unit-add" data-unit-add hidden>
+                    <label>@ftx["unit.name"] <input data-unit-name maxlength="80" autocomplete="off" /></label>
+                    <label>@ftx["unit.ref"] <input data-unit-ref maxlength="30" autocomplete="off" /></label>
+                    <label class="m-toggle m-sm"><input type="checkbox" data-unit-hired /> @ftx["unit.hired"]</label>
+                    <p class="m-err" data-unit-error role="alert" hidden></p>
+                    <button type="button" class="m-btn2" data-unit-save>@ftx["unit.save"]</button>
+                </div>
+            </div>
             <label>@PanelText.For(Context)["time.planned_departure"] <input name="PlannedDeparture" type="datetime-local" min="@KuryeOps.Web.Services.Freight.PlannedTime.Min(Clock)" value="@(i.PlannedDeparture?.ToString("yyyy-MM-ddTHH:mm"))" />@Html.ValidationMessage("PlannedDeparture", new { @class = "m-err" })</label>
             <label class="span-2">İç not (yalnızca panelde görünür) <textarea name="InternalNote" rows="2" maxlength="500">@i.InternalNote</textarea>@Html.ValidationMessage("InternalNote", new { @class = "m-err" })</label>
         </div>

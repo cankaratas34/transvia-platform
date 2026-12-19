@@ -17,7 +17,7 @@ public class SchemaV7Tests
         return Regex.Replace(text, @"--[^\n]*", "");
     }
 
-    [Theory, InlineData("scripts_v7_toplu.sql"), InlineData("scripts_v8_alici_telefon.sql")]
+    [Theory, InlineData("scripts_v7_toplu.sql"), InlineData("scripts_v8_alici_telefon.sql"), InlineData("scripts_v9_tur3.sql")]
     public void Script_Is_Additive_Only(string file)
     {
         var sql = ScriptText(file).ToUpperInvariant();
@@ -41,5 +41,7 @@ public class SchemaV7Tests
         Assert.NotNull(typeof(CargoShipment).GetProperty("DestinationHubId"));
         Assert.NotNull(typeof(QuoteRequest).GetProperty("PlanCode"));
         Assert.NotNull(typeof(Order).GetProperty("RecipientPhone"));   // v8
+        Assert.NotNull(typeof(TransportUnit).GetProperty("MerchantId"));   // v9
+        Assert.NotNull(typeof(TransportUnit).GetProperty("IsHired"));
     }
 }

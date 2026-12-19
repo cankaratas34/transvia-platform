@@ -63,7 +63,9 @@ public sealed class ShipmentService(
         TransportUnit? unit = null;
         if (!string.IsNullOrWhiteSpace(r.TransportUnitRef))
         {
-            unit = await db.TransportUnits.FirstOrDefaultAsync(u => u.Ref == r.TransportUnitRef && u.Mode == r.Mode, ct);
+            // Başka firmanın eklediği taşıt seçilemez (TUR3 madde 11); ortak taşıtlar (MerchantId boş) herkese açık.
+            unit = await db.TransportUnits.FirstOrDefaultAsync(u => u.Ref == r.TransportUnitRef && u.Mode == r.Mode
+                && (u.MerchantId == null || u.MerchantId == merchantId), ct);
             if (unit is null) errors.Add($"Taşıt bulunamadı: {r.TransportUnitRef}.");
         }
         if (errors.Count > 0) throw new FreightValidationException(FreightErrors.Validation, string.Join(" ", errors));

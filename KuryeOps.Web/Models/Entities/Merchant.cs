@@ -47,6 +47,8 @@ public partial class Merchant
 
     public virtual Subscription? Subscription { get; set; }
 
+    public virtual ICollection<TransportUnit> TransportUnits { get; set; } = new List<TransportUnit>();
+
     public virtual ICollection<UsageCounter> UsageCounters { get; set; } = new List<UsageCounter>();
 
     public virtual ICollection<WebhookEndpoint> WebhookEndpoints { get; set; } = new List<WebhookEndpoint>();

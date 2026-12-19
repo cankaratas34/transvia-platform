@@ -1,5 +1,6 @@
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
+using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services.Feeds;
 using KuryeOps.Web.Services.Orders;
 using Microsoft.EntityFrameworkCore;
@@ -231,9 +232,35 @@ public sealed class FreightPanelService(
             .Select(l => new LocationOption(l.Code, l.LocationName, l.Kind)).ToListAsync(ct);
     }
 
-    public Task<List<UnitOption>> UnitsAsync(string mode, CancellationToken ct) =>
-        db.TransportUnits.AsNoTracking().Where(u => u.Mode == mode).OrderBy(u => u.UnitName)
-            .Select(u => new UnitOption(u.Ref, u.UnitName)).ToListAsync(ct);
+    /// <summary>Formdaki taşıt listesi. Firma kullanıcısı ortak taşıtları ve yalnızca kendi eklediklerini görür (TUR3 madde 11).</summary>
+    public Task<List<UnitOption>> UnitsAsync(string mode, CancellationToken ct, int? merchantId = null) =>
+        db.TransportUnits.AsNoTracking().Where(u => u.Mode == mode && (merchantId == null || u.MerchantId == null || u.MerchantId == merchantId))
+            .OrderBy(u => u.UnitName).Select(u => new UnitOption(u.Ref, u.UnitName, u.IsHired == true)).ToListAsync(ct);
+
+    /// <summary>
+    /// TUR3 madde 11: formdan satır içi taşıt ekleme. Firma kullanıcısının eklediği taşıt o firmaya aittir;
+    /// Admin ya da operatör eklerken formda seçili firma varsa ona, yoksa ortak listeye yazılır. Hata dönüşü panel metni anahtarıdır.
+    /// </summary>
+    public async Task<(UnitOption? Unit, string? ErrorKey)> AddUnitAsync(string mode, string? name, string? reference, bool hired,
+        PanelScope scope, int? requestedMerchantId, CancellationToken ct)
+    {
+        if (!MilestoneEngine.CanMarkInPanel(scope.ActorRole)) return (null, "unit.err.role");
+        var kind = mode switch { TransportModes.Sea => "Vessel", TransportModes.Air => "Flight", TransportModes.Rail => "Train", _ => null };
+        if (kind is null) return (null, "unit.err.mode");
+        name = name?.Trim();
+        reference = reference?.Trim().ToUpperInvariant();
+        if (name is null || name.Length is < 2 or > 80) return (null, "unit.err.name");
+        if (reference is null || reference.Length is < 2 or > 30 || !reference.All(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '-' or '/'))
+            return (null, "unit.err.ref");
+        if (await db.TransportUnits.AnyAsync(u => u.Ref == reference, ct)) return (null, "unit.err.taken");
+        var owner = scope.MerchantId ?? (requestedMerchantId is > 0 && await db.Merchants.AnyAsync(m => m.MerchantId == requestedMerchantId, ct) ? requestedMerchantId : null);
+        db.TransportUnits.Add(new TransportUnit
+        {
+            Mode = mode, Kind = kind, Ref = reference, UnitName = name, MerchantId = owner, IsHired = hired, IsSimulated = false
+        });
+        await db.SaveChangesAsync(ct);
+        return (new UnitOption(reference, name, hired), null);
+    }
 
     public Task<List<UnitOption>> MerchantsAsync(CancellationToken ct) =>
         db.Merchants.AsNoTracking().OrderBy(m => m.MerchantName).Select(m => new UnitOption(m.MerchantId.ToString(), m.MerchantName)).ToListAsync(ct);
@@ -243,4 +270,4 @@ public sealed record PlaneCard(string TrackId, string Flight, string? From, stri
     double? Progress, double Lat, double Lon, int? UnitId, string Badge, bool Cargo = false, string AircraftType = "", DateTime? EtaUtc = null);
 
 public sealed record LocationOption(string Code, string Name, string Kind);
-public sealed record UnitOption(string Value, string Text);
+public sealed record UnitOption(string Value, string Text, bool Hired = false);

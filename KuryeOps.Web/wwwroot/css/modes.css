@@ -489,3 +489,9 @@ a { color: var(--m-ac); }
 .apt-empty { display: grid; gap: var(--sp-2); justify-items: start; }
 @media (max-width: 1200px) { .apt-hint { display: none; } }
 .apt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); max-height: 220px; overflow: auto; }
+
+/* TUR3 madde 11: formda satır içi taşıt ekleme. */
+.unit-field { display: grid; gap: var(--sp-2); align-content: start; }
+.unit-field > .m-btn2 { justify-self: start; }
+.unit-add { display: grid; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--m-line, rgba(255,255,255,.12)); border-radius: var(--r-md, 10px); }
+.unit-add[hidden] { display: none; }

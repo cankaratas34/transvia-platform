@@ -403,5 +403,19 @@
   "co.err.email": "The email address is not valid. Use the name@company.com format.",
   "co.err.email_taken": "A user or company with this email already exists. Enter another address.",
   "co.err.hub": "One of the selected branches was not found. Reload the list and select again.",
-  "co.err.zone": "No district is defined. Add a district in Administration first."
+  "co.err.zone": "No district is defined. Add a district in Administration first.",
+  "unit.later": "Assign later",
+  "unit.empty": "There are no vehicles in the list. Add one now or assign later.",
+  "unit.add": "+ Add new",
+  "unit.name": "Vehicle name",
+  "unit.ref": "Code (IMO, flight or train number)",
+  "unit.hired": "Hired / external carrier",
+  "unit.hired_short": "hired",
+  "unit.save": "Add and select",
+  "unit.err.role": "This role cannot add vehicles. Sign in as a company user or an operator.",
+  "unit.err.mode": "Vehicles cannot be added in this mode. Use the sea, air or rail form.",
+  "unit.err.name": "The vehicle name must be 2 to 80 characters.",
+  "unit.err.ref": "The code must be 2 to 30 characters. Use letters, digits, spaces, hyphens or slashes.",
+  "unit.err.taken": "A vehicle with this code already exists. Pick it from the list or enter another code.",
+  "unit.err.network": "The vehicle was not added. Check your connection and try again."
 }

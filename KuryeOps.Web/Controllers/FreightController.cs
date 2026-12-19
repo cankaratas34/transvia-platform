@@ -184,6 +184,27 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
         return Ok(new { ok = true, trackId = string.IsNullOrWhiteSpace(input.TrackId) ? null : input.TrackId.Trim() });
     }
 
+    public sealed class NewUnitInput
+    {
+        public string? Name { get; set; }
+        public string? Ref { get; set; }
+        public bool Hired { get; set; }
+        public int? MerchantId { get; set; }
+    }
+
+    /// <summary>TUR3 madde 11: sevkiyat formundan satır içi taşıt (gemi, uçuş, tren) ekleme. Yanıt yeni seçeneği döner; form onu seçili yapar.</summary>
+    [HttpPost("/yuk/{mode}/tasit/yeni"), ValidateAntiForgeryToken, Authorize(Roles = Ops)]
+    public async Task<IActionResult> AddUnit(string mode, NewUnitInput input, CancellationToken ct)
+    {
+        if (await DenyAsync(mode, ct) is { } deny) return deny;
+        if (!CanOperate(mode)) return Forbid();
+        var (unit, error) = await panel.AddUnitAsync(mode, input.Name, input.Ref, input.Hired, Scope, input.MerchantId, ct);
+        var tx = HttpContext.RequestServices.GetRequiredService<KuryeOps.Web.Services.Site.IPanelText>().For(HttpContext);
+        if (unit is null) return BadRequest(new { error = tx[error!] });
+        await audit.LogAsync(UserId, "Ekle", "TransportUnit", unit.Value, $"{mode}: {unit.Text} ({unit.Value}){(unit.Hired ? ", kiralık" : "")}", ct);
+        return Json(new { value = unit.Value, text = $"{unit.Text} ({unit.Value})" + (unit.Hired ? " · " + tx["unit.hired_short"] : "") });
+    }
+
     /// <summary>TUR3 madde 8: son elle işaretlenen adımı geri al (bir adım; teslim edildiyse olmaz).</summary>
     [HttpPost("/yuk/{mode}/{reference}/geri-al"), ValidateAntiForgeryToken, Authorize(Roles = Ops)]
     public async Task<IActionResult> Undo(string mode, string reference, CancellationToken ct)
@@ -295,7 +316,7 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
         return View("New", new FreightBookingViewModel
         {
             Mode = mode, Label = TransportModes.Label(mode), Input = input, Error = denial is null ? error : null, Denial = denial,
-            Locations = await panel.LocationsAsync(mode, ct), Units = await panel.UnitsAsync(mode, ct),
+            Locations = await panel.LocationsAsync(mode, ct), Units = await panel.UnitsAsync(mode, ct, Scope.MerchantId),
             Merchants = merchants,
             DeniedMerchants = merchants.Count == 0 ? new Dictionary<int, PlanDenial>()
                 : await denials.DeniedAsync(merchants.Select(m => int.Parse(m.Value)), mode, ct)
