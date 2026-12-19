@@ -1,0 +1,41 @@
+@model KuryeOps.Web.ViewComponents.WeatherStripModel
+@using KuryeOps.Web.Services.Weather
+@{
+    var tx = Model.Tx;
+    var c = tx.Culture;
+    var any = Model.Cities.Any(x => x.Now is not null);
+}
+<section class="phm-wx glass" aria-labelledby="phm-wx-h" data-weather>
+    <div class="phm-wx-head">
+        <h2 id="phm-wx-h">@tx["wx.title"]</h2>
+        <p>@tx["wx.sub"] <a href="https://open-meteo.com/" target="_blank" rel="noopener">@tx["wx.source"]</a></p>
+    </div>
+    @if (!any)
+    {
+        <p class="phm-wx-off" role="status">@tx["wx.unavailable"]</p>
+    }
+    else
+    {
+        <div class="phm-wx-grid">
+            @foreach (var w in Model.Cities.Where(x => x.Now is not null))
+            {
+                var now = w.Now!;
+                var g = Wmo.Group(now.Code);
+                <div class="phm-wx-city" data-city="@w.City.Name">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@Wmo.Icon(g)" /></svg>
+                    <div class="phm-wx-txt">
+                        <p class="phm-wx-name">@w.City.Name</p>
+                        <p class="phm-wx-desc">@tx.F("wx.line", tx["wx." + g], Math.Round(now.WindKmh).ToString("0", c))
+                            @if (w.Stale) { <span class="phm-wx-age">@tx.F("wx.age", Math.Max(1, (int)(Model.NowUtc - now.FetchedUtc).TotalMinutes))</span> }
+                        </p>
+                    </div>
+                    <p class="phm-wx-temp">@Math.Round(now.TempC).ToString("0", c)°</p>
+                </div>
+            }
+        </div>
+        @if (Model.Notes.Count > 0)
+        {
+            <p class="phm-wx-note" role="note" data-weather-note>@string.Join(" ", Model.Notes)</p>
+        }
+    }
+</section>

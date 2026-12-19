@@ -159,6 +159,9 @@ public sealed class FreightWebHost
         builder.Services.AddScoped<KuryeOps.Web.Services.Notifications.IInbox, KuryeOps.Web.Services.Notifications.Inbox>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IModeReportService, KuryeOps.Web.Services.Reports.ModeReportService>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IReportEngine, KuryeOps.Web.Services.Reports.ReportEngine>();
+        // Hava durumu: testte ağ yok; varsayılan sahte servis veri döndürmez ("Hava verisi şu an alınamadı.").
+        builder.Services.AddSingleton<KuryeOps.Web.Services.Weather.IWeatherService>(new StubWeather());
+        builder.Services.AddScoped<KuryeOps.Web.Services.Weather.WeatherCityResolver>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IPlanDenialFactory, KuryeOps.Web.Services.Billing.PlanDenialFactory>();
         KuryeOps.Web.Infrastructure.HttpPipeline.AddKuryeOpsRateLimits(builder.Services);
         configure?.Invoke(builder.Services);
@@ -209,4 +212,13 @@ public sealed class FreightWebHost
         form["__RequestVerificationToken"] = token;
         return await SendAsync(HttpMethod.Post, postPath, role, merchant, form);
     }
+}
+
+/// <summary>Ağsız hava durumu: <see cref="Data"/> doluysa her şehre aynı değer, boşsa veri yok.</summary>
+public sealed class StubWeather : KuryeOps.Web.Services.Weather.IWeatherService
+{
+    public KuryeOps.Web.Services.Weather.WeatherNow? Data { get; set; }
+
+    public Task<IReadOnlyList<KuryeOps.Web.Services.Weather.CityWeather>> GetAsync(IReadOnlyList<KuryeOps.Web.Services.Weather.WeatherCity> cities, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<KuryeOps.Web.Services.Weather.CityWeather>>(cities.Select(c => new KuryeOps.Web.Services.Weather.CityWeather(c, Data, false)).ToList());
 }

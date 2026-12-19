@@ -106,3 +106,21 @@ a.phm-row:hover { color: var(--ink); background: var(--w-03); }
   .phm-kpi + .phm-kpi { border-left: 0; border-top: 1px solid var(--w-08); }
   .phm-attn, .phm-usage, .phm-feed { padding-left: var(--sp-5); padding-right: var(--sp-5); }
 }
+
+/* Hava durumu şeridi (madde 16). */
+.phm-wx { padding: var(--sp-5) var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-4); }
+.phm-wx-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.phm-wx-head h2 { font-size: var(--fs-xl); font-weight: 500; color: var(--ink); }
+.phm-wx-head p { margin: 0; font-size: var(--fs-sm); color: var(--mut); }
+.phm-wx-head a { color: var(--mut); }
+.phm-wx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--sp-3); }
+.phm-wx-city { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0; color: var(--ink); }
+.phm-wx-city svg { flex: none; }
+.phm-wx-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.phm-wx-txt p { margin: 0; }
+.phm-wx-name { font-size: var(--fs-lg); font-weight: 500; }
+.phm-wx-desc { font-size: var(--fs-sm); color: var(--mut); }
+.phm-wx-age { margin-left: var(--sp-1); }
+.phm-wx-temp { margin: 0; font-size: var(--fs-4xl); font-weight: 300; font-variant-numeric: tabular-nums; }
+.phm-wx-note { margin: 0; padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md); border: 1px solid var(--line); color: var(--ink); font-size: var(--fs-sm); }
+.phm-wx-off { margin: 0; color: var(--mut); font-size: var(--fs-sm); }

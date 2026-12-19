@@ -174,6 +174,9 @@ builder.Services.AddScoped<KuryeOps.Web.Services.Ai.IOperationsAssistant, KuryeO
 builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IReportService, KuryeOps.Web.Services.Reports.ReportService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IModeReportService, KuryeOps.Web.Services.Reports.ModeReportService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IReportEngine, KuryeOps.Web.Services.Reports.ReportEngine>();
+builder.Services.AddHttpClient(KuryeOps.Web.Services.Weather.WeatherService.HttpClientName, c => c.Timeout = KuryeOps.Web.Services.Weather.WeatherService.Timeout);
+builder.Services.AddSingleton<KuryeOps.Web.Services.Weather.IWeatherService, KuryeOps.Web.Services.Weather.WeatherService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Weather.WeatherCityResolver>();
 builder.Services.AddScoped<OrderPanelService>();
 builder.Services.AddScoped<IntegrationService>();
 builder.Services.AddScoped<DemoStoreProvisioner>();
