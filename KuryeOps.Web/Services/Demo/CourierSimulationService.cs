@@ -40,6 +40,10 @@ public sealed class CourierSimulationOptions
 
     public static IReadOnlyCollection<string> ShowcaseNumbers(Seed.DemoSeed seed) =>
         seed.ShowcaseOrders.Select(o => o.Number).Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
+
+    /// <summary>Yemek vitrini (YM-70001…): bağlı kurye siparişi ExternalRef = YM numarası olduğu için o numarayla dondurulur.</summary>
+    public static IReadOnlyCollection<string> ShowcaseNumbers(Food.FoodSeed seed) =>
+        seed.ShowcaseOrders.Select(o => o.No).Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
 }
 
 /// <summary>
@@ -104,6 +108,7 @@ public sealed class CourierSimulationService(
                 d.DeliveryId,
                 d.OrderId,
                 d.Order.OrderNo,
+                d.Order.ExternalRef,
                 d.Status,
                 d.Order.TrackingToken,
                 CourierId = d.CourierId!.Value,
@@ -115,7 +120,9 @@ public sealed class CourierSimulationService(
             .ToListAsync(ct);
 
         // Vitrin siparişleri sunum boyunca olduğu aşamada kalır: yola çıkarılmaz, hareket ettirilmez, teslim edilmez.
-        if (options.FrozenOrderNos.Count > 0) moving = moving.Where(m => !options.FrozenOrderNos.Contains(m.OrderNo)).ToList();
+        // Yemek vitrini (YM-7000x) bağlı siparişin ExternalRef'iyle tanınır.
+        if (options.FrozenOrderNos.Count > 0)
+            moving = moving.Where(m => !options.FrozenOrderNos.Contains(m.OrderNo) && !(m.ExternalRef != null && options.FrozenOrderNos.Contains(m.ExternalRef))).ToList();
         foreach (var gone in trips.Keys.Except(moving.Select(m => m.DeliveryId)).ToList())
             trips.TryRemove(gone, out _);
         if (moving.Count == 0) return;
@@ -128,6 +135,18 @@ public sealed class CourierSimulationService(
                 .ToListAsync(ct))
             .ToDictionary(l => l.CourierId, l => new GeoPoint((double)l.Lat, (double)l.Lng));
 
+        // Yemek kuryesinin konum kaydı yoksa siparişi aldığı restorandan başlar (siparişi alan kurye restorandadır).
+        var unknown = moving.Where(m => !latest.ContainsKey(m.CourierId)).Select(m => m.OrderId).ToList();
+        var foodStarts = unknown.Count == 0 ? [] : await db.FoodOrders.AsNoTracking()
+            .Where(f => f.OrderId != null && unknown.Contains(f.OrderId.Value))
+            .Select(f => new { OrderId = f.OrderId!.Value, f.Restaurant.Lat, f.Restaurant.Lng })
+            .ToListAsync(ct);
+        foreach (var f in foodStarts)
+        {
+            var courierId = moving.First(m => m.OrderId == f.OrderId).CourierId;
+            latest.TryAdd(courierId, new GeoPoint((double)f.Lat, (double)f.Lng));
+        }
+
         foreach (var d in moving)
         {
             // Telefondan gerçek konum gönderen kurye simülasyona bırakılmaz: yerini ve aşamalarını kendisi bildirir.
@@ -136,7 +155,7 @@ public sealed class CourierSimulationService(
                 trips.TryRemove(d.DeliveryId, out _);
                 continue;
             }
-            if (!latest.TryGetValue(d.CourierId, out var position)) continue; // konumu bilinmeyen kurye hareket ettirilmez
+            if (!latest.TryGetValue(d.CourierId, out var position)) continue; // konumu bilinmeyen (yemek dışı) kurye hareket ettirilmez
             var destination = new GeoPoint((double)d.Lat, (double)d.Lng);
 
             // Teslim alan kurye yola çıkar.

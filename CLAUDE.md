@@ -33,7 +33,7 @@ Hocanın örneğindeki hata: `Create(Parcel parcel)` entity'yi doğrudan bind ed
 Gizli bilgiler repoda tutulmaz. İsteğe bağlı: Docker (multi-stage + SQL Server 2022 compose), GitHub Actions CI, Azure (sadece ek puan).
 Not: Identity (code-first) ile alan şeması (DB-first) iki ayrı DbContext'te; pipeline ikisini de yönetmeli.
 
-## Veritabanı (71 tablo: 37 + 6 + 4 API + 4 paket + 11 yük + 9 portal/kargo; Identity ayrı `auth` şemasında 8 tablo)
+## Veritabanı (71 tablo + 8 yemek: 37 + 6 + 4 API + 4 paket + 11 yük + 9 portal/kargo; Identity ayrı `auth` şemasında 8 tablo)
 - Filo: VehicleTypes, Vehicles, Couriers, CourierZones, Shifts, CourierShifts
 - Müşteri: Customers, CustomerAddresses, Zones
 - Sipariş: SlaPolicies, OrderStatuses, Orders, Deliveries, DeliveryEvents, FailureReasons
@@ -123,14 +123,21 @@ Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "
 - Firma kullanıcısı kendi yük/kargo kaydını ilerletir, son adımı geri alır (başka firma 404). `/Orders/Yeni` kurye formu, `/Firmalar/yeni` (Admin, geçici şifre bir kez).
 - `scripts_v9_tur3.sql`: TransportUnits.MerchantId/IsHired; formda satır içi taşıt ekleme (`POST /yuk/{mode}/tasit/yeni`).
 
+## Yemek kuryesi ve Sıcak Sepet (19 Aralık 2026, kaynak: docs/tur3/YEMEK-KURYESI.md, rapor: docs/GECE_RAPORU_9.md, dal `yemek-kuryesi`)
+- Şema `scripts_v10_yemek.sql`: Merchants.FoodModuleEnabled + FoodDistricts, FoodNeighborhoods, Restaurants, MenuItems, FoodCustomers, FoodCouriers, FoodOrders, FoodOrderItems. Seed `docs/seed/yemek-seed.json` (depoda yok) → `seed-yemek` komutu.
+- `Services/Food`: `FoodOrderService` (kabul/ret/atama, en yakın boş kurye aynı yakadan, haversine), `FoodOrderSync` gözlemcisi kurye durumlarını FoodOrders'a taşır, `FoodAssignmentRetryService` 30 sn. Rol RestaurantStaff (`restaurant_id` claim), erişim `IFoodAccess`.
+- Panel `/Yemek` (gelen/hazır/geçmiş, CSV, `/Yemek/Yeni`), API `/api/v1/food`. Simülasyon yemek kuryesini restorandan sürer; YM-7000x vitrini `ExternalRef` ile dondurulur.
+- `KuryeOps.SicakSepet` (port 5200): müşteri sitesi, demo girişi, yaka filtresi, sepet, 6 adımlı takip. Bağlantı `provision-sicak-sepet` (sitenin user-secrets'ına yazar).
+
 ## Çalıştırma
-- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 915 test; `TZ=UTC dotnet test` ile de yeşil kalmalı).
+- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 963 test; `TZ=UTC dotnet test` ile de yeşil kalmalı).
 - Sırlar user-secrets'ta: KuryeOps.Web'de `SeedAdmin:Password`, `SeedDemo:Password`, isteğe bağlı `Ai:ApiKey`, `Feeds:AisStream:ApiKey`, `Feeds:OpenSky:ClientId`/`ClientSecret` (magaza@, kargo@, kurye1@, kurye2@kuryeops.local); KuryeOps.DemoStore'da `KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`. Repoda parola/anahtar yok.
-- Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`, `scripts_v5_freight.sql`, `scripts_v6_portal_cargo.sql`, `scripts_v7_toplu.sql`, `scripts_v8_alici_telefon.sql`, `scripts_v9_tur3.sql`; `sqlcmd -I -f 65001` ile. v7, v8 ve v9 çalıştırılmadan uygulama açılmaz (Merchants.Slug, Orders.RecipientPhone vb. sütunlar sorgulanır). Docker'da aynı sıra `docker/db-init.sh` (`DockerInitTests` sınar). Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
+- Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`, `scripts_v5_freight.sql`, `scripts_v6_portal_cargo.sql`, `scripts_v7_toplu.sql`, `scripts_v8_alici_telefon.sql`, `scripts_v9_tur3.sql`, `scripts_v10_yemek.sql`; `sqlcmd -I -f 65001` ile. v7, v8, v9 ve v10 çalıştırılmadan uygulama açılmaz (Merchants.Slug, Orders.RecipientPhone vb. sütunlar sorgulanır). Docker'da aynı sıra `docker/db-init.sh` (`DockerInitTests` sınar). Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
+- Sıcak Sepet: `dotnet run --project KuryeOps.Web -- seed-yemek`, `-- provision-sicak-sepet`, sonra `dotnet run --project KuryeOps.SicakSepet --launch-profile http` → http://localhost:5200.
 - Demo adımları: `docs/DEMO_AKISI.md` (iki pencereli senaryo); `scripts/run-demo.ps1`; tek sipariş: `scripts/demo-order.ps1 -ApiKey ko_live_...`.
 
 ## Sıradaki işler
-1. Can'ın kontrolü: `docs/GECE_RAPORU_8.md` "Yarın elle bakılacaklar", `docs/GECE_RAPORU_6.md` "Elle bakılacaklar" (390 px tablo, vitrin siparişlerinin simülasyonla ilerlemesi, seed şifresi). `toplu-duzeltme` dalını kontrol edip `portal-kargo`'ya, sonra `main`'e `--ff-only` birleştirmek.
+1. Can'ın kontrolü: `docs/GECE_RAPORU_9.md` "Yarın elle bakılacaklar" (vitrini tazele, YM-70004), `docs/GECE_RAPORU_8.md` "Yarın elle bakılacaklar", `docs/GECE_RAPORU_6.md` "Elle bakılacaklar" (390 px tablo, vitrin siparişlerinin simülasyonla ilerlemesi, seed şifresi). `toplu-duzeltme` dalını kontrol edip `portal-kargo`'ya, sonra `main`'e `--ff-only` birleştirmek.
 2. Rapor ve sunum: `RAPOR_TASLAGI.md` içindeki [Can doldurur] yerleri, pazar kaynaklarının özeti.
 3. İsteğe bağlı: Docker'ı kurulu bir makinede `docker compose up --build` ile doğrulamak; CI'ı GitHub'da koşturmak; Azure.
 4. İleride: kurye ekranına bildirim kutusu, gerçek çok kiracılılık, `priority_assignment` bayrağını atamaya bağlamak, Carts/CartItems için karar, padding/margin değerlerini `--sp-*` ölçeğine taşımak.

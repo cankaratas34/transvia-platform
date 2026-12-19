@@ -294,6 +294,9 @@ if (!builder.Environment.IsDevelopment()) demoOptions.LiveSimulation = false; //
     var seedPath = KuryeOps.Web.Services.Demo.Seed.DemoSeedFile.DefaultPath(builder.Environment.ContentRootPath);
     if (File.Exists(seedPath))
         demoOptions.FrozenOrderNos.UnionWith(CourierSimulationOptions.ShowcaseNumbers(KuryeOps.Web.Services.Demo.Seed.DemoSeedFile.Load(seedPath)));
+    var foodSeedPath = KuryeOps.Web.Services.Food.FoodSeed.DefaultPath(builder.Environment.ContentRootPath);
+    if (File.Exists(foodSeedPath))
+        demoOptions.FrozenOrderNos.UnionWith(CourierSimulationOptions.ShowcaseNumbers(KuryeOps.Web.Services.Food.FoodSeed.Load(foodSeedPath)));
 }
 builder.Services.AddSingleton(demoOptions);
 builder.Services.AddScoped<DemoDataService>();

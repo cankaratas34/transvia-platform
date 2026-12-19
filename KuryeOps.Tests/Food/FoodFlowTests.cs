@@ -4,6 +4,7 @@ using KuryeOps.Web.Services;
 using KuryeOps.Web.Services.Food;
 using KuryeOps.Web.Services.Site;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace KuryeOps.Tests.Food;
 
@@ -229,6 +230,60 @@ public class FoodFlowTests
         Assert.Equal(FoodStatuses.Delivered, done.Status);
         Assert.Equal(FoodFixture.Now.AddMinutes(12), done.DeliveredAt);
         Assert.Equal(6, FoodStatuses.StepOf(done.Status));
+    }
+
+    private sealed class StraightRoutes : KuryeOps.Web.Services.IRouteService
+    {
+        public Task<KuryeOps.Web.Services.RouteResult> GetRouteAsync(IReadOnlyList<KuryeOps.Web.Services.GeoPoint> w, CancellationToken ct = default) =>
+            Task.FromResult(new KuryeOps.Web.Services.RouteResult(w, KuryeOps.Web.Services.GeoPoint.PathKm(w), "fallback"));
+    }
+
+    private sealed class NoTraffic : KuryeOps.Web.Services.ITrafficService
+    {
+        public Task<decimal> GetFactorAsync(int zoneId, double hour, CancellationToken ct = default) => Task.FromResult(1m);
+        public Task<IReadOnlyDictionary<int, decimal>> GetFactorsAsync(double hour, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyDictionary<int, decimal>>(new Dictionary<int, decimal>());
+        public KuryeOps.Web.Services.TrafficEstimate Estimate(double d, double s, decimal f) => new(d, s, f, 0, 0);
+    }
+
+    [Theory, InlineData(false), InlineData(true)]
+    public async Task Demo_Simulation_Drives_A_Food_Courier_From_The_Restaurant_Unless_It_Is_A_Showcase_Order(bool frozen)
+    {
+        using var f = await Ready();
+        var o = await Place(f);
+        await f.Food.AcceptAsync(o.TrackingNo, null, f.Admin, "x");
+        Assert.True((await f.Machine.TransitionAsync(o.OrderId!.Value, DeliveryStatuses.PickedUp, Roles.Courier, "k", null)).Ok);
+        Assert.Empty(f.Db.CourierLocations);
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(f.Db);
+        services.AddSingleton<TimeProvider>(f.Clock);
+        services.AddSingleton(f.Services.GetRequiredService<KuryeOps.Web.Services.ITrackingLinks>());
+        FoodFixture.AddFood(services);
+        services.AddScoped<KuryeOps.Web.Services.IRouteService, StraightRoutes>();
+        services.AddScoped<KuryeOps.Web.Services.ITrafficService, NoTraffic>();
+        services.AddSingleton<KuryeOps.Web.Services.Couriers.ICourierPresence, KuryeOps.Web.Services.Couriers.CourierPresence>();
+        using var sp = services.BuildServiceProvider();
+        var options = new KuryeOps.Web.Services.Demo.CourierSimulationOptions { SpeedFactor = 1 };
+        // Vitrin dondurma YM numarasıyla yapılır (bağlı siparişin ExternalRef'i).
+        if (frozen) options.FrozenOrderNos.Add(o.TrackingNo);
+        var sim = new KuryeOps.Web.Services.Demo.CourierSimulationService(sp.GetRequiredService<IServiceScopeFactory>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<KuryeOps.Web.Services.Demo.CourierSimulationService>.Instance, options);
+
+        await sim.TickAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
+
+        if (frozen)
+        {
+            Assert.Equal(FoodStatuses.PickedUp, f.Db.FoodOrders.AsNoTracking().Single().Status);
+            Assert.Empty(f.Db.CourierLocations);
+            return;
+        }
+        Assert.Equal(FoodStatuses.OnTheWay, f.Db.FoodOrders.AsNoTracking().Single().Status);
+        var restaurant = f.Db.Restaurants.AsNoTracking().Single(r => r.Code == "YR-A01");
+        var first = f.Db.CourierLocations.AsNoTracking().OrderBy(l => l.CourierLocationId).First();
+        Assert.True(KuryeOps.Web.Services.GeoPoint.DistanceKm(new((double)restaurant.Lat, (double)restaurant.Lng), new((double)first.Lat, (double)first.Lng)) < 0.5,
+            "kurye restorandan yola çıkmalı");
     }
 
     [Fact]
