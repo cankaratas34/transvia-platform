@@ -116,14 +116,21 @@ Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "
 - Yeniden planlama kararı koşullu UPDATE (`WHERE Status='Pending'`), kapanmış sipariş (Delivered/Cancelled/Returned) ve süresi geçmiş pencere onaylanmaz; telefon doğrulaması `Orders.RecipientPhone`, yoksa müşteri kartı.
 - `Demo:EnableSeedButton` (varsayılan kapalı) canlıda "Demo verisini yükle"yi Admin'e açar. Dar ekran tabloları `.tbl.stack` ile karta döner.
 
+## TUR3 düzeltmeleri (19 Aralık 2026, kaynak: docs/tur3/TUR3-DUZELTME.md, rapor: docs/GECE_RAPORU_8.md, dal `toplu-duzeltme`)
+- Panel ana sayfası `/Panel` (giriş ve logo buraya), sektör seçicisi kaldırıldı (profil her zaman courier). Yeni panel metinleri `Resources/Panel/panel.{tr,en}.json` + `IPanelText`.
+- Raporlar `ReportEngine` + `ReportCatalog` (k1-k5, g1-g4, d1-d4, h1-h4, r1-r4, kayit-*), `/Raporlar/csv/{kod}`, `/Raporlar/zip`.
+- Hava durumu `Services/Weather` (Open-Meteo, `Weather:BaseUrl`, 30 dk önbellek). Herkese açık adres `App:PublicBaseUrl`.
+- Firma kullanıcısı kendi yük/kargo kaydını ilerletir, son adımı geri alır (başka firma 404). `/Orders/Yeni` kurye formu, `/Firmalar/yeni` (Admin, geçici şifre bir kez).
+- `scripts_v9_tur3.sql`: TransportUnits.MerchantId/IsHired; formda satır içi taşıt ekleme (`POST /yuk/{mode}/tasit/yeni`).
+
 ## Çalıştırma
-- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 853 test; `TZ=UTC dotnet test` ile de yeşil kalmalı).
+- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 915 test; `TZ=UTC dotnet test` ile de yeşil kalmalı).
 - Sırlar user-secrets'ta: KuryeOps.Web'de `SeedAdmin:Password`, `SeedDemo:Password`, isteğe bağlı `Ai:ApiKey`, `Feeds:AisStream:ApiKey`, `Feeds:OpenSky:ClientId`/`ClientSecret` (magaza@, kargo@, kurye1@, kurye2@kuryeops.local); KuryeOps.DemoStore'da `KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`. Repoda parola/anahtar yok.
-- Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`, `scripts_v5_freight.sql`, `scripts_v6_portal_cargo.sql`, `scripts_v7_toplu.sql`, `scripts_v8_alici_telefon.sql`; `sqlcmd -I -f 65001` ile. v7 ve v8 çalıştırılmadan uygulama açılmaz (Merchants.Slug, Orders.RecipientPhone vb. sütunlar sorgulanır). Docker'da aynı sıra `docker/db-init.sh` (`DockerInitTests` sınar). Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
+- Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`, `scripts_v5_freight.sql`, `scripts_v6_portal_cargo.sql`, `scripts_v7_toplu.sql`, `scripts_v8_alici_telefon.sql`, `scripts_v9_tur3.sql`; `sqlcmd -I -f 65001` ile. v7, v8 ve v9 çalıştırılmadan uygulama açılmaz (Merchants.Slug, Orders.RecipientPhone vb. sütunlar sorgulanır). Docker'da aynı sıra `docker/db-init.sh` (`DockerInitTests` sınar). Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
 - Demo adımları: `docs/DEMO_AKISI.md` (iki pencereli senaryo); `scripts/run-demo.ps1`; tek sipariş: `scripts/demo-order.ps1 -ApiKey ko_live_...`.
 
 ## Sıradaki işler
-1. Can'ın kontrolü: `docs/GECE_RAPORU_6.md` "Elle bakılacaklar" (390 px tablo, vitrin siparişlerinin simülasyonla ilerlemesi, seed şifresi). `toplu-duzeltme` dalını kontrol edip `portal-kargo`'ya, sonra `main`'e `--ff-only` birleştirmek.
+1. Can'ın kontrolü: `docs/GECE_RAPORU_8.md` "Yarın elle bakılacaklar", `docs/GECE_RAPORU_6.md` "Elle bakılacaklar" (390 px tablo, vitrin siparişlerinin simülasyonla ilerlemesi, seed şifresi). `toplu-duzeltme` dalını kontrol edip `portal-kargo`'ya, sonra `main`'e `--ff-only` birleştirmek.
 2. Rapor ve sunum: `RAPOR_TASLAGI.md` içindeki [Can doldurur] yerleri, pazar kaynaklarının özeti.
 3. İsteğe bağlı: Docker'ı kurulu bir makinede `docker compose up --build` ile doğrulamak; CI'ı GitHub'da koşturmak; Azure.
 4. İleride: kurye ekranına bildirim kutusu, gerçek çok kiracılılık, `priority_assignment` bayrağını atamaya bağlamak, Carts/CartItems için karar, padding/margin değerlerini `--sp-*` ölçeğine taşımak.
