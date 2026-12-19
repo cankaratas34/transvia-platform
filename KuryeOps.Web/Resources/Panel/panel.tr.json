@@ -529,5 +529,9 @@
   "food.trk.auto": "otomatik yenilenir",
   "food.trk.courier": "Kurye",
   "food.trk.map": "Teslimat haritası",
-  "food.courier.flash": "{0}: {1}."
+  "food.courier.flash": "{0}: {1}.",
+  "food.map.restaurant": "Restoran",
+  "food.map.address": "Teslimat adresi",
+  "food.map.courier": "Kurye",
+  "food.courier.eta": "~{0} dk"
 }

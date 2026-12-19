@@ -8,13 +8,34 @@
   const hm = t => t ? new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
   const hms = t => new Date(t).toLocaleTimeString('tr-TR');
 
-  let map = null, dest = null, courier = null, line = null, route = null, fitted = false, timer = null;
+  let map = null, dest = null, rest = null, courier = null, line = null, route = null, fitted = false, timer = null;
+  const label = () => ({ permanent: true, direction: 'top', offset: [0, -10], className: 'tk-label', opacity: 1 });
 
   function initMap(m) {
     if (!window.L) { $('map').classList.add('no-map'); return; }
     map = L.map('map', { zoomControl: false, attributionControl: true }).setView(m.destination, 14);
     L.control.zoom({ position: 'topright' }).addTo(map);
     window.KuryeOpsTiles(map);
+    if (m.isFood) {
+      // Yemek: restoran ve teslimat adresi sipariş verilir verilmez, kalıcı etiketle (kurye "Kurye atandı"dan itibaren).
+      const t = m.texts || {};
+      dest = L.marker(m.destination, {
+        icon: L.divIcon({ className: '', html: '<div class="tk-dest"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }),
+        keyboard: false, title: t['map.address']
+      }).addTo(map);
+      dest.bindTooltip(esc(t['map.address']), label());
+      if (m.restaurant) {
+        rest = L.marker(m.restaurant, {
+          icon: L.divIcon({ className: '', html: '<div class="tk-rest"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }),
+          keyboard: false, title: t['map.restaurant']
+        }).addTo(map);
+        rest.bindTooltip(esc(m.restaurantName ? t['map.restaurant'] + ' · ' + m.restaurantName : t['map.restaurant']), label());
+        const pad = window.innerWidth > 760 ? { paddingTopLeft: [440, 100], paddingBottomRight: [60, 60] } : { padding: [50, 50] };
+        map.fitBounds(L.latLngBounds([m.restaurant, m.destination]), pad);
+        fitted = true;
+      }
+      return;
+    }
     dest = L.marker(m.destination, {
       icon: L.divIcon({ className: '', html: '<div class="tk-dest"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }),
       keyboard: false, title: 'Teslimat adresi'
@@ -33,8 +54,23 @@
     return { index: best, km };
   }
 
+  function paintFood(m) {
+    const pos = m.courier && m.courier.position;
+    if (pos) {
+      const icon = L.divIcon({ className: '', html: `<div class="tk-courier">${esc(m.courier.name[0])}</div>`, iconSize: [38, 38], iconAnchor: [19, 19] });
+      if (!courier) courier = L.marker(pos, { icon, keyboard: false, title: m.courier.name }).addTo(map);
+      else courier.setLatLng(pos);
+    } else if (courier) { map.removeLayer(courier); courier = null; }
+    // Yalnızca geçerli bacak: alınmadan önce kurye → restoran, alındıktan sonra restoran/kurye → müşteri (düz çizgi).
+    if (m.leg && m.leg.length > 1) {
+      const style = { color: getComputedStyle($('map')).getPropertyValue('--a').trim(), weight: 4, opacity: .9, lineCap: 'round', dashArray: '6 8' };
+      if (!line) line = L.polyline(m.leg, style).addTo(map); else line.setLatLngs(m.leg);
+    } else if (line) { map.removeLayer(line); line = null; }
+  }
+
   function paintMap(m) {
     if (!map) return;
+    if (m.isFood) { paintFood(m); return; }
     const pos = m.courier && m.courier.position;
     if (!pos) {
       if (courier) { map.removeLayer(courier); courier = null; }
@@ -60,6 +96,7 @@
   }
 
   function needsRoute(m) {
+    if (m.isFood) return false;
     const pos = m.courier && m.courier.position;
     if (!pos) return false;
     return !route || nearest(route, pos).km > 0.5;

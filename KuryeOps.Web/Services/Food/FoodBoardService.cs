@@ -20,7 +20,7 @@ public sealed record FoodIncomingRow(string TrackingNo, string RestaurantName, s
     string Items, decimal Total, DateTime CreatedAt, int ElapsedMinutes, int DefaultPrep);
 
 public sealed record FoodActiveRow(string TrackingNo, string RestaurantName, string Status, string District, string? CourierName,
-    double? CourierKm, bool Searching, DateTime? PromisedAt, bool Late, int? PrepMinutes, DateTime? AcceptedAt);
+    double? CourierKm, bool Searching, DateTime? PromisedAt, bool Late, int? PrepMinutes, DateTime? AcceptedAt, int? EtaMinutes = null);
 
 public sealed record FoodHistoryRow(string TrackingNo, DateTime CreatedAt, string RestaurantName, string District, string CustomerName,
     string Status, DateTime? DeliveredAt, decimal Total, bool Late, string? CancelReason);
@@ -33,7 +33,7 @@ public sealed record FoodBoard(string Tab, bool CanChooseRestaurant, IReadOnlyLi
 /// /Yemek ekranının verisi. Kapsam sunucuda uygulanır (<see cref="FoodScope"/>): restoran personeli yalnızca kendi restoranını,
 /// firma kullanıcısı firmasının restoranlarını, Admin hepsini görür. Restoran seçimi kapsamın içinde daraltır, genişletmez.
 /// </summary>
-public sealed class FoodBoardService(KuryeOpsDbContext db, FoodOrderService food, TimeProvider clock)
+public sealed class FoodBoardService(KuryeOpsDbContext db, TimeProvider clock, FoodLiveService? live = null)
 {
     public const int HistoryLimit = 500;
 
@@ -88,18 +88,19 @@ public sealed class FoodBoardService(KuryeOpsDbContext db, FoodOrderService food
             var rows = await orders.Where(f => activeStatuses.Contains(f.Status)).OrderBy(f => f.AcceptedAt ?? f.CreatedAt)
                 .Select(f => new
                 {
-                    f.TrackingNo, f.Restaurant.RestaurantName, f.Status, District = f.FoodNeighborhood.FoodDistrict.DistrictName,
+                    f.FoodOrderId, f.TrackingNo, f.Restaurant.RestaurantName, f.Status, District = f.FoodNeighborhood.FoodDistrict.DistrictName,
                     f.FoodCourierId, Courier = f.FoodCourier != null ? f.FoodCourier.Courier.FullName : null, f.PromisedAt, f.PrepMinutes, f.AcceptedAt,
                     RLat = f.Restaurant.Lat, RLng = f.Restaurant.Lng
                 }).ToListAsync(ct);
-            var positions = rows.Any(r => r.FoodCourierId != null)
-                ? (await food.CandidatesAsync(ct)).ToDictionary(c => c.FoodCourierId) : [];
+            // Kuryenin kapıya kalan yolu ve süresi: takip sayfası ve kurye ekranıyla aynı hesap (FoodLiveService).
+            var states = await (live ?? new FoodLiveService(db, clock)).ForFoodOrdersAsync(rows.Select(r => r.FoodOrderId).ToList(), ct);
             active = rows.Select(r =>
             {
-                double? km = r.FoodCourierId is { } id && positions.TryGetValue(id, out var c)
-                    ? Math.Round(GeoPoint.DistanceKm(new GeoPoint(c.Lat, c.Lng), new GeoPoint((double)r.RLat, (double)r.RLng)), 1) : null;
+                var st = states.GetValueOrDefault(r.FoodOrderId);
+                double? km = r.FoodCourierId is not null && st?.RemainingKm is { } rk ? Math.Round(rk, 1) : null;
                 return new FoodActiveRow(r.TrackingNo, r.RestaurantName, r.Status, r.District, r.Courier, km,
-                    r.Status == FoodStatuses.Preparing && r.FoodCourierId is null, r.PromisedAt, r.PromisedAt < now, r.PrepMinutes, r.AcceptedAt);
+                    r.Status == FoodStatuses.Preparing && r.FoodCourierId is null, r.PromisedAt, r.PromisedAt < now, r.PrepMinutes, r.AcceptedAt,
+                    st?.EtaMinutes);
             }).ToList();
         }
         else

@@ -37,11 +37,14 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
             <span>Teslimatlarım</span>
         </a>
+        @if (ViewData[KuryeOps.Web.Controllers.CourierController.HideShareLocation] is not true)
+        {
         <button type="button" id="share-loc" role="switch" aria-checked="false" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="11" r="3" /><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /></svg>
             <span>Konumumu paylaş</span>
             <small id="loc-state">Kapalı</small>
         </button>
+        }
         <form method="post" asp-controller="Account" asp-action="Logout">
             <button type="submit">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>

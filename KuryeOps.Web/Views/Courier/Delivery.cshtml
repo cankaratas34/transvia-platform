@@ -7,7 +7,8 @@
     var ctx = PanelText.For(Context);
     var food = d.FoodNo is not null;
     var facts = new KuryeOps.Web.Services.Food.FoodEventFacts(d.PrepMinutes, null, null);
-    var map = new { destination = Model.Destination, pickup = Model.Pickup, position = Model.Position, route = Model.Route, pickupName = Model.PickupName };
+    var map = new { destination = Model.Destination, pickup = Model.Pickup, position = Model.Position, route = Model.Route, pickupName = Model.PickupName,
+        food = Model.IsFood, labels = Model.IsFood ? new { restaurant = ctx["food.map.restaurant"], address = ctx["food.map.address"], courier = ctx["food.map.courier"] } : null };
 }
 @section Head {
     <partial name="_LeafletHead" />
@@ -22,22 +23,24 @@
             <h1 id="cr-title">@d.DisplayNo</h1>
             <span class="cr-badge st-@d.Status.ToLowerInvariant()">@(food ? KuryeOps.Web.Services.Food.FoodDisplay.StatusLabel(ctx, d.Status) : d.StatusLabel)</span>
         </div>
-        <p class="cr-addr lg">@d.AddressLine</p>
+        @if (food)
+        {
+            <p class="cr-pickup">@ctx["food.courier.badge"]</p>
+            <p class="cr-addr" data-food-restaurant @(d.GoToRestaurant ? "data-food-goto" : null)><small class="cr-lbl">@ctx["food.map.restaurant"]</small>@d.Restaurant, @d.RestaurantAddress</p>
+            <p class="cr-addr lg" data-food-address><small class="cr-lbl">@ctx["food.map.address"]</small>@d.AddressLine</p>
+        }
+        else
+        {
+            <p class="cr-addr lg">@d.AddressLine</p>
+        }
         <p class="cr-meta">
             <span>@d.CustomerName · @d.ZoneName</span>
             @if (d.DistanceKm is { } km)
             {
-                <span>@km.ToString("0.0") km@(d.EtaMinutes is { } e ? $" · ~{e} dk" : "")</span>
+                <span>@km.ToString("0.0") km@(d.EtaMinutes is { } e ? " · " + ctx.F("food.courier.eta", e) : "")</span>
             }
         </p>
-        @if (d.FoodNo is not null)
-        {
-            <p class="cr-pickup">@ctx["food.courier.badge"]</p>
-            @if (d.GoToRestaurant)
-            {
-                <p class="cr-pickup" data-food-goto>@ctx.F("food.courier.goto", d.Restaurant, d.RestaurantAddress)</p>
-            }
-        }
+        @if (food) { }
         else if (Model.PickupName is not null)
         {
             <p class="cr-pickup">Önce teslim al: <b>@Model.PickupName</b>@(Model.MerchantName is null ? "" : $" ({Model.MerchantName})")</p>

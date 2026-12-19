@@ -52,6 +52,16 @@ public sealed class FoodOrderSync(KuryeOpsDbContext db, IServiceProvider service
                 changed = false;
                 break;
         }
+        // Elle ilerletmede (kurye düğmesi ya da "kurye adına") konum yeni bacağın başına oturur: siparişi alan kurye restoranda,
+        // teslim eden kurye müşteri adresindedir. Sunumda gerçek yol süresi beklenmez; atama da bu konumu görür.
+        if (changed && toStatus is DeliveryStatuses.PickedUp or DeliveryStatuses.Delivered && order.FoodCourierId is { } fcId)
+        {
+            var cid = await db.FoodCouriers.Where(c => c.FoodCourierId == fcId).Select(c => c.CourierId).FirstAsync(ct);
+            var point = toStatus == DeliveryStatuses.PickedUp
+                ? await db.Restaurants.Where(r => r.RestaurantId == order.RestaurantId).Select(r => new { r.Lat, r.Lng }).FirstAsync(ct)
+                : new { order.Lat, order.Lng };
+            db.CourierLocations.Add(new Models.Entities.CourierLocation { CourierId = cid, Lat = point.Lat, Lng = point.Lng, RecordedAt = now });
+        }
         if (changed) await db.SaveChangesAsync(ct);
 
         if (toStatus is DeliveryStatuses.Delivered or DeliveryStatuses.Failed or DeliveryStatuses.Cancelled)

@@ -125,7 +125,7 @@
                                 @if (o.Searching) { <span class="fd-chip wait">@tx["food.searching"]</span> }
                             </td>
                             <td data-label="@tx["food.col.courier"]">@(o.CourierName ?? "-")</td>
-                            <td class="num" data-label="@tx["food.col.distance"]">@(o.CourierKm is { } km ? km.ToString("0.0", tx.Culture) + " km" : "-")</td>
+                            <td class="num" data-label="@tx["food.col.distance"]">@(o.CourierKm is { } km ? km.ToString("0.0", tx.Culture) + " km" : "-")@if (o.EtaMinutes is { } em) { <div class="fd-items">@tx.F("food.courier.eta", em)</div> }</td>
                             <td data-label="@tx["food.col.district"]">@o.District</td>
                             <td class="num" data-label="@tx["food.col.promised"]">@(o.PromisedAt?.ToString("HH:mm") ?? "-") @if (o.Late) { <span class="fd-chip bad">@tx["food.late"]</span> }</td>
                         </tr>

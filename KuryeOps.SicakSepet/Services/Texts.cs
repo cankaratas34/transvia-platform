@@ -80,6 +80,8 @@ public static class Texts
         ["order.courier"] = ("Kurye", "Courier"),
         ["order.courier_none"] = ("Henüz atanmadı", "Not assigned yet"),
         ["order.eta"] = ("Tahmini teslim yaklaşık {0}", "Estimated delivery around {0}"),
+        ["order.eta_min"] = ("Tahmini varış ~{0} dk", "Estimated arrival ~{0} min"),
+        ["order.eta_soon"] = ("{0} dk içinde kapıda", "At your door in {0} min"),
         ["order.eta_note"] = ("Saat yaklaşıktır; trafik ve hazırlık süresine göre değişebilir.", "The time is an estimate; it can change with traffic and preparation."),
         ["order.delivered_at"] = ("Teslim edildi: {0}", "Delivered: {0}"),
         ["order.cancelled"] = ("Sipariş iptal edildi. Sebep: {0}", "The order was cancelled. Reason: {0}"),

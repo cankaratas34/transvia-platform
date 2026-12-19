@@ -158,6 +158,42 @@ public class FoodDisplayTests
     }
 
     [Fact]
+    public async Task Tracking_Data_Has_Restaurant_And_Address_Markers_And_Only_The_Current_Leg()
+    {
+        var c = await StartAsync();
+        var placed = await Place(c.Host);
+        var order = c.Host.Db.Orders.AsNoTracking().Single(o => o.OrderId == placed.OrderId);
+
+        // Sipariş alındı: restoran ve teslimat adresi var, kurye ve çizgi yok.
+        var (_, json, _) = await c.Host.GetAsync($"/t/{order.TrackingToken}/data", "");
+        using (var doc = System.Text.Json.JsonDocument.Parse(json))
+        {
+            var m = doc.RootElement;
+            Assert.True(m.GetProperty("isFood").GetBoolean());
+            Assert.Equal(40.985, m.GetProperty("restaurant")[0].GetDouble());
+            Assert.Equal("Közcü", m.GetProperty("restaurantName").GetString());
+            Assert.Equal(System.Text.Json.JsonValueKind.Null, m.GetProperty("courier").ValueKind);
+            Assert.Equal(System.Text.Json.JsonValueKind.Null, m.GetProperty("leg").ValueKind);
+            Assert.Equal(System.Text.Json.JsonValueKind.Null, m.GetProperty("route").ValueKind);
+            Assert.Equal("Restoran", m.GetProperty("texts").GetProperty("map.restaurant").GetString());
+            Assert.Equal("Teslimat adresi", m.GetProperty("texts").GetProperty("map.address").GetString());
+        }
+
+        // Kurye atandı: kurye işareti ve kurye → restoran çizgisi.
+        await c.Host.Services<FoodOrderService>().AcceptAsync(placed.TrackingNo, 20, new FoodScope(true, null, null, Roles.Admin), "t");
+        (_, json, _) = await c.Host.GetAsync($"/t/{order.TrackingToken}/data", "");
+        using (var doc = System.Text.Json.JsonDocument.Parse(json))
+        {
+            var m = doc.RootElement;
+            Assert.Equal(System.Text.Json.JsonValueKind.Array, m.GetProperty("courier").GetProperty("position").ValueKind);
+            var leg = m.GetProperty("leg");
+            Assert.Equal(2, leg.GetArrayLength());
+            Assert.Equal(40.985, leg[1][0].GetDouble());
+            Assert.DoesNotContain("KO-", json);
+        }
+    }
+
+    [Fact]
     public async Task Tracking_Page_In_English_Uses_The_English_Food_Texts()
     {
         var c = await StartAsync();

@@ -529,5 +529,9 @@
   "food.trk.auto": "refreshes automatically",
   "food.trk.courier": "Courier",
   "food.trk.map": "Delivery map",
-  "food.courier.flash": "{0}: {1}."
+  "food.courier.flash": "{0}: {1}.",
+  "food.map.restaurant": "Restaurant",
+  "food.map.address": "Delivery address",
+  "food.map.courier": "Courier",
+  "food.courier.eta": "~{0} min"
 }

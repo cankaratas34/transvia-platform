@@ -17,8 +17,11 @@ public sealed class CourierWorkService(
     IRouteService routes,
     TimeProvider clock,
     CourierSimulationOptions demo,
-    KuryeOps.Web.Services.Realtime.IRealtimePublisher? realtime = null) : ICourierWorkService
+    KuryeOps.Web.Services.Realtime.IRealtimePublisher? realtime = null,
+    KuryeOps.Web.Services.Food.FoodOptions? foodOptions = null) : ICourierWorkService
 {
+    private KuryeOps.Web.Services.Food.FoodLiveService Live => new(db, clock, foodOptions, demo);
+
     internal const string NotFound = "Teslimat bulunamadı.";
     internal const string ReasonRequired = "Teslim edilemedi için bir neden seçin.";
 
@@ -61,6 +64,18 @@ public sealed class CourierWorkService(
         var destination = Destination(row);
         var pickup = Pickup(row);
 
+        // Yemek: takip sayfasıyla aynı işaretler (restoran, teslimat adresi, kurye) ve yalnızca geçerli bacak, düz çizgi.
+        var foodLive = row.FoodNo is null ? null : await Live.ForOrderAsync(row.OrderId, ct);
+        if (foodLive is not null)
+        {
+            double[] P(GeoPoint g) => [Math.Round(g.Lat, 5), Math.Round(g.Lng, 5)];
+            var (foodNext, foodFail, foodReasons, foodEvents) = await ActionsAsync(row, deliveryId, ct);
+            return new CourierDeliveryDetailVm(
+                summary, row.MerchantName, row.RestaurantName, P(foodLive.Restaurant), P(foodLive.Customer),
+                foodLive.Courier is { } fc ? P(fc) : null,
+                foodLive.Leg?.Select(P).ToList() ?? [], foodNext, foodFail, foodReasons, foodEvents, IsFood: true);
+        }
+
         // Rota: teslim almadan önce depo üzerinden, sonra doğrudan adrese.
         var waypoints = new List<GeoPoint>();
         if (position is { } p) waypoints.Add(p);
@@ -73,10 +88,22 @@ public sealed class CourierWorkService(
             route = r.Points.Select(x => new[] { Math.Round(x.Lat, 5), Math.Round(x.Lng, 5) }).ToList();
         }
 
+        var (next, canFail, reasons, events) = await ActionsAsync(row, deliveryId, ct);
+        return new CourierDeliveryDetailVm(
+            summary, row.MerchantName, pickup is null ? null : row.HubName,
+            pickup is { } pk ? [pk.Lat, pk.Lng] : null,
+            [destination.Lat, destination.Lng],
+            position is { } pos ? [pos.Lat, pos.Lng] : null,
+            route, next, canFail, reasons, events);
+    }
+
+    private async Task<(CourierAction? Next, bool CanFail, IReadOnlyList<FailureReasonOption> Reasons, IReadOnlyList<CourierEventVm> Events)> ActionsAsync(
+        Row row, int deliveryId, CancellationToken ct)
+    {
         var allowed = await machine.AllowedNextAsync(row.OrderId, Roles.Courier, ct);
         var next = allowed.Where(ActionLabels.ContainsKey).Select(c => new CourierAction(c, ActionLabels[c])).FirstOrDefault();
         var canFail = allowed.Contains(DeliveryStatuses.Failed);
-        var reasons = canFail
+        IReadOnlyList<FailureReasonOption> reasons = canFail
             ? await db.FailureReasons.AsNoTracking().OrderBy(f => f.ReasonName).Select(f => new FailureReasonOption(f.FailureReasonId, f.ReasonName)).ToListAsync(ct)
             : [];
         var events = await db.DeliveryEvents.AsNoTracking()
@@ -84,13 +111,7 @@ public sealed class CourierWorkService(
             .OrderBy(e => e.CreatedAt).ThenBy(e => e.DeliveryEventId)
             .Select(e => new { e.CreatedAt, e.NewStatus, e.OldStatus, e.Note })
             .ToListAsync(ct);
-
-        return new CourierDeliveryDetailVm(
-            summary, row.MerchantName, pickup is null ? null : row.FoodNo is not null ? row.RestaurantName : row.HubName,
-            pickup is { } pk ? [pk.Lat, pk.Lng] : null,
-            [destination.Lat, destination.Lng],
-            position is { } pos ? [pos.Lat, pos.Lng] : null,
-            route, next, canFail, reasons,
+        return (next, canFail, reasons,
             events.Select(e => new CourierEventVm(e.CreatedAt, DeliveryStatuses.DisplayName(e.NewStatus), e.Note, e.NewStatus, e.OldStatus)).ToList());
     }
 
@@ -131,11 +152,16 @@ public sealed class CourierWorkService(
         return result;
     }
 
+    public async Task<bool> IsFoodCourierAsync(string userId, CancellationToken ct = default) =>
+        await CourierAsync(userId, ct) is { } c && await db.FoodCouriers.AnyAsync(f => f.CourierId == c.CourierId, ct);
+
     public async Task<bool> ReportLocationAsync(string userId, double lat, double lng, CancellationToken ct = default)
     {
         if (!double.IsFinite(lat) || !double.IsFinite(lng) || lat is < -90 or > 90 || lng is < -180 or > 180) return false;
         var courier = await CourierAsync(userId, ct);
         if (courier is null) return false;
+        // Yemek kuryesinin konumu duruma göre hesaplanır (FoodLiveService); cihazdan gelen konum kaydedilmez, yok sayılır.
+        if (await db.FoodCouriers.AnyAsync(f => f.CourierId == courier.CourierId, ct)) return true;
 
         var now = Now();
         db.CourierLocations.Add(new Models.Entities.CourierLocation
@@ -245,7 +271,13 @@ public sealed class CourierWorkService(
         double? km = null;
         int? eta = null;
         var now = Now();
-        if (position is { } from)
+        // Yemek: kalan yol ve süre takip sayfasıyla aynı hesap (FoodLiveService), trafik ve demo hız çarpanı yok.
+        if (r.FoodNo is not null && await Live.ForOrderAsync(r.OrderId, ct) is { } food)
+        {
+            km = food.RemainingKm is { } rk ? Math.Round(rk, 1) : null;
+            eta = food.EtaMinutes;
+        }
+        else if (position is { } from)
         {
             var points = new List<GeoPoint> { from };
             if (Pickup(r) is { } pickup) points.Add(pickup);

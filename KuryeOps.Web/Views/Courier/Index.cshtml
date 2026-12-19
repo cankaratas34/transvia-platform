@@ -41,16 +41,21 @@
                             <b>@d.DisplayNo</b>
                             <span class="cr-badge st-@d.Status.ToLowerInvariant()">@(d.FoodNo is null ? d.StatusLabel : KuryeOps.Web.Services.Food.FoodDisplay.StatusLabel(ctx, d.Status))</span>
                         </span>
-                        @if (d.GoToRestaurant)
+                        @if (d.FoodNo is not null)
                         {
-                            <span class="cr-addr" data-food-goto>@ctx.F("food.courier.goto", d.Restaurant, d.RestaurantAddress)</span>
+                            @* Yemek: iki adres etiketli (madde 11). Siparişi almadan önce restoran üstte vurgulu. *@
+                            <span class="cr-addr" data-food-restaurant @(d.GoToRestaurant ? "data-food-goto" : null)><small class="cr-lbl">@ctx["food.map.restaurant"]</small>@d.Restaurant, @d.RestaurantAddress</span>
+                            <span class="cr-addr" data-food-address><small class="cr-lbl">@ctx["food.map.address"]</small>@d.AddressLine</span>
                         }
-                        <span class="cr-addr">@d.AddressLine</span>
+                        else
+                        {
+                            <span class="cr-addr">@d.AddressLine</span>
+                        }
                         <span class="cr-meta">
                             <span>@d.CustomerName · @d.ZoneName</span>
                             @if (d.DistanceKm is { } km)
                             {
-                                <span>@km.ToString("0.0") km@(d.EtaMinutes is { } e ? $" · ~{e} dk" : "")</span>
+                                <span>@km.ToString("0.0") km@(d.EtaMinutes is { } e ? " · " + ctx.F("food.courier.eta", e) : "")</span>
                             }
                         </span>
                         @if (d.PromisedAt is { } p)

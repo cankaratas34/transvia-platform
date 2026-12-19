@@ -18,7 +18,8 @@ public sealed class TrackingService(
     IRouteService routes,
     TimeProvider clock,
     CourierSimulationOptions demo,
-    KuryeOps.Web.Services.Site.IPanelText? panelText = null) : ITrackingService
+    KuryeOps.Web.Services.Site.IPanelText? panelText = null,
+    FoodOptions? foodOptions = null) : ITrackingService
 {
     private readonly KuryeOps.Web.Services.Site.IPanelText text = panelText ?? new KuryeOps.Web.Services.Site.PanelText();
 
@@ -86,7 +87,7 @@ public sealed class TrackingService(
 
         // Yemek siparişi (Sıcak Sepet): numara, adımlar ve hareketler yemek dilinde (FoodTracking).
         var food = await db.FoodOrders.AsNoTracking().Where(f => f.OrderId == o.OrderId)
-            .Select(f => new { f.TrackingNo, f.Status, f.PrepMinutes })
+            .Select(f => new { f.TrackingNo, f.Status, f.PrepMinutes, f.Restaurant.RestaurantName })
             .FirstOrDefaultAsync(ct);
 
         var now = TrTime.Now(clock);
@@ -111,7 +112,7 @@ public sealed class TrackingService(
 
         if (delivery?.CourierId is { } courierId && delivery.CourierName is not null && stepIndex >= 2 && o.Status != DeliveryStatuses.Packed)
         {
-            if (moving)
+            if (moving && food is null)
             {
                 var loc = await db.CourierLocations.AsNoTracking()
                     .Where(l => l.CourierId == courierId)
@@ -149,6 +150,15 @@ public sealed class TrackingService(
         if (food is not null)
         {
             var tx = text.For(lang);
+            // Konum ve süre tek kaynaktan (FoodLiveService): cihaz konumu ve kargo trafik tahmini kullanılmaz.
+            var live = await new FoodLiveService(db, clock, foodOptions, demo).ForOrderAsync(o.OrderId, ct);
+            double[] P(GeoPoint p) => [Math.Round(p.Lat, 5), Math.Round(p.Lng, 5)];
+            courier = live?.Courier is { } cp && live.CourierName is { } cn ? new TrackingCourier(ShortName(cn), null, P(cp)) : null;
+            var done = food.Status is FoodStatuses.Delivered or FoodStatuses.Cancelled;
+            etaMinutes = done ? null : live?.EtaMinutes;
+            expected = food.Status == FoodStatuses.Delivered ? deliveredAt
+                : food.Status == FoodStatuses.Cancelled ? null
+                : etaMinutes is { } em ? now.AddMinutes(em) : o.PromisedAt;
             var foodSteps = events
                 .Select(e => (Step: FoodDisplay.StepOf(e.NewStatus), e.CreatedAt))
                 .Where(x => x.Step is not null)
@@ -157,7 +167,7 @@ public sealed class TrackingService(
             var foodIndex = food.Status == FoodStatuses.Cancelled
                 ? (foodSteps.Count == 0 ? 0 : foodSteps.Keys.Max())
                 : FoodStatuses.StepOf(food.Status) - 1;
-            var facts = new FoodEventFacts(food.PrepMinutes, courier?.Name, null);
+            var facts = new FoodEventFacts(food.PrepMinutes, courier?.Name ?? (live?.CourierName is { } n0 ? ShortName(n0) : null), live?.CourierStartKm);
             var foodEvents = events
                 .Select(e => (e.CreatedAt, e.NewStatus, Label: FoodDisplay.EventLabel(tx, e.OldStatus, e.NewStatus, facts)))
                 .Where(e => e.Label is not null)
@@ -179,8 +189,10 @@ public sealed class TrackingService(
                 food.TrackingNo, o.Merchant, o.Accent ?? DefaultAccent, o.Status, label, o.IsFinal, problem,
                 FoodDisplay.StepLabels(tx).Select((l, i) => new TrackingStep(l, foodSteps.TryGetValue(i, out var at) ? at : null)).ToList(),
                 Math.Max(0, foodIndex), foodEvents, etaMinutes, expected, deliveredAt, courier,
-                [Math.Round(destination.Lat, 5), Math.Round(destination.Lng, 5)], o.ZoneName, route, routeSource, now,
+                live is null ? [Math.Round(destination.Lat, 5), Math.Round(destination.Lng, 5)] : P(live.Customer), o.ZoneName, null, null, now,
                 IsFood: true, DisplayNo: OrderNumbers.DisplayOrderNumber(o.OrderNo, food.TrackingNo), Headline: headline, Sub: sub,
+                Restaurant: live is null ? null : P(live.Restaurant), RestaurantName: food.RestaurantName,
+                Leg: done ? null : live?.Leg?.Select(P).ToList(),
                 Texts: TrackingTexts(tx));
         }
 

@@ -46,7 +46,8 @@ public sealed record CourierDeliveryDetailVm(
     CourierAction? Next,
     bool CanFail,
     IReadOnlyList<FailureReasonOption> FailureReasons,
-    IReadOnlyList<CourierEventVm> Events);
+    IReadOnlyList<CourierEventVm> Events,
+    bool IsFood = false);
 
 /// <summary>Kurye mobil ekranının işleri: yalnızca oturumdaki kullanıcıya (Couriers.UserId) bağlı teslimatlar.</summary>
 public interface ICourierWorkService
@@ -62,4 +63,7 @@ public interface ICourierWorkService
 
     /// <summary>Tarayıcıdan gelen konumu kaydeder; geçersiz koordinat ya da kurye kaydı yoksa false.</summary>
     Task<bool> ReportLocationAsync(string userId, double lat, double lng, CancellationToken ct = default);
+
+    /// <summary>Yemek kuryesi mi: konumu duruma göre hesaplanır, "Konumumu paylaş" gösterilmez.</summary>
+    Task<bool> IsFoodCourierAsync(string userId, CancellationToken ct = default) => Task.FromResult(false);
 }

@@ -23,6 +23,12 @@
     {
         <p class="flash ok">@t.F("order.delivered_at", d.ToString("HH:mm"))</p>
     }
+    else if (o.EtaMinutes is { } eta)
+    {
+        @* Transvia takip sayfası ve kurye ekranıyla aynı hesap: en az 1 dk, 5 dk ve altında "kapıda". *@
+        <p><b>@(eta <= 5 ? t.F("order.eta_soon", eta) : t.F("order.eta_min", eta))</b></p>
+        <p class="mut">@t["order.eta_note"]</p>
+    }
     else if (o.PromisedAt is { } p)
     {
         <p><b>@t.F("order.eta", p.ToString("HH:mm"))</b></p>

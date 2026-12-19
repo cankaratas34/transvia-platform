@@ -22,7 +22,7 @@ public sealed record Customer(string Email, string FullName, string Phone, strin
 public sealed record OrderLine(string Name, int Quantity, decimal UnitPrice);
 public sealed record FoodOrder(string TrackingNo, string Status, int Step, string RestaurantCode, string RestaurantName, string RestaurantAddress,
     string District, string Neighborhood, string AddressLine, string Phone, string? CourierFirstName, DateTime CreatedAt, DateTime? PromisedAt,
-    DateTime? DeliveredAt, string? CancelReason, decimal Total, List<OrderLine> Items);
+    DateTime? DeliveredAt, string? CancelReason, decimal Total, List<OrderLine> Items, int? EtaMinutes = null, string? TrackingToken = null);
 
 /// <summary>Sonuç: başarılıysa Value; değilse ErrorKey (Texts anahtarı). İstemci istisna fırlatmaz.</summary>
 public sealed record ApiResult<T>(T? Value, string? ErrorKey, HttpStatusCode? Status = null)

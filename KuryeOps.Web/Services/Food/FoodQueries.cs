@@ -14,13 +14,14 @@ public sealed record FoodCustomerDto(string Email, string FullName, string Phone
 public sealed record FoodOrderLineDto(string Name, int Quantity, decimal UnitPrice);
 public sealed record FoodOrderDto(string TrackingNo, string Status, int Step, string RestaurantCode, string RestaurantName,
     string RestaurantAddress, string District, string Neighborhood, string AddressLine, string Phone, string? CourierFirstName,
-    DateTime CreatedAt, DateTime? PromisedAt, DateTime? DeliveredAt, string? CancelReason, decimal Total, IReadOnlyList<FoodOrderLineDto> Items);
+    DateTime CreatedAt, DateTime? PromisedAt, DateTime? DeliveredAt, string? CancelReason, decimal Total, IReadOnlyList<FoodOrderLineDto> Items,
+    int? EtaMinutes = null, string? TrackingToken = null);
 
 /// <summary>
 /// Sıcak Sepet sitesinin okuduğu veriler (yemek API'si). Hepsi firmaya bağlıdır: anahtarın firmasının restoranları dışında
 /// hiçbir şey görünmez. Müşterinin siparişi yalnızca kendi e-postasıyla okunur; başka müşterinin siparişi 404.
 /// </summary>
-public sealed class FoodQueries(KuryeOpsDbContext db)
+public sealed class FoodQueries(KuryeOpsDbContext db, FoodLiveService? live = null)
 {
     public async Task<bool> ModuleEnabledAsync(int merchantId, CancellationToken ct) =>
         await db.Merchants.AsNoTracking().AnyAsync(m => m.MerchantId == merchantId && m.FoodModuleEnabled == true, ct);
@@ -78,7 +79,8 @@ public sealed class FoodQueries(KuryeOpsDbContext db)
         var rows = await q.OrderByDescending(f => f.CreatedAt).Take(50)
             .Select(f => new
             {
-                f.TrackingNo, f.Status, f.Restaurant.Code, f.Restaurant.RestaurantName,
+                f.FoodOrderId, f.TrackingNo, f.Status, f.Restaurant.Code, f.Restaurant.RestaurantName,
+                Token = f.Order != null ? f.Order.TrackingToken : null,
                 RestaurantHood = f.Restaurant.FoodNeighborhood.NeighborhoodName, RestaurantDistrict = f.Restaurant.FoodNeighborhood.FoodDistrict.DistrictName,
                 District = f.FoodNeighborhood.FoodDistrict.DistrictName, Hood = f.FoodNeighborhood.NeighborhoodName, f.AddressLine,
                 f.FoodCustomer.Phone, Courier = f.FoodCourier != null ? f.FoodCourier.Courier.FullName : null,
@@ -86,9 +88,13 @@ public sealed class FoodQueries(KuryeOpsDbContext db)
                 Items = f.FoodOrderItems.OrderBy(i => i.FoodOrderItemId).Select(i => new FoodOrderLineDto(i.ItemName, i.Quantity, i.UnitPrice)).ToList()
             })
             .ToListAsync(ct);
+        // Kalan süre takip sayfası ve kurye ekranıyla aynı hesap (FoodLiveService); kapanmış siparişte yok.
+        var open = rows.Where(r => r.Status is not (FoodStatuses.Delivered or FoodStatuses.Cancelled)).Select(r => r.FoodOrderId).ToList();
+        var states = live is null || open.Count == 0 ? new Dictionary<int, FoodLiveState>() : await live.ForFoodOrdersAsync(open, ct);
         return rows.Select(r => new FoodOrderDto(r.TrackingNo, r.Status, FoodStatuses.StepOf(r.Status), r.Code, r.RestaurantName,
                 $"{r.RestaurantHood}, {r.RestaurantDistrict}", r.District, r.Hood, r.AddressLine, r.Phone, FirstName(r.Courier),
-                r.CreatedAt, r.PromisedAt, r.DeliveredAt, r.CancelReason, r.TotalAmount, r.Items))
+                r.CreatedAt, r.PromisedAt, r.DeliveredAt, r.CancelReason, r.TotalAmount, r.Items,
+                states.GetValueOrDefault(r.FoodOrderId)?.EtaMinutes, r.Token))
             .ToList();
     }
 

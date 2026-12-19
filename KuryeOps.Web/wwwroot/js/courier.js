@@ -89,6 +89,23 @@
     const map = L.map(mapEl, { zoomControl: false }).setView(cfg.destination, 14);
     window.KuryeOpsTiles(map);
     const accent = getComputedStyle(document.documentElement).getPropertyValue('--a').trim();
+    if (cfg.food) {
+      // Yemek: takip sayfasıyla aynı işaretler ve etiketler; çizgi yalnızca geçerli bacak (düz).
+      const lb = cfg.labels || {};
+      const tip = { permanent: true, direction: 'top', offset: [0, -10], className: 'cr-label', opacity: 1 };
+      const all = [cfg.destination, cfg.pickup];
+      L.marker(cfg.destination, { icon: L.divIcon({ className: '', html: '<div class="cr-pin"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), title: lb.address }).addTo(map).bindTooltip(lb.address, tip);
+      L.marker(cfg.pickup, { icon: L.divIcon({ className: '', html: '<div class="cr-hub"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), title: lb.restaurant }).addTo(map)
+        .bindTooltip(cfg.pickupName ? lb.restaurant + ' · ' + cfg.pickupName : lb.restaurant, tip);
+      if (cfg.position) {
+        all.push(cfg.position);
+        L.marker(cfg.position, { icon: L.divIcon({ className: '', html: '<div class="cr-me"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), title: lb.courier }).addTo(map);
+      }
+      if (cfg.route && cfg.route.length > 1)
+        L.polyline(cfg.route, { color: accent, weight: 4, opacity: .9, lineCap: 'round', dashArray: '6 8' }).addTo(map);
+      map.fitBounds(L.latLngBounds(all), { padding: [36, 36], maxZoom: 16 });
+      return;
+    }
     const pts = [cfg.destination];
     L.marker(cfg.destination, { icon: L.divIcon({ className: '', html: '<div class="cr-pin"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), title: 'Teslimat adresi' }).addTo(map);
     if (cfg.pickup) {

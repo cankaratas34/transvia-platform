@@ -22,6 +22,10 @@
 .cr-row b { font-weight: 500; font-variant-numeric: tabular-nums; }
 .cr-addr { font-size: var(--fs-lg); line-height: 1.35; }
 .cr-addr.lg { font-size: var(--fs-2xl); margin: 8px 0 4px; }
+.cr-lbl { display: block; font-size: var(--fs-xs); color: var(--mut); }
+.leaflet-tooltip.cr-label { padding: 2px 8px; border: 0; border-radius: var(--r-pill); background: var(--bg); color: var(--ink); font-size: var(--fs-xs); box-shadow: none; }
+.leaflet-tooltip.cr-label::before { display: none; }
+.cr-addr[data-food-goto] .cr-lbl { color: var(--a); }
 .cr-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--mut); font-size: var(--fs-sm); margin: 0; }
 .cr-due { font-size: var(--fs-sm); color: var(--mut); margin: 4px 0 0; }
 .cr-due.late { color: var(--bad); }

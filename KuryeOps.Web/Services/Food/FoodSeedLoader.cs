@@ -26,8 +26,11 @@ public sealed class FoodSeedLoader(
     FoodOrderService food,
     IOrderStateMachine machine,
     TimeProvider clock,
-    ILogger<FoodSeedLoader> logger)
+    ILogger<FoodSeedLoader> logger,
+    FoodOptions? foodOptions = null)
 {
+    private double Speed => (foodOptions ?? new FoodOptions()).Speed;
+
     public const int HistoryNumberBase = 10000;
 
     /// <summary>
@@ -392,6 +395,7 @@ public sealed class FoodSeedLoader(
             // Zamanlar "minutesAgo"ya göre: yalnızca bu çalıştırmada eklenen satır.
             var row = await db.FoodOrders.Include(f => f.Restaurant).Include(f => f.Order).FirstAsync(f => f.TrackingNo == s.No, ct);
             Anchor(row, s.MinutesAgo, ShowcaseBufferMinutes);
+            await RetimeEventsAsync(row, ct);
             await db.SaveChangesAsync(ct);
         }
     }
@@ -406,7 +410,11 @@ public sealed class FoodSeedLoader(
         var minutes = list.ToDictionary(s => s.No, s => s.MinutesAgo);
         var rows = await db.FoodOrders.Include(f => f.Restaurant).Include(f => f.Order)
             .Where(f => minutes.Keys.Contains(f.TrackingNo)).OrderBy(f => f.TrackingNo).ToListAsync(ct);
-        foreach (var row in rows) Anchor(row, minutes[row.TrackingNo], bufferMinutes);
+        foreach (var row in rows)
+        {
+            Anchor(row, minutes[row.TrackingNo], bufferMinutes);
+            await RetimeEventsAsync(row, ct);
+        }
 
         var orderIds = rows.Where(r => r.OrderId != null).Select(r => r.OrderId!.Value).ToList();
         db.Incidents.RemoveRange(await db.Incidents
@@ -431,7 +439,8 @@ public sealed class FoodSeedLoader(
         if (row.PickedUpAt is not null) row.PickedUpAt = Min(created.AddMinutes(2 + prep), now.AddMinutes(-1));
         if (row.DeliveredAt is not null) row.DeliveredAt = Min(created.AddMinutes(2 + prep + 12), now.AddMinutes(-1));
         var km = GeoPoint.DistanceKm(new GeoPoint((double)row.Restaurant.Lat, (double)row.Restaurant.Lng), new GeoPoint((double)row.Lat, (double)row.Lng));
-        var promised = created.AddMinutes(2 + prep + FoodCourierPicker.TravelMinutes(km));
+        // Söz: kabul + hazırlık + restorandan müşteriye yol + 10 dk (FoodMotion, canlı siparişle aynı kural).
+        var promised = FoodMotion.PromisedAt(created.AddMinutes(2), prep, km, Speed);
         // Açık vitrin siparişi sunum boyunca "Gecikti" görünmesin.
         if (FoodStatuses.Open.Contains(row.Status) && promised < now.AddMinutes(bufferMinutes)) promised = now.AddMinutes(bufferMinutes);
         row.PromisedAt = promised;
@@ -440,6 +449,39 @@ public sealed class FoodSeedLoader(
             order.CreatedAt = created;
             order.PromisedAt = promised;
         }
+    }
+
+    /// <summary>
+    /// Vitrin siparişinin hareket ve teslimat saatlerini yeni zamanlara taşır: takip sayfası doğru saatleri gösterir, kuryenin konumu
+    /// (FoodLiveService, bacağın başladığı hareket saatine göre) dünkü saatten hesaplanmaz.
+    /// </summary>
+    private async Task RetimeEventsAsync(FoodOrder row, CancellationToken ct)
+    {
+        if (row.OrderId is not { } orderId) return;
+        var now = Now();
+        var accepted = row.AcceptedAt ?? row.CreatedAt.AddMinutes(2);
+        var assigned = Min(accepted.AddMinutes(1), now.AddMinutes(-1));
+        var departed = row.PickedUpAt is { } pu ? Min(pu.AddMinutes(1), now.AddMinutes(-1)) : now;
+        var at = new Dictionary<string, DateTime>
+        {
+            [DeliveryStatuses.Created] = row.CreatedAt,
+            [DeliveryStatuses.Preparing] = accepted,
+            [DeliveryStatuses.Packed] = assigned,
+            [DeliveryStatuses.Assigned] = assigned,
+            [DeliveryStatuses.PickedUp] = row.PickedUpAt ?? now,
+            [DeliveryStatuses.OnTheWay] = departed,
+            [DeliveryStatuses.Delivered] = row.DeliveredAt ?? now
+        };
+        var deliveries = await db.Deliveries.Where(d => d.OrderId == orderId).ToListAsync(ct);
+        foreach (var d in deliveries)
+        {
+            if (d.AssignedAt is not null) d.AssignedAt = assigned;
+            if (d.PickedUpAt is not null) d.PickedUpAt = row.PickedUpAt ?? d.PickedUpAt;
+            if (d.DeliveredAt is not null) d.DeliveredAt = row.DeliveredAt ?? d.DeliveredAt;
+        }
+        var ids = deliveries.Select(d => d.DeliveryId).ToList();
+        foreach (var e in await db.DeliveryEvents.Where(e => ids.Contains(e.DeliveryId)).ToListAsync(ct))
+            if (at.TryGetValue(e.NewStatus, out var t)) e.CreatedAt = t;
     }
 
     private static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;

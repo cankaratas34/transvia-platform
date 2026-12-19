@@ -253,7 +253,10 @@ public class FoodFlowTests
         var o = await Place(f);
         await f.Food.AcceptAsync(o.TrackingNo, null, f.Admin, "x");
         Assert.True((await f.Machine.TransitionAsync(o.OrderId!.Value, DeliveryStatuses.PickedUp, Roles.Courier, "k", null)).Ok);
-        Assert.Empty(f.Db.CourierLocations);
+        // Elle "Siparişi aldı": kurye restorana oturur (yeni bacağın başı).
+        var restaurant = f.Db.Restaurants.AsNoTracking().Single(r => r.Code == "YR-A01");
+        var snapped = Assert.Single(f.Db.CourierLocations.AsNoTracking());
+        Assert.Equal((restaurant.Lat, restaurant.Lng), (snapped.Lat, snapped.Lng));
 
         var services = new ServiceCollection();
         services.AddLogging();
@@ -276,12 +279,11 @@ public class FoodFlowTests
         if (frozen)
         {
             Assert.Equal(FoodStatuses.PickedUp, f.Db.FoodOrders.AsNoTracking().Single().Status);
-            Assert.Empty(f.Db.CourierLocations);
+            Assert.Single(f.Db.CourierLocations);
             return;
         }
         Assert.Equal(FoodStatuses.OnTheWay, f.Db.FoodOrders.AsNoTracking().Single().Status);
-        var restaurant = f.Db.Restaurants.AsNoTracking().Single(r => r.Code == "YR-A01");
-        var first = f.Db.CourierLocations.AsNoTracking().OrderBy(l => l.CourierLocationId).First();
+        var first = f.Db.CourierLocations.AsNoTracking().OrderBy(l => l.CourierLocationId).Skip(1).First();
         Assert.True(KuryeOps.Web.Services.GeoPoint.DistanceKm(new((double)restaurant.Lat, (double)restaurant.Lng), new((double)first.Lat, (double)first.Lng)) < 0.5,
             "kurye restorandan yola çıkmalı");
     }

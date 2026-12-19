@@ -18,6 +18,16 @@ public sealed class CourierController(ICourierWorkService work, IRoutePlanner pl
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
+    /// <summary>Yemek kuryesinde "Konumumu paylaş" gizlenir (sunucu da konumu yok sayar).</summary>
+    public const string HideShareLocation = "HideShareLocation";
+
+    public override async Task OnActionExecutionAsync(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context,
+        Microsoft.AspNetCore.Mvc.Filters.ActionExecutionDelegate next)
+    {
+        ViewData[HideShareLocation] = await work.IsFoodCourierAsync(UserId, HttpContext.RequestAborted);
+        await next();
+    }
+
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {

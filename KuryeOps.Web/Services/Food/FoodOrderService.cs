@@ -36,8 +36,11 @@ public sealed class FoodOrderService(
     IAuditService audit,
     ITrackingLinks links,
     TimeProvider clock,
-    ILogger<FoodOrderService> logger)
+    ILogger<FoodOrderService> logger,
+    FoodOptions? foodOptions = null)
 {
+    private double Speed => (foodOptions ?? new FoodOptions()).Speed;
+
     public const int LiveNumberBase = 80000;
     public const int MinPrep = 5, MaxPrep = 120, MaxQuantity = 20;
     public const string RejectReason = "Restoran reddetti";
@@ -88,7 +91,8 @@ public sealed class FoodOrderService(
             RestaurantId = restaurant.RestaurantId,
             Status = FoodStatuses.Received,
             CreatedAt = now,
-            PromisedAt = now.AddMinutes(restaurant.PrepMinutes + FoodCourierPicker.TravelMinutes(km)),
+            // Söz: hazırlık + restorandan müşteriye yol + 10 dk pay (FoodMotion; takip ve kurye ekranındaki süreyle aynı hesap).
+            PromisedAt = FoodMotion.PromisedAt(now, restaurant.PrepMinutes, km, Speed),
             FoodNeighborhoodId = hood.FoodNeighborhoodId,
             AddressLine = line,
             Lat = hood.Lat,
@@ -155,7 +159,7 @@ public sealed class FoodOrderService(
         order.Status = FoodStatuses.Preparing;
         order.AcceptedAt = now;
         order.PrepMinutes = prep;
-        order.PromisedAt = now.AddMinutes(prep + FoodCourierPicker.TravelMinutes(Km(order)));
+        order.PromisedAt = FoodMotion.PromisedAt(now, prep, Km(order), Speed);
         if (!await SaveAsync(ct)) return FoodResult.Fail(FoodError.Conflict, "food.err.order");
 
         if (order.OrderId is { } oid)
