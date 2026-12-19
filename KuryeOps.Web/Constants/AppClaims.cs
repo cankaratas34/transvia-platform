@@ -11,4 +11,7 @@ public static class AppClaims
 
     /// <summary>Firma yöneticisi ("true"): yeniden planlama gibi firma bildirimleri önce yöneticilere gider.</summary>
     public const string CompanyManager = "company_manager";
+
+    /// <summary>Restoran personelinin restoranı (Restaurants.RestaurantId). Yemek ekranı yalnızca bu restoranı gösterir.</summary>
+    public const string RestaurantId = "restaurant_id";
 }

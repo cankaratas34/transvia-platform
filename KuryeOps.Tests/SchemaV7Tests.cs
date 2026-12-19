@@ -17,7 +17,7 @@ public class SchemaV7Tests
         return Regex.Replace(text, @"--[^\n]*", "");
     }
 
-    [Theory, InlineData("scripts_v7_toplu.sql"), InlineData("scripts_v8_alici_telefon.sql"), InlineData("scripts_v9_tur3.sql")]
+    [Theory, InlineData("scripts_v7_toplu.sql"), InlineData("scripts_v8_alici_telefon.sql"), InlineData("scripts_v9_tur3.sql"), InlineData("scripts_v10_yemek.sql")]
     public void Script_Is_Additive_Only(string file)
     {
         var sql = ScriptText(file).ToUpperInvariant();
@@ -43,5 +43,9 @@ public class SchemaV7Tests
         Assert.NotNull(typeof(Order).GetProperty("RecipientPhone"));   // v8
         Assert.NotNull(typeof(TransportUnit).GetProperty("MerchantId"));   // v9
         Assert.NotNull(typeof(TransportUnit).GetProperty("IsHired"));
+        Assert.NotNull(typeof(Merchant).GetProperty("FoodModuleEnabled"));   // v10
+        foreach (var t in new[] { typeof(FoodDistrict), typeof(FoodNeighborhood), typeof(Restaurant), typeof(MenuItem), typeof(FoodCustomer), typeof(FoodCourier), typeof(FoodOrder), typeof(FoodOrderItem) })
+            Assert.NotNull(db.Model.FindEntityType(t));
+        Assert.True(db.Model.FindEntityType(typeof(FoodOrder))!.FindProperty(nameof(FoodOrder.Status))!.IsConcurrencyToken);
     }
 }

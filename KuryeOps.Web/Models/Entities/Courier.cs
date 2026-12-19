@@ -33,6 +33,8 @@ public partial class Courier
 
     public virtual ICollection<Delivery> Deliveries { get; set; } = new List<Delivery>();
 
+    public virtual FoodCourier? FoodCourier { get; set; }
+
     public virtual ICollection<FuelLog> FuelLogs { get; set; } = new List<FuelLog>();
 
     public virtual Hub? Hub { get; set; }

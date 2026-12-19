@@ -11,7 +11,7 @@ namespace KuryeOps.Web.Infrastructure;
 /// </summary>
 public static partial class DevCommands
 {
-    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan", "record-feeds", "seed-demo"];
+    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan", "record-feeds", "seed-demo", "seed-yemek"];
 
     public static async Task<bool> TryRunAsync(WebApplication app, string[] args)
     {
@@ -40,6 +40,10 @@ public static partial class DevCommands
                     // Demo seed: `-- seed-demo [dosya.json]`; yalnızca ekler, ikinci çalıştırmada satır eklenmez.
                     await SeedDemoAsync(scope.ServiceProvider, app.Environment.ContentRootPath, args.SkipWhile(a => a != "seed-demo").Skip(1).FirstOrDefault());
                     break;
+                case "seed-yemek":
+                    // Yemek kuryesi seed'i: `-- seed-yemek [dosya.json]`; yalnızca ekler.
+                    await SeedFoodAsync(scope.ServiceProvider, app.Environment.ContentRootPath, args.SkipWhile(a => a != "seed-yemek").Skip(1).FirstOrDefault());
+                    break;
                 case "generate-er":
                     await GenerateErAsync(scope.ServiceProvider, app.Environment.ContentRootPath);
                     break;
@@ -60,6 +64,21 @@ public static partial class DevCommands
             Environment.ExitCode = 1;
         }
         return true;
+    }
+
+    private static async Task SeedFoodAsync(IServiceProvider sp, string contentRoot, string? path)
+    {
+        path = Path.GetFullPath(path ?? KuryeOps.Web.Services.Food.FoodSeed.DefaultPath(contentRoot));
+        if (!File.Exists(path)) throw new InvalidOperationException($"Seed dosyası bulunamadı: {path}");
+        var password = KuryeOps.Web.Services.Demo.Seed.SeedPassword.Resolve(sp.GetRequiredService<IConfiguration>()["Seed:DemoPassword"],
+            KuryeOps.Web.Services.Demo.Seed.SeedPassword.PathFor(contentRoot));
+        var report = await sp.GetRequiredService<KuryeOps.Web.Services.Food.FoodSeedLoader>().LoadAsync(KuryeOps.Web.Services.Food.FoodSeed.Load(path), password);
+        // Şifre ekrana yazılmaz.
+        Console.WriteLine($"Yemek seed yüklendi: {report.Inserted.Values.Sum()} satır eklendi.");
+        foreach (var (table, n) in report.Inserted.Where(x => x.Value > 0)) Console.WriteLine($"  {table}: {n}");
+        foreach (var n in report.Notes) Console.WriteLine("  Not: " + n);
+        Console.WriteLine("Yemek girişleri: " + string.Join(", ", report.DemoEmails));
+        Console.WriteLine("Şifre: Seed:DemoPassword (user-secrets) ya da " + KuryeOps.Web.Services.Demo.Seed.SeedPassword.FileName);
     }
 
     private static async Task SeedDemoAsync(IServiceProvider sp, string contentRoot, string? path)

@@ -89,6 +89,11 @@
                 <p>Yedi firma, şubeler, araçlar, üç haftalık kurye geçmişi, kargo ve yük sevkiyatları eklenir. Var olan kayıtlar değişmez; ikinci kez basınca yeni satır eklenmez.</p>
                 <button type="submit" class="btn btn-ghost dc-big">Demo verisini yükle</button>
             </form>
+            <form method="post" action="/DemoKontrol/seed-yemek" class="dc-form" data-veil="Yemek verisi yükleniyor">
+                @Html.AntiForgeryToken()
+                <p>@PanelText.For(Context)["food.seed_hint"]</p>
+                <button type="submit" class="btn btn-ghost dc-big">@PanelText.For(Context)["food.seed_button"]</button>
+            </form>
         </section>
     </div>
 </div></div>

@@ -20,6 +20,9 @@ public partial class KuryeOpsDbContext
         // Kargo durumu: iki kişi aynı kargoyu aynı anda ilerletirse biri kazanır, diğeri 409.
         modelBuilder.Entity<CargoShipment>().Property(s => s.Status).IsConcurrencyToken();
 
+        // Yemek siparişi: restoranın kabul/ret kararı ve kurye ataması yarışırsa biri kazanır, diğeri 409.
+        modelBuilder.Entity<FoodOrder>().Property(f => f.Status).IsConcurrencyToken();
+
         // Abonelik geçmişi: mağaza başına çok satır, yalnızca biri "Active" (veritabanında filtreli tekil indeks).
         // Scaffold bunu bire-bir kurduğu için yeniden bire-çok tanımlanır (Merchant.Custom.cs).
         modelBuilder.Entity<Merchant>().Ignore(m => m.Subscription);

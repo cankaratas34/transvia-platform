@@ -61,6 +61,8 @@ public partial class Order
 
     public virtual DeliveryRescheduleRequest? DeliveryRescheduleRequest { get; set; }
 
+    public virtual FoodOrder? FoodOrder { get; set; }
+
     public virtual Hub? Hub { get; set; }
 
     public virtual ICollection<Incident> Incidents { get; set; } = new List<Incident>();

@@ -186,6 +186,12 @@ builder.Services.AddScoped<DemoStoreProvisioner>();
 builder.Services.AddAdminScreens(builder.Configuration["Documents:Path"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "kurye-belgeleri"));
 builder.Services.AddHostedService<UnassignedRetryService>();
+// Yemek kuryesi modülü (Sıcak Sepet): bağlı kurye siparişi, en yakın kurye, durum yansıtma, 30 sn yeniden atama.
+builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodOrderService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Orders.IOrderTransitionObserver, KuryeOps.Web.Services.Food.FoodOrderSync>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Food.IFoodAccess, KuryeOps.Web.Services.Food.FoodAccess>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodSeedLoader>();
+builder.Services.AddHostedService<KuryeOps.Web.Services.Food.FoodAssignmentRetryService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Sla.SlaMonitor>();
 builder.Services.AddHostedService<KuryeOps.Web.Services.Sla.SlaMonitorService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();

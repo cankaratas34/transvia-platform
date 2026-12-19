@@ -15,7 +15,8 @@ public sealed class OrderStateMachine(
     IWebhookDispatcher webhooks,
     TimeProvider clock,
     ILogger<OrderStateMachine> logger,
-    KuryeOps.Web.Services.Realtime.IRealtimePublisher? realtime = null) : IOrderStateMachine
+    KuryeOps.Web.Services.Realtime.IRealtimePublisher? realtime = null,
+    IEnumerable<IOrderTransitionObserver>? observers = null) : IOrderStateMachine
 {
     public const string StatusChangedEvent = "order.status_changed";
     private const string DefaultProfileCode = "courier";
@@ -111,6 +112,14 @@ public sealed class OrderStateMachine(
         await SideEffectsAsync(orderId, to.Code, ct);
         if (realtime is not null)
             await realtime.OrderChangedAsync(order.MerchantId, order.OrderNo, to.Code, order.TrackingToken, ct);
+        foreach (var observer in observers ?? [])
+        {
+            try { await observer.OnTransitionAsync(orderId, from.Code, to.Code, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Sipariş {OrderId} geçiş gözlemcisi başarısız ({Observer}).", orderId, observer.GetType().Name);
+            }
+        }
 
         if (to.Code == DeliveryStatuses.Packed)
         {

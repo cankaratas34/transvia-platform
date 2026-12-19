@@ -23,6 +23,7 @@ public static class ErDiagram
         ("Yük taşımacılığı (deniz, hava, demiryolu)", ["Shipments", "ShipmentLegs", "ShipmentEquipment", "ShipmentDocuments", "ShipmentMilestones",
             "MilestoneTemplates", "ShipmentCharges", "Locations", "Carriers", "TransportUnits", "PositionSnapshots"]),
         ("Kargo ve dağıtım", ["CargoHubs", "DistributionZones", "DistributionZoneAreas", "CargoCourierZones", "CargoShipments", "CargoEvents", "MerchantCargoHubs", "CargoVehicles"]),
+        ("Yemek kuryesi", ["FoodDistricts", "FoodNeighborhoods", "Restaurants", "MenuItems", "FoodCustomers", "FoodCouriers", "FoodOrders", "FoodOrderItems"]),
         ("Teslimat yeniden planlama", ["DeliveryRescheduleRequests"]),
         ("Açılış sitesi ve servis durumu", ["QuoteRequests", "ServiceHealthSamples", "ServiceIncidents"])
     ];

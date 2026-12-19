@@ -60,6 +60,18 @@ public partial class KuryeOpsDbContext : DbContext
 
     public virtual DbSet<FailureReason> FailureReasons { get; set; }
 
+    public virtual DbSet<FoodCourier> FoodCouriers { get; set; }
+
+    public virtual DbSet<FoodCustomer> FoodCustomers { get; set; }
+
+    public virtual DbSet<FoodDistrict> FoodDistricts { get; set; }
+
+    public virtual DbSet<FoodNeighborhood> FoodNeighborhoods { get; set; }
+
+    public virtual DbSet<FoodOrder> FoodOrders { get; set; }
+
+    public virtual DbSet<FoodOrderItem> FoodOrderItems { get; set; }
+
     public virtual DbSet<FuelLog> FuelLogs { get; set; }
 
     public virtual DbSet<Hub> Hubs { get; set; }
@@ -71,6 +83,8 @@ public partial class KuryeOpsDbContext : DbContext
     public virtual DbSet<Invoice> Invoices { get; set; }
 
     public virtual DbSet<Location> Locations { get; set; }
+
+    public virtual DbSet<MenuItem> MenuItems { get; set; }
 
     public virtual DbSet<Merchant> Merchants { get; set; }
 
@@ -109,6 +123,8 @@ public partial class KuryeOpsDbContext : DbContext
     public virtual DbSet<QuoteRequest> QuoteRequests { get; set; }
 
     public virtual DbSet<Rating> Ratings { get; set; }
+
+    public virtual DbSet<Restaurant> Restaurants { get; set; }
 
     public virtual DbSet<ReturnRequest> ReturnRequests { get; set; }
 
@@ -694,6 +710,124 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.ReasonName).HasMaxLength(100);
         });
 
+        modelBuilder.Entity<FoodCourier>(entity =>
+        {
+            entity.HasIndex(e => e.Code, "UQ_FoodCouriers_Code").IsUnique();
+
+            entity.HasIndex(e => e.CourierId, "UQ_FoodCouriers_Courier").IsUnique();
+
+            entity.Property(e => e.Code).HasMaxLength(20);
+            entity.Property(e => e.Side).HasMaxLength(10);
+            entity.Property(e => e.StartLat).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.StartLng).HasColumnType("decimal(9, 6)");
+
+            entity.HasOne(d => d.Courier).WithOne(p => p.FoodCourier)
+                .HasForeignKey<FoodCourier>(d => d.CourierId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_FoodCouriers_Couriers");
+        });
+
+        modelBuilder.Entity<FoodCustomer>(entity =>
+        {
+            entity.HasIndex(e => e.Email, "UQ_FoodCustomers_Email").IsUnique();
+
+            entity.Property(e => e.AddressLine).HasMaxLength(250);
+            entity.Property(e => e.CreatedAt).HasPrecision(0);
+            entity.Property(e => e.Email).HasMaxLength(256);
+            entity.Property(e => e.FullName).HasMaxLength(100);
+            entity.Property(e => e.Phone).HasMaxLength(30);
+
+            entity.HasOne(d => d.FoodNeighborhood).WithMany(p => p.FoodCustomers)
+                .HasForeignKey(d => d.FoodNeighborhoodId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_FoodCustomers_Neighborhoods");
+        });
+
+        modelBuilder.Entity<FoodDistrict>(entity =>
+        {
+            entity.HasIndex(e => e.DistrictName, "UQ_FoodDistricts_Name").IsUnique();
+
+            entity.Property(e => e.DistrictName).HasMaxLength(60);
+            entity.Property(e => e.Lat).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.Lng).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.Side).HasMaxLength(10);
+        });
+
+        modelBuilder.Entity<FoodNeighborhood>(entity =>
+        {
+            entity.HasIndex(e => new { e.FoodDistrictId, e.NeighborhoodName }, "UQ_FoodNeighborhoods").IsUnique();
+
+            entity.Property(e => e.Lat).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.Lng).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.NeighborhoodName).HasMaxLength(60);
+
+            entity.HasOne(d => d.FoodDistrict).WithMany(p => p.FoodNeighborhoods)
+                .HasForeignKey(d => d.FoodDistrictId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_FoodNeighborhoods_Districts");
+        });
+
+        modelBuilder.Entity<FoodOrder>(entity =>
+        {
+            entity.HasIndex(e => new { e.FoodCustomerId, e.CreatedAt }, "IX_FoodOrders_Customer");
+
+            entity.HasIndex(e => new { e.RestaurantId, e.Status, e.CreatedAt }, "IX_FoodOrders_Restaurant_Status");
+
+            entity.HasIndex(e => e.TrackingNo, "UQ_FoodOrders_TrackingNo").IsUnique();
+
+            entity.HasIndex(e => e.OrderId, "UX_FoodOrders_OrderId")
+                .IsUnique()
+                .HasFilter("([OrderId] IS NOT NULL)");
+
+            entity.Property(e => e.AcceptedAt).HasPrecision(0);
+            entity.Property(e => e.AddressLine).HasMaxLength(250);
+            entity.Property(e => e.CancelReason).HasMaxLength(200);
+            entity.Property(e => e.CancelledAt).HasPrecision(0);
+            entity.Property(e => e.CreatedAt).HasPrecision(0);
+            entity.Property(e => e.DeliveredAt).HasPrecision(0);
+            entity.Property(e => e.Lat).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.Lng).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.PickedUpAt).HasPrecision(0);
+            entity.Property(e => e.PromisedAt).HasPrecision(0);
+            entity.Property(e => e.Status).HasMaxLength(20);
+            entity.Property(e => e.TotalAmount).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.TrackingNo).HasMaxLength(20);
+
+            entity.HasOne(d => d.FoodCourier).WithMany(p => p.FoodOrders)
+                .HasForeignKey(d => d.FoodCourierId)
+                .HasConstraintName("FK_FoodOrders_FoodCouriers");
+
+            entity.HasOne(d => d.FoodCustomer).WithMany(p => p.FoodOrders)
+                .HasForeignKey(d => d.FoodCustomerId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_FoodOrders_Customers");
+
+            entity.HasOne(d => d.FoodNeighborhood).WithMany(p => p.FoodOrders)
+                .HasForeignKey(d => d.FoodNeighborhoodId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_FoodOrders_Neighborhoods");
+
+            entity.HasOne(d => d.Order).WithOne(p => p.FoodOrder)
+                .HasForeignKey<FoodOrder>(d => d.OrderId)
+                .HasConstraintName("FK_FoodOrders_Orders");
+
+            entity.HasOne(d => d.Restaurant).WithMany(p => p.FoodOrders)
+                .HasForeignKey(d => d.RestaurantId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_FoodOrders_Restaurants");
+        });
+
+        modelBuilder.Entity<FoodOrderItem>(entity =>
+        {
+            entity.Property(e => e.ItemName).HasMaxLength(100);
+            entity.Property(e => e.UnitPrice).HasColumnType("decimal(10, 2)");
+
+            entity.HasOne(d => d.FoodOrder).WithMany(p => p.FoodOrderItems)
+                .HasForeignKey(d => d.FoodOrderId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_FoodOrderItems_FoodOrders");
+        });
+
         modelBuilder.Entity<FuelLog>(entity =>
         {
             entity.HasIndex(e => e.CourierId, "IX_FuelLogs_CourierId");
@@ -826,6 +960,20 @@ public partial class KuryeOpsDbContext : DbContext
             entity.Property(e => e.Lat).HasColumnType("decimal(9, 6)");
             entity.Property(e => e.LocationName).HasMaxLength(80);
             entity.Property(e => e.Lon).HasColumnType("decimal(9, 6)");
+        });
+
+        modelBuilder.Entity<MenuItem>(entity =>
+        {
+            entity.HasIndex(e => new { e.RestaurantId, e.ItemName }, "UQ_MenuItems").IsUnique();
+
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_MenuItems_IsActive");
+            entity.Property(e => e.ItemName).HasMaxLength(100);
+            entity.Property(e => e.Price).HasColumnType("decimal(10, 2)");
+
+            entity.HasOne(d => d.Restaurant).WithMany(p => p.MenuItems)
+                .HasForeignKey(d => d.RestaurantId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MenuItems_Restaurants");
         });
 
         modelBuilder.Entity<Merchant>(entity =>
@@ -1245,6 +1393,30 @@ public partial class KuryeOpsDbContext : DbContext
                 .HasForeignKey<Rating>(d => d.DeliveryId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Ratings_Deliveries");
+        });
+
+        modelBuilder.Entity<Restaurant>(entity =>
+        {
+            entity.HasIndex(e => e.Code, "UQ_Restaurants_Code").IsUnique();
+
+            entity.Property(e => e.Code).HasMaxLength(20);
+            entity.Property(e => e.Cuisine).HasMaxLength(40);
+            entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_Restaurants_IsActive");
+            entity.Property(e => e.Lat).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.Lng).HasColumnType("decimal(9, 6)");
+            entity.Property(e => e.MinBasket).HasColumnType("decimal(10, 2)");
+            entity.Property(e => e.RestaurantName).HasMaxLength(100);
+            entity.Property(e => e.Side).HasMaxLength(10);
+
+            entity.HasOne(d => d.FoodNeighborhood).WithMany(p => p.Restaurants)
+                .HasForeignKey(d => d.FoodNeighborhoodId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Restaurants_Neighborhoods");
+
+            entity.HasOne(d => d.Merchant).WithMany(p => p.Restaurants)
+                .HasForeignKey(d => d.MerchantId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Restaurants_Merchants");
         });
 
         modelBuilder.Entity<ReturnRequest>(entity =>

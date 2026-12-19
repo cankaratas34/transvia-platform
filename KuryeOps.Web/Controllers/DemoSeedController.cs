@@ -28,6 +28,18 @@ public sealed class DemoSeedController : Controller
         return Back(DemoSeedFile.Summary(report), ok: true, env);
     }
 
+    /// <summary>Yemek kuryesi seed'i (docs/seed/yemek-seed.json): aynı kural, yalnızca ekler.</summary>
+    [HttpPost("/DemoKontrol/seed-yemek"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> LoadFood([FromServices] KuryeOps.Web.Services.Food.FoodSeedLoader loader, [FromServices] IConfiguration config,
+        [FromServices] IWebHostEnvironment env, CancellationToken ct)
+    {
+        var path = KuryeOps.Web.Services.Food.FoodSeed.DefaultPath(env.ContentRootPath);
+        if (!System.IO.File.Exists(path)) return Back("Seed dosyası bulunamadı: docs/seed/yemek-seed.json", ok: false, env);
+        var password = SeedPassword.Resolve(config["Seed:DemoPassword"], SeedPassword.PathFor(env.ContentRootPath));
+        var report = await loader.LoadAsync(KuryeOps.Web.Services.Food.FoodSeed.Load(path), password, ct);
+        return Back($"Yemek verisi: {report.Inserted.Values.Sum()} satır eklendi.", ok: true, env);
+    }
+
     /// <summary>Development'ta Demo kontrol ekranına, canlıda /DemoVerisi'ne döner.</summary>
     private IActionResult Back(string message, bool ok, IWebHostEnvironment env)
     {

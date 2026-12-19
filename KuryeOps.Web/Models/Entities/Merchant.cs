@@ -25,6 +25,8 @@ public partial class Merchant
 
     public string? Slug { get; set; }
 
+    public bool? FoodModuleEnabled { get; set; }
+
     public virtual ICollection<ApiKey> ApiKeys { get; set; } = new List<ApiKey>();
 
     public virtual ICollection<CargoShipment> CargoShipments { get; set; } = new List<CargoShipment>();
@@ -40,6 +42,8 @@ public partial class Merchant
     public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
 
     public virtual ICollection<Product> Products { get; set; } = new List<Product>();
+
+    public virtual ICollection<Restaurant> Restaurants { get; set; } = new List<Restaurant>();
 
     public virtual SectorProfile? SectorProfile { get; set; }
 
