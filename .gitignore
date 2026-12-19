@@ -31,3 +31,8 @@ docs/prototip/*.zip
 KuryeOps giris bilgileri.txt
 docs/transvia-varliklar/
 seed-passwords.local.txt
+
+# Dağıtım değerleri ve yerel sırlar
+deploy/azure-secrets.local.txt
+deploy/sql/all.sql
+.env.local

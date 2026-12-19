@@ -11,15 +11,23 @@ namespace KuryeOps.Web.Infrastructure;
 /// </summary>
 public static partial class DevCommands
 {
-    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan", "record-feeds", "seed-demo", "seed-yemek", "provision-sicak-sepet", "vitrin-tazele"];
+    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan", "record-feeds", "seed-demo", "seed-yemek", "provision-sicak-sepet", "provision-moda-kitabevi", "vitrin-tazele"];
+
+    /// <summary>Kapsayıcıda ve uzak veritabanında da çalışabilen komutlar (yalnızca ekler ya da kendi anahtarını üretir).</summary>
+    private static readonly string[] DeployCommands = ["seed-demo", "seed-yemek", "provision-sicak-sepet", "provision-moda-kitabevi", "vitrin-tazele"];
+
+    /// <summary>Development dışında yalnızca Commands:AllowOutsideDevelopment=true ile (ortam değişkeni Commands__AllowOutsideDevelopment).</summary>
+    private static bool Allowed(WebApplication app, string command) =>
+        app.Environment.IsDevelopment()
+        || (DeployCommands.Contains(command) && app.Configuration.GetValue("Commands:AllowOutsideDevelopment", false));
 
     public static async Task<bool> TryRunAsync(WebApplication app, string[] args)
     {
         var command = args.FirstOrDefault(a => Names.Contains(a));
         if (command is null) return false;
-        if (!app.Environment.IsDevelopment())
+        if (!Allowed(app, command))
         {
-            Console.Error.WriteLine($"'{command}' yalnızca Development ortamında çalışır.");
+            Console.Error.WriteLine($"'{command}' yalnızca Development ortamında ya da Commands__AllowOutsideDevelopment=true ile çalışır.");
             Environment.ExitCode = 1;
             return true;
         }
@@ -45,7 +53,10 @@ public static partial class DevCommands
                     await SeedFoodAsync(scope.ServiceProvider, app.Environment.ContentRootPath, args.SkipWhile(a => a != "seed-yemek").Skip(1).FirstOrDefault());
                     break;
                 case "provision-sicak-sepet":
-                    await ProvisionFoodSiteAsync(scope.ServiceProvider, app.Environment.ContentRootPath);
+                    await ProvisionFoodSiteAsync(scope.ServiceProvider, app.Environment.ContentRootPath, args.SkipWhile(a => a != "provision-sicak-sepet").Skip(1).ToArray());
+                    break;
+                case "provision-moda-kitabevi":
+                    await ProvisionModaAsync(scope.ServiceProvider, app.Environment.ContentRootPath, args.SkipWhile(a => a != "provision-moda-kitabevi").Skip(1).ToArray());
                     break;
                 case "vitrin-tazele":
                     // Yemek vitrininin saatleri "şimdi"ye göre: `-- vitrin-tazele [--tampon dakika]`
@@ -110,8 +121,13 @@ public static partial class DevCommands
     /// Sıcak Sepet sitesinin user-secrets'ına Transvia adresi, platform API anahtarı ve demo şifresini yazar.
     /// Hiçbiri ekrana yazılmaz; şifre seed-yemek ile aynı kaynaktan (Seed:DemoPassword ya da yerel dosya).
     /// </summary>
-    private static async Task ProvisionFoodSiteAsync(IServiceProvider sp, string contentRoot)
+    private static async Task ProvisionFoodSiteAsync(IServiceProvider sp, string contentRoot, string[] rest)
     {
+        if (DeploySecrets.Wants(rest))
+        {
+            await ProvisionFoodSiteForDeployAsync(sp, contentRoot, rest);
+            return;
+        }
         var csproj = Path.GetFullPath(Path.Combine(contentRoot, "..", "KuryeOps.SicakSepet", "KuryeOps.SicakSepet.csproj"));
         if (!File.Exists(csproj)) throw new InvalidOperationException($"Sıcak Sepet projesi bulunamadı: {csproj}");
         var secretsId = UserSecretsIdRegex().Match(await File.ReadAllTextAsync(csproj)).Groups[1].Value;
@@ -150,6 +166,46 @@ public static partial class DevCommands
         Console.WriteLine(string.IsNullOrWhiteSpace(configured)
             ? $"Şifre {Path.GetFileName(passwordFile)} dosyasında (gitignore'da)."
             : "Şifre: Seed:DemoPassword ayarı (user-secrets).");
+    }
+
+    /// <summary>
+    /// Sıcak Sepet'i dağıtım için bağlar: ayrı bir API anahtarı üretir, değerleri ekrana yazmaz; yerel, gitignore'lu
+    /// deploy/azure-secrets.local.txt dosyasına yazar. Kullanım: provision-sicak-sepet --dagitim [--transvia-url URL] [--cikti DOSYA]
+    /// </summary>
+    private static async Task ProvisionFoodSiteForDeployAsync(IServiceProvider sp, string contentRoot, string[] rest)
+    {
+        var config = sp.GetRequiredService<IConfiguration>();
+        var (merchantId, apiKey) = await sp.GetRequiredService<KuryeOps.Web.Services.Food.FoodSiteProvisioner>()
+            .ProvisionAsync(default, KuryeOps.Web.Services.Food.FoodSiteProvisioner.DeployKeyName);
+        var password = KuryeOps.Web.Services.Demo.Seed.SeedPassword.Resolve(config["Seed:DemoPassword"], KuryeOps.Web.Services.Demo.Seed.SeedPassword.PathFor(contentRoot));
+        var file = DeploySecrets.Write(contentRoot, rest, new Dictionary<string, string>
+        {
+            ["SICAKSEPET:Transvia__BaseUrl"] = DeploySecrets.TransviaUrl(config, rest),
+            ["SICAKSEPET:Transvia__ApiKey"] = apiKey,
+            ["SICAKSEPET:Seed__DemoPassword"] = password
+        });
+        Console.WriteLine($"Sıcak Sepet dağıtım anahtarı üretildi (firma #{merchantId}). Değerler yerel dosyaya yazıldı: {file}");
+    }
+
+    /// <summary>
+    /// Moda Kitabevi'ni dağıtım için bağlar: ayrı API anahtarı + webhook sırrı üretir, ekrana yazmaz; deploy/azure-secrets.local.txt'ye yazar.
+    /// Yerel user-secrets anahtarına ve deneme1 anahtarına dokunmaz. Kullanım: provision-moda-kitabevi --webhook-url URL [--transvia-url URL] [--cikti DOSYA]
+    /// </summary>
+    private static async Task ProvisionModaAsync(IServiceProvider sp, string contentRoot, string[] rest)
+    {
+        var config = sp.GetRequiredService<IConfiguration>();
+        var merchant = config["SeedDemo:StoreMerchantName"] ?? "Moda Kitabevi";
+        var webhookUrl = DeploySecrets.Option(rest, "--webhook-url") ?? "http://modakitabevi:8080/webhooks/kuryeops";
+        var credentials = await sp.GetRequiredService<DemoStoreProvisioner>()
+            .ProvisionAsync(merchant, webhookUrl, default, DemoStoreProvisioner.DeployKeyName);
+        var file = DeploySecrets.Write(contentRoot, rest, new Dictionary<string, string>
+        {
+            ["MODA:KuryeOps__BaseUrl"] = DeploySecrets.TransviaUrl(config, rest),
+            ["MODA:KuryeOps__ApiKey"] = credentials.ApiKey,
+            ["MODA:KuryeOps__WebhookSecret"] = credentials.WebhookSecret
+        });
+        Console.WriteLine($"Moda Kitabevi dağıtım anahtarı üretildi (mağaza #{credentials.MerchantId}). Webhook adresi: {webhookUrl}");
+        Console.WriteLine($"  Değerler yerel dosyaya yazıldı: {file}");
     }
 
     private static async Task ProvisionDemoStoreAsync(IServiceProvider sp, string contentRoot)

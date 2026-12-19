@@ -1,0 +1,1663 @@
+{
+ "meta": {
+  "name": "Sıcak Sepet yemek kuryesi demo seed",
+  "version": 1,
+  "notes": "Uydurma firma, restoran ve kişiler. Şifre yok: Seed:DemoPassword ya da rastgele. Koordinatlar yaklaşıktır. Yalnızca ekleme, iki kez çalışınca sayılar değişmez.",
+  "idPrefix": "YM-",
+  "trackingPrefix": "YM-"
+ },
+ "platform": {
+  "slug": "sicak-sepet",
+  "name": "Sıcak Sepet Yemek Platformu",
+  "taxNumber": "9990000008",
+  "plan": "Growth",
+  "foodModuleEnabled": true,
+  "managerEmail": "sinan.polat@sicak-sepet.example",
+  "managerName": "Sinan Polat"
+ },
+ "districts": [
+  {
+   "side": "Anadolu",
+   "name": "Kadıköy",
+   "lat": 40.99,
+   "lon": 29.029,
+   "neighborhoods": [
+    {
+     "name": "Caferağa",
+     "lat": 40.99403,
+     "lon": 29.02122
+    },
+    {
+     "name": "Moda",
+     "lat": 40.98921,
+     "lon": 29.03354
+    },
+    {
+     "name": "Fenerbahçe",
+     "lat": 40.98574,
+     "lon": 29.03879
+    },
+    {
+     "name": "Göztepe",
+     "lat": 40.9866,
+     "lon": 29.02382
+    },
+    {
+     "name": "Acıbadem",
+     "lat": 40.99734,
+     "lon": 29.02154
+    },
+    {
+     "name": "Kozyatağı",
+     "lat": 40.98382,
+     "lon": 29.0249
+    },
+    {
+     "name": "Erenköy",
+     "lat": 40.99588,
+     "lon": 29.03104
+    },
+    {
+     "name": "Bostancı",
+     "lat": 40.99649,
+     "lon": 29.03782
+    }
+   ]
+  },
+  {
+   "side": "Anadolu",
+   "name": "Üsküdar",
+   "lat": 41.023,
+   "lon": 29.015,
+   "neighborhoods": [
+    {
+     "name": "Altunizade",
+     "lat": 41.02337,
+     "lon": 29.02136
+    },
+    {
+     "name": "Kuzguncuk",
+     "lat": 41.02897,
+     "lon": 29.00752
+    },
+    {
+     "name": "Çengelköy",
+     "lat": 41.01776,
+     "lon": 29.02419
+    },
+    {
+     "name": "Bağlarbaşı",
+     "lat": 41.0289,
+     "lon": 29.00526
+    },
+    {
+     "name": "Validebağ",
+     "lat": 41.02135,
+     "lon": 29.01273
+    },
+    {
+     "name": "Acıbadem",
+     "lat": 41.02102,
+     "lon": 29.00545
+    }
+   ]
+  },
+  {
+   "side": "Anadolu",
+   "name": "Ataşehir",
+   "lat": 40.992,
+   "lon": 29.124,
+   "neighborhoods": [
+    {
+     "name": "Atatürk",
+     "lat": 40.99409,
+     "lon": 29.11653
+    },
+    {
+     "name": "Barbaros",
+     "lat": 40.99625,
+     "lon": 29.12558
+    },
+    {
+     "name": "Küçükbakkalköy",
+     "lat": 40.98557,
+     "lon": 29.12627
+    },
+    {
+     "name": "İçerenköy",
+     "lat": 40.99764,
+     "lon": 29.11781
+    },
+    {
+     "name": "Kayışdağı",
+     "lat": 40.9845,
+     "lon": 29.13283
+    }
+   ]
+  },
+  {
+   "side": "Anadolu",
+   "name": "Maltepe",
+   "lat": 40.935,
+   "lon": 29.13,
+   "neighborhoods": [
+    {
+     "name": "Cevizli",
+     "lat": 40.93201,
+     "lon": 29.12625
+    },
+    {
+     "name": "Altayçeşme",
+     "lat": 40.93611,
+     "lon": 29.13979
+    },
+    {
+     "name": "Feyzullah",
+     "lat": 40.9399,
+     "lon": 29.12055
+    },
+    {
+     "name": "Girne",
+     "lat": 40.94108,
+     "lon": 29.12963
+    },
+    {
+     "name": "Zümrütevler",
+     "lat": 40.92985,
+     "lon": 29.13978
+    }
+   ]
+  },
+  {
+   "side": "Anadolu",
+   "name": "Kartal",
+   "lat": 40.89,
+   "lon": 29.19,
+   "neighborhoods": [
+    {
+     "name": "Soğanlık",
+     "lat": 40.88362,
+     "lon": 29.19103
+    },
+    {
+     "name": "Kordonboyu",
+     "lat": 40.88305,
+     "lon": 29.18494
+    },
+    {
+     "name": "Yakacık",
+     "lat": 40.89114,
+     "lon": 29.1892
+    },
+    {
+     "name": "Atalar",
+     "lat": 40.89072,
+     "lon": 29.18158
+    },
+    {
+     "name": "Orhantepe",
+     "lat": 40.89305,
+     "lon": 29.1858
+    }
+   ]
+  },
+  {
+   "side": "Anadolu",
+   "name": "Ümraniye",
+   "lat": 41.0165,
+   "lon": 29.124,
+   "neighborhoods": [
+    {
+     "name": "Çakmak",
+     "lat": 41.01511,
+     "lon": 29.13268
+    },
+    {
+     "name": "Atakent",
+     "lat": 41.0196,
+     "lon": 29.12174
+    },
+    {
+     "name": "Ihlamurkuyu",
+     "lat": 41.01898,
+     "lon": 29.1182
+    },
+    {
+     "name": "İstiklal",
+     "lat": 41.01811,
+     "lon": 29.11943
+    },
+    {
+     "name": "Esenevler",
+     "lat": 41.01215,
+     "lon": 29.12833
+    }
+   ]
+  },
+  {
+   "side": "Anadolu",
+   "name": "Beykoz",
+   "lat": 41.123,
+   "lon": 29.1,
+   "neighborhoods": [
+    {
+     "name": "Acarkent",
+     "lat": 41.1248,
+     "lon": 29.09185
+    },
+    {
+     "name": "Çubuklu",
+     "lat": 41.12657,
+     "lon": 29.10305
+    },
+    {
+     "name": "Kavacık",
+     "lat": 41.11523,
+     "lon": 29.09564
+    },
+    {
+     "name": "Paşabahçe",
+     "lat": 41.11634,
+     "lon": 29.101
+    }
+   ]
+  },
+  {
+   "side": "Anadolu",
+   "name": "Pendik",
+   "lat": 40.878,
+   "lon": 29.233,
+   "neighborhoods": [
+    {
+     "name": "Kurtköy",
+     "lat": 40.87697,
+     "lon": 29.23611
+    },
+    {
+     "name": "Yenişehir",
+     "lat": 40.88006,
+     "lon": 29.23876
+    },
+    {
+     "name": "Güzelyalı",
+     "lat": 40.88476,
+     "lon": 29.22781
+    },
+    {
+     "name": "Çınardere",
+     "lat": 40.87602,
+     "lon": 29.23929
+    }
+   ]
+  },
+  {
+   "side": "Avrupa",
+   "name": "Beşiktaş",
+   "lat": 41.043,
+   "lon": 29.005,
+   "neighborhoods": [
+    {
+     "name": "Levent",
+     "lat": 41.04459,
+     "lon": 28.99617
+    },
+    {
+     "name": "Etiler",
+     "lat": 41.03838,
+     "lon": 29.01282
+    },
+    {
+     "name": "Ortaköy",
+     "lat": 41.04136,
+     "lon": 29.00001
+    },
+    {
+     "name": "Bebek",
+     "lat": 41.03585,
+     "lon": 29.01358
+    },
+    {
+     "name": "Akaretler",
+     "lat": 41.04958,
+     "lon": 29.00286
+    }
+   ]
+  },
+  {
+   "side": "Avrupa",
+   "name": "Şişli",
+   "lat": 41.06,
+   "lon": 28.987,
+   "neighborhoods": [
+    {
+     "name": "Nişantaşı",
+     "lat": 41.05552,
+     "lon": 28.98942
+    },
+    {
+     "name": "Mecidiyeköy",
+     "lat": 41.05541,
+     "lon": 28.98783
+    },
+    {
+     "name": "Bomonti",
+     "lat": 41.0624,
+     "lon": 28.99251
+    },
+    {
+     "name": "Esentepe",
+     "lat": 41.05972,
+     "lon": 28.97935
+    }
+   ]
+  },
+  {
+   "side": "Avrupa",
+   "name": "Beyoğlu",
+   "lat": 41.037,
+   "lon": 28.977,
+   "neighborhoods": [
+    {
+     "name": "Cihangir",
+     "lat": 41.03083,
+     "lon": 28.98524
+    },
+    {
+     "name": "Galata",
+     "lat": 41.03002,
+     "lon": 28.97579
+    },
+    {
+     "name": "Karaköy",
+     "lat": 41.03912,
+     "lon": 28.9794
+    },
+    {
+     "name": "Taksim",
+     "lat": 41.04248,
+     "lon": 28.96929
+    }
+   ]
+  },
+  {
+   "side": "Avrupa",
+   "name": "Fatih",
+   "lat": 41.019,
+   "lon": 28.949,
+   "neighborhoods": [
+    {
+     "name": "Sultanahmet",
+     "lat": 41.01379,
+     "lon": 28.94869
+    },
+    {
+     "name": "Aksaray",
+     "lat": 41.01756,
+     "lon": 28.95497
+    },
+    {
+     "name": "Balat",
+     "lat": 41.01116,
+     "lon": 28.95375
+    },
+    {
+     "name": "Fener",
+     "lat": 41.02366,
+     "lon": 28.95517
+    }
+   ]
+  },
+  {
+   "side": "Avrupa",
+   "name": "Bakırköy",
+   "lat": 40.98,
+   "lon": 28.872,
+   "neighborhoods": [
+    {
+     "name": "Yeşilköy",
+     "lat": 40.97388,
+     "lon": 28.87355
+    },
+    {
+     "name": "Ataköy",
+     "lat": 40.98415,
+     "lon": 28.86616
+    },
+    {
+     "name": "Florya",
+     "lat": 40.97682,
+     "lon": 28.86836
+    },
+    {
+     "name": "Zuhuratbaba",
+     "lat": 40.97463,
+     "lon": 28.86343
+    }
+   ]
+  },
+  {
+   "side": "Avrupa",
+   "name": "Zeytinburnu",
+   "lat": 41.0,
+   "lon": 28.906,
+   "neighborhoods": [
+    {
+     "name": "Merkezefendi",
+     "lat": 40.99356,
+     "lon": 28.9091
+    },
+    {
+     "name": "Beştelsiz",
+     "lat": 40.99257,
+     "lon": 28.90646
+    },
+    {
+     "name": "Telsiz",
+     "lat": 41.00516,
+     "lon": 28.89954
+    },
+    {
+     "name": "Yeşiltepe",
+     "lat": 41.00541,
+     "lon": 28.90091
+    }
+   ]
+  },
+  {
+   "side": "Avrupa",
+   "name": "Bahçelievler",
+   "lat": 40.998,
+   "lon": 28.859,
+   "neighborhoods": [
+    {
+     "name": "Yenibosna",
+     "lat": 40.99619,
+     "lon": 28.85062
+    },
+    {
+     "name": "Şirinevler",
+     "lat": 41.00157,
+     "lon": 28.8502
+    },
+    {
+     "name": "Kocasinan",
+     "lat": 40.99848,
+     "lon": 28.8522
+    },
+    {
+     "name": "Soğanlı",
+     "lat": 40.99883,
+     "lon": 28.85237
+    }
+   ]
+  },
+  {
+   "side": "Avrupa",
+   "name": "Sarıyer",
+   "lat": 41.167,
+   "lon": 29.057,
+   "neighborhoods": [
+    {
+     "name": "Maslak",
+     "lat": 41.1641,
+     "lon": 29.06467
+    },
+    {
+     "name": "Tarabya",
+     "lat": 41.16503,
+     "lon": 29.05019
+    },
+    {
+     "name": "İstinye",
+     "lat": 41.16185,
+     "lon": 29.05446
+    },
+    {
+     "name": "Yeniköy",
+     "lat": 41.16084,
+     "lon": 29.05953
+    }
+   ]
+  },
+  {
+   "side": "Avrupa",
+   "name": "Başakşehir",
+   "lat": 41.093,
+   "lon": 28.802,
+   "neighborhoods": [
+    {
+     "name": "Kayabaşı",
+     "lat": 41.09352,
+     "lon": 28.79432
+    },
+    {
+     "name": "Bahçeşehir",
+     "lat": 41.0922,
+     "lon": 28.79603
+    },
+    {
+     "name": "Altınşehir",
+     "lat": 41.09408,
+     "lon": 28.80321
+    }
+   ]
+  }
+ ],
+ "restaurants": [
+  {
+   "code": "YR-A01",
+   "name": "Közcü Ali Usta",
+   "side": "Anadolu",
+   "district": "Kadıköy",
+   "neighborhood": "Göztepe",
+   "lat": 40.98525,
+   "lon": 29.02364,
+   "cuisine": "kebap",
+   "prepMinutes": 22,
+   "minBasket": 250,
+   "menu": [
+    {
+     "name": "Adana kebap",
+     "price": 420
+    },
+    {
+     "name": "Urfa kebap",
+     "price": 400
+    },
+    {
+     "name": "Karışık ızgara",
+     "price": 560
+    },
+    {
+     "name": "Tavuk şiş",
+     "price": 350
+    },
+    {
+     "name": "Közlenmiş patlıcan",
+     "price": 140
+    },
+    {
+     "name": "Mevsim salata",
+     "price": 100
+    },
+    {
+     "name": "Ayran",
+     "price": 55
+    },
+    {
+     "name": "Künefe",
+     "price": 190
+    }
+   ]
+  },
+  {
+   "code": "YR-A02",
+   "name": "Moda Pide Evi",
+   "side": "Anadolu",
+   "district": "Kadıköy",
+   "neighborhood": "Erenköy",
+   "lat": 40.99607,
+   "lon": 29.03012,
+   "cuisine": "pide",
+   "prepMinutes": 18,
+   "minBasket": 180,
+   "menu": [
+    {
+     "name": "Kıymalı pide",
+     "price": 260
+    },
+    {
+     "name": "Kuşbaşılı pide",
+     "price": 320
+    },
+    {
+     "name": "Kaşarlı pide",
+     "price": 240
+    },
+    {
+     "name": "Karışık pide",
+     "price": 330
+    },
+    {
+     "name": "Lahmacun",
+     "price": 140
+    },
+    {
+     "name": "Çorba",
+     "price": 90
+    },
+    {
+     "name": "Ayran",
+     "price": 45
+    },
+    {
+     "name": "Sütlaç",
+     "price": 110
+    }
+   ]
+  },
+  {
+   "code": "YR-A03",
+   "name": "Kuzguncuk Ev Mutfağı",
+   "side": "Anadolu",
+   "district": "Üsküdar",
+   "neighborhood": "Bağlarbaşı",
+   "lat": 41.02875,
+   "lon": 29.00657,
+   "cuisine": "ev",
+   "prepMinutes": 20,
+   "minBasket": 200,
+   "menu": [
+    {
+     "name": "Günün çorbası",
+     "price": 115
+    },
+    {
+     "name": "Karnıyarık",
+     "price": 260
+    },
+    {
+     "name": "Kuru fasulye pilav",
+     "price": 230
+    },
+    {
+     "name": "Mantı",
+     "price": 290
+    },
+    {
+     "name": "Zeytinyağlı yaprak sarma",
+     "price": 190
+    },
+    {
+     "name": "Mevsim salata",
+     "price": 110
+    },
+    {
+     "name": "İrmik helvası",
+     "price": 120
+    },
+    {
+     "name": "Ayran",
+     "price": 55
+    }
+   ]
+  },
+  {
+   "code": "YR-A04",
+   "name": "Altunizade Döner Atölyesi",
+   "side": "Anadolu",
+   "district": "Üsküdar",
+   "neighborhood": "Çengelköy",
+   "lat": 41.01831,
+   "lon": 29.0244,
+   "cuisine": "doner",
+   "prepMinutes": 12,
+   "minBasket": 150,
+   "menu": [
+    {
+     "name": "Et döner dürüm",
+     "price": 270
+    },
+    {
+     "name": "Tavuk döner dürüm",
+     "price": 220
+    },
+    {
+     "name": "İskender",
+     "price": 420
+    },
+    {
+     "name": "Porsiyon döner",
+     "price": 370
+    },
+    {
+     "name": "Pilav üstü tavuk",
+     "price": 260
+    },
+    {
+     "name": "Cacık",
+     "price": 70
+    },
+    {
+     "name": "Ayran",
+     "price": 35
+    },
+    {
+     "name": "Kola",
+     "price": 60
+    }
+   ]
+  },
+  {
+   "code": "YR-A05",
+   "name": "Barbaros Burger Kulübü",
+   "side": "Anadolu",
+   "district": "Ataşehir",
+   "neighborhood": "Atatürk",
+   "lat": 40.99583,
+   "lon": 29.11744,
+   "cuisine": "burger",
+   "prepMinutes": 16,
+   "minBasket": 200,
+   "menu": [
+    {
+     "name": "Klasik burger",
+     "price": 290
+    },
+    {
+     "name": "Cheeseburger",
+     "price": 320
+    },
+    {
+     "name": "Çıtır tavuk burger",
+     "price": 260
+    },
+    {
+     "name": "Mantarlı burger",
+     "price": 340
+    },
+    {
+     "name": "Patates kızartması",
+     "price": 110
+    },
+    {
+     "name": "Soğan halkası",
+     "price": 120
+    },
+    {
+     "name": "Limonata",
+     "price": 75
+    },
+    {
+     "name": "Milkshake",
+     "price": 160
+    }
+   ]
+  },
+  {
+   "code": "YR-A06",
+   "name": "Cevizli Tantuni",
+   "side": "Anadolu",
+   "district": "Maltepe",
+   "neighborhood": "Cevizli",
+   "lat": 40.93077,
+   "lon": 29.12544,
+   "cuisine": "tantuni",
+   "prepMinutes": 12,
+   "minBasket": 120,
+   "menu": [
+    {
+     "name": "Et tantuni",
+     "price": 230
+    },
+    {
+     "name": "Tavuk tantuni",
+     "price": 200
+    },
+    {
+     "name": "Acılı tantuni",
+     "price": 240
+    },
+    {
+     "name": "Cacık",
+     "price": 90
+    },
+    {
+     "name": "Şalgam",
+     "price": 65
+    },
+    {
+     "name": "Ayran",
+     "price": 45
+    }
+   ]
+  },
+  {
+   "code": "YR-A07",
+   "name": "Kordon Balık Sofrası",
+   "side": "Anadolu",
+   "district": "Kartal",
+   "neighborhood": "Atalar",
+   "lat": 40.89225,
+   "lon": 29.18005,
+   "cuisine": "balik",
+   "prepMinutes": 25,
+   "minBasket": 350,
+   "menu": [
+    {
+     "name": "Levrek ızgara",
+     "price": 530
+    },
+    {
+     "name": "Çipura ızgara",
+     "price": 540
+    },
+    {
+     "name": "Hamsi tava",
+     "price": 370
+    },
+    {
+     "name": "Kalamar tava",
+     "price": 430
+    },
+    {
+     "name": "Roka salata",
+     "price": 130
+    },
+    {
+     "name": "Humus",
+     "price": 110
+    },
+    {
+     "name": "Limonata",
+     "price": 75
+    },
+    {
+     "name": "İrmik helvası",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "code": "YR-A08",
+   "name": "Atakent Çiğ Köfte",
+   "side": "Anadolu",
+   "district": "Ümraniye",
+   "neighborhood": "İstiklal",
+   "lat": 41.01653,
+   "lon": 29.11755,
+   "cuisine": "cigkofte",
+   "prepMinutes": 10,
+   "minBasket": 100,
+   "menu": [
+    {
+     "name": "Çiğ köfte dürüm",
+     "price": 140
+    },
+    {
+     "name": "Çiğ köfte porsiyon",
+     "price": 220
+    },
+    {
+     "name": "Tavuk dürüm",
+     "price": 210
+    },
+    {
+     "name": "Ayran",
+     "price": 55
+    },
+    {
+     "name": "Şalgam",
+     "price": 55
+    },
+    {
+     "name": "Cola turka",
+     "price": 70
+    }
+   ]
+  },
+  {
+   "code": "YR-A09",
+   "name": "Çubuklu Kahvaltı Bahçesi",
+   "side": "Anadolu",
+   "district": "Beykoz",
+   "neighborhood": "Çubuklu",
+   "lat": 41.12784,
+   "lon": 29.10116,
+   "cuisine": "kahvalti",
+   "prepMinutes": 20,
+   "minBasket": 300,
+   "menu": [
+    {
+     "name": "Serpme kahvaltı (2 kişilik)",
+     "price": 680
+    },
+    {
+     "name": "Menemen",
+     "price": 190
+    },
+    {
+     "name": "Sucuklu yumurta",
+     "price": 210
+    },
+    {
+     "name": "Gözleme",
+     "price": 140
+    },
+    {
+     "name": "Simit tabağı",
+     "price": 140
+    },
+    {
+     "name": "Taze sıkılmış portakal suyu",
+     "price": 105
+    },
+    {
+     "name": "Çay",
+     "price": 30
+    }
+   ]
+  },
+  {
+   "code": "YR-A10",
+   "name": "Pendik Fırın Pizza",
+   "side": "Anadolu",
+   "district": "Pendik",
+   "neighborhood": "Kurtköy",
+   "lat": 40.87557,
+   "lon": 29.23529,
+   "cuisine": "pizza",
+   "prepMinutes": 18,
+   "minBasket": 220,
+   "menu": [
+    {
+     "name": "Margherita",
+     "price": 260
+    },
+    {
+     "name": "Sucuklu pizza",
+     "price": 310
+    },
+    {
+     "name": "Karışık pizza",
+     "price": 360
+    },
+    {
+     "name": "Dört peynirli",
+     "price": 350
+    },
+    {
+     "name": "Patates kızartması",
+     "price": 120
+    },
+    {
+     "name": "Sezar salata",
+     "price": 190
+    },
+    {
+     "name": "Kola",
+     "price": 60
+    },
+    {
+     "name": "Tiramisu",
+     "price": 150
+    }
+   ]
+  },
+  {
+   "code": "YR-E01",
+   "name": "Levent Ocakbaşı",
+   "side": "Avrupa",
+   "district": "Beşiktaş",
+   "neighborhood": "Etiler",
+   "lat": 41.0395,
+   "lon": 29.01426,
+   "cuisine": "kebap",
+   "prepMinutes": 24,
+   "minBasket": 300,
+   "menu": [
+    {
+     "name": "Adana kebap",
+     "price": 410
+    },
+    {
+     "name": "Urfa kebap",
+     "price": 410
+    },
+    {
+     "name": "Karışık ızgara",
+     "price": 570
+    },
+    {
+     "name": "Tavuk şiş",
+     "price": 340
+    },
+    {
+     "name": "Közlenmiş patlıcan",
+     "price": 120
+    },
+    {
+     "name": "Mevsim salata",
+     "price": 130
+    },
+    {
+     "name": "Ayran",
+     "price": 35
+    },
+    {
+     "name": "Künefe",
+     "price": 170
+    }
+   ]
+  },
+  {
+   "code": "YR-E02",
+   "name": "Nişantaşı Lahmacun Sokağı",
+   "side": "Avrupa",
+   "district": "Şişli",
+   "neighborhood": "Bomonti",
+   "lat": 41.0633,
+   "lon": 28.99364,
+   "cuisine": "pide",
+   "prepMinutes": 16,
+   "minBasket": 180,
+   "menu": [
+    {
+     "name": "Kıymalı pide",
+     "price": 260
+    },
+    {
+     "name": "Kuşbaşılı pide",
+     "price": 310
+    },
+    {
+     "name": "Kaşarlı pide",
+     "price": 220
+    },
+    {
+     "name": "Karışık pide",
+     "price": 360
+    },
+    {
+     "name": "Lahmacun",
+     "price": 120
+    },
+    {
+     "name": "Çorba",
+     "price": 110
+    },
+    {
+     "name": "Ayran",
+     "price": 35
+    },
+    {
+     "name": "Sütlaç",
+     "price": 100
+    }
+   ]
+  },
+  {
+   "code": "YR-E03",
+   "name": "Cihangir Vegan Mutfak",
+   "side": "Avrupa",
+   "district": "Beyoğlu",
+   "neighborhood": "Galata",
+   "lat": 41.03076,
+   "lon": 28.9753,
+   "cuisine": "vegan",
+   "prepMinutes": 15,
+   "minBasket": 200,
+   "menu": [
+    {
+     "name": "Falafel tabağı",
+     "price": 260
+    },
+    {
+     "name": "Nohutlu bowl",
+     "price": 260
+    },
+    {
+     "name": "Sebzeli dürüm",
+     "price": 210
+    },
+    {
+     "name": "Mercimek köftesi",
+     "price": 180
+    },
+    {
+     "name": "Humus",
+     "price": 110
+    },
+    {
+     "name": "Kış çorbası",
+     "price": 115
+    },
+    {
+     "name": "Taze limonata",
+     "price": 95
+    }
+   ]
+  },
+  {
+   "code": "YR-E04",
+   "name": "Aksaray Çorbacısı",
+   "side": "Avrupa",
+   "district": "Fatih",
+   "neighborhood": "Fener",
+   "lat": 41.02416,
+   "lon": 28.95366,
+   "cuisine": "corba",
+   "prepMinutes": 10,
+   "minBasket": 100,
+   "menu": [
+    {
+     "name": "Mercimek çorbası",
+     "price": 95
+    },
+    {
+     "name": "Ezogelin çorbası",
+     "price": 105
+    },
+    {
+     "name": "İşkembe çorbası",
+     "price": 130
+    },
+    {
+     "name": "Tarhana çorbası",
+     "price": 90
+    },
+    {
+     "name": "Kelle paça",
+     "price": 150
+    },
+    {
+     "name": "Pilav",
+     "price": 70
+    },
+    {
+     "name": "Ayran",
+     "price": 35
+    }
+   ]
+  },
+  {
+   "code": "YR-E05",
+   "name": "Ataköy Döner Evi",
+   "side": "Avrupa",
+   "district": "Bakırköy",
+   "neighborhood": "Florya",
+   "lat": 40.97881,
+   "lon": 28.86981,
+   "cuisine": "doner",
+   "prepMinutes": 12,
+   "minBasket": 150,
+   "menu": [
+    {
+     "name": "Et döner dürüm",
+     "price": 270
+    },
+    {
+     "name": "Tavuk döner dürüm",
+     "price": 210
+    },
+    {
+     "name": "İskender",
+     "price": 430
+    },
+    {
+     "name": "Porsiyon döner",
+     "price": 360
+    },
+    {
+     "name": "Pilav üstü tavuk",
+     "price": 270
+    },
+    {
+     "name": "Cacık",
+     "price": 70
+    },
+    {
+     "name": "Ayran",
+     "price": 45
+    },
+    {
+     "name": "Kola",
+     "price": 60
+    }
+   ]
+  },
+  {
+   "code": "YR-E06",
+   "name": "Telsiz Pide Salonu",
+   "side": "Avrupa",
+   "district": "Zeytinburnu",
+   "neighborhood": "Merkezefendi",
+   "lat": 40.9939,
+   "lon": 28.90785,
+   "cuisine": "pide",
+   "prepMinutes": 18,
+   "minBasket": 160,
+   "menu": [
+    {
+     "name": "Kıymalı pide",
+     "price": 280
+    },
+    {
+     "name": "Kuşbaşılı pide",
+     "price": 310
+    },
+    {
+     "name": "Kaşarlı pide",
+     "price": 240
+    },
+    {
+     "name": "Karışık pide",
+     "price": 350
+    },
+    {
+     "name": "Lahmacun",
+     "price": 140
+    },
+    {
+     "name": "Çorba",
+     "price": 80
+    },
+    {
+     "name": "Ayran",
+     "price": 45
+    },
+    {
+     "name": "Sütlaç",
+     "price": 120
+    }
+   ]
+  },
+  {
+   "code": "YR-E07",
+   "name": "Şirinevler Baklavacısı",
+   "side": "Avrupa",
+   "district": "Bahçelievler",
+   "neighborhood": "Şirinevler",
+   "lat": 41.00124,
+   "lon": 28.85191,
+   "cuisine": "tatli",
+   "prepMinutes": 8,
+   "minBasket": 150,
+   "menu": [
+    {
+     "name": "Fıstıklı baklava",
+     "price": 370
+    },
+    {
+     "name": "Cevizli baklava",
+     "price": 300
+    },
+    {
+     "name": "Künefe",
+     "price": 170
+    },
+    {
+     "name": "Kazandibi",
+     "price": 130
+    },
+    {
+     "name": "Sütlaç",
+     "price": 120
+    },
+    {
+     "name": "Profiterol",
+     "price": 150
+    },
+    {
+     "name": "Türk kahvesi",
+     "price": 60
+    },
+    {
+     "name": "Çay",
+     "price": 40
+    }
+   ]
+  },
+  {
+   "code": "YR-E08",
+   "name": "Maslak Sushi Hattı",
+   "side": "Avrupa",
+   "district": "Sarıyer",
+   "neighborhood": "Tarabya",
+   "lat": 41.16336,
+   "lon": 29.04926,
+   "cuisine": "sushi",
+   "prepMinutes": 20,
+   "minBasket": 350,
+   "menu": [
+    {
+     "name": "California roll (8 parça)",
+     "price": 320
+    },
+    {
+     "name": "Somon nigiri (6 parça)",
+     "price": 360
+    },
+    {
+     "name": "Tavuklu teriyaki bowl",
+     "price": 310
+    },
+    {
+     "name": "Edamame",
+     "price": 100
+    },
+    {
+     "name": "Miso çorbası",
+     "price": 90
+    },
+    {
+     "name": "Karışık sushi tabağı",
+     "price": 520
+    }
+   ]
+  },
+  {
+   "code": "YR-E09",
+   "name": "Bahçeşehir Burger Evi",
+   "side": "Avrupa",
+   "district": "Başakşehir",
+   "neighborhood": "Bahçeşehir",
+   "lat": 41.09182,
+   "lon": 28.79573,
+   "cuisine": "burger",
+   "prepMinutes": 15,
+   "minBasket": 200,
+   "menu": [
+    {
+     "name": "Klasik burger",
+     "price": 300
+    },
+    {
+     "name": "Cheeseburger",
+     "price": 310
+    },
+    {
+     "name": "Çıtır tavuk burger",
+     "price": 270
+    },
+    {
+     "name": "Mantarlı burger",
+     "price": 340
+    },
+    {
+     "name": "Patates kızartması",
+     "price": 110
+    },
+    {
+     "name": "Soğan halkası",
+     "price": 120
+    },
+    {
+     "name": "Limonata",
+     "price": 75
+    },
+    {
+     "name": "Milkshake",
+     "price": 140
+    }
+   ]
+  },
+  {
+   "code": "YR-E10",
+   "name": "Galata Pizza Fırını",
+   "side": "Avrupa",
+   "district": "Beyoğlu",
+   "neighborhood": "Taksim",
+   "lat": 41.04097,
+   "lon": 28.96767,
+   "cuisine": "pizza",
+   "prepMinutes": 18,
+   "minBasket": 230,
+   "menu": [
+    {
+     "name": "Margherita",
+     "price": 260
+    },
+    {
+     "name": "Sucuklu pizza",
+     "price": 300
+    },
+    {
+     "name": "Karışık pizza",
+     "price": 330
+    },
+    {
+     "name": "Dört peynirli",
+     "price": 330
+    },
+    {
+     "name": "Patates kızartması",
+     "price": 110
+    },
+    {
+     "name": "Sezar salata",
+     "price": 190
+    },
+    {
+     "name": "Kola",
+     "price": 50
+    },
+    {
+     "name": "Tiramisu",
+     "price": 160
+    }
+   ]
+  }
+ ],
+ "restaurantUsers": [
+  {
+   "email": "kozcu.ali@sicak-sepet.example",
+   "name": "Ali Doğan",
+   "restaurant": "YR-A01"
+  },
+  {
+   "email": "levent.ocakbasi@sicak-sepet.example",
+   "name": "Hülya Erim",
+   "restaurant": "YR-E01"
+  }
+ ],
+ "couriers": [
+  {
+   "code": "YK-A01",
+   "name": "Yusuf Demirci",
+   "side": "Anadolu",
+   "startLat": 40.98507,
+   "startLon": 29.03057,
+   "vehicle": "Scooter"
+  },
+  {
+   "code": "YK-A02",
+   "name": "Hakan Yıldırım",
+   "side": "Anadolu",
+   "startLat": 41.02186,
+   "startLon": 29.0134,
+   "vehicle": "Scooter"
+  },
+  {
+   "code": "YK-A03",
+   "name": "Ceren Arslan",
+   "side": "Anadolu",
+   "startLat": 40.99546,
+   "startLon": 29.1274,
+   "vehicle": "Motosiklet"
+  },
+  {
+   "code": "YK-A04",
+   "name": "Tolga Bulut",
+   "side": "Anadolu",
+   "startLat": 40.9402,
+   "startLon": 29.12527,
+   "vehicle": "Motosiklet"
+  },
+  {
+   "code": "YK-E01",
+   "name": "Mehmet Aydoğan",
+   "side": "Avrupa",
+   "startLat": 41.03895,
+   "startLon": 29.00773,
+   "vehicle": "Scooter"
+  },
+  {
+   "code": "YK-E02",
+   "name": "Sinem Korkmaz",
+   "side": "Avrupa",
+   "startLat": 41.0552,
+   "startLon": 28.98792,
+   "vehicle": "Scooter"
+  },
+  {
+   "code": "YK-E03",
+   "name": "Barış Çelik",
+   "side": "Avrupa",
+   "startLat": 40.97798,
+   "startLon": 28.87357,
+   "vehicle": "Motosiklet"
+  },
+  {
+   "code": "YK-E04",
+   "name": "Eylül Tunç",
+   "side": "Avrupa",
+   "startLat": 41.0348,
+   "startLon": 28.97787,
+   "vehicle": "Motosiklet"
+  }
+ ],
+ "customers": [
+  {
+   "email": "elif.akin@sicak-sepet.example",
+   "name": "Elif Akın",
+   "phone": "+905320000101",
+   "side": "Anadolu",
+   "district": "Kadıköy",
+   "neighborhood": "Caferağa",
+   "addressLine": "Moda Cd. No: 18 D: 4"
+  },
+  {
+   "email": "mert.sonmez@sicak-sepet.example",
+   "name": "Mert Sönmez",
+   "phone": "+905320000102",
+   "side": "Avrupa",
+   "district": "Beşiktaş",
+   "neighborhood": "Levent",
+   "addressLine": "Büyükdere Cd. No: 120 D: 11"
+  }
+ ],
+ "orderProfile": {
+  "rngSeed": 21122026,
+  "days": 14,
+  "perDayPerSide": 14,
+  "hourWeights": {
+   "11": 2,
+   "12": 6,
+   "13": 7,
+   "14": 3,
+   "18": 4,
+   "19": 7,
+   "20": 8,
+   "21": 5,
+   "22": 2
+  },
+  "delivered": 0.93,
+  "canceled": 0.03,
+  "late": 0.12,
+  "itemsPerOrder": [
+   1,
+   4
+  ],
+  "note": "Geçmiş siparişler tamamen Teslim edildi ya da İptal. Gelecek tarihli sipariş oluşturma. Her sipariş kendi yakasındaki restoran, müşteri adresi o yakadan."
+ },
+ "showcaseOrders": [
+  {
+   "no": "YM-70001",
+   "customer": "elif.akin@sicak-sepet.example",
+   "restaurant": "YR-A02",
+   "minutesAgo": 3,
+   "status": "Yeni",
+   "items": [
+    [
+     "Kıymalı pide",
+     1
+    ],
+    [
+     "Ayran",
+     2
+    ]
+   ]
+  },
+  {
+   "no": "YM-70002",
+   "customer": "elif.akin@sicak-sepet.example",
+   "restaurant": "YR-A01",
+   "minutesAgo": 14,
+   "status": "Hazırlanıyor",
+   "items": [
+    [
+     "Adana kebap",
+     1
+    ],
+    [
+     "Mevsim salata",
+     1
+    ]
+   ]
+  },
+  {
+   "no": "YM-70003",
+   "customer": "elif.akin@sicak-sepet.example",
+   "restaurant": "YR-A04",
+   "minutesAgo": 26,
+   "status": "Kurye restoranda bekliyor",
+   "items": [
+    [
+     "Et döner dürüm",
+     2
+    ],
+    [
+     "Kola",
+     2
+    ]
+   ]
+  },
+  {
+   "no": "YM-70004",
+   "customer": "mert.sonmez@sicak-sepet.example",
+   "restaurant": "YR-E02",
+   "minutesAgo": 31,
+   "status": "Yolda",
+   "items": [
+    [
+     "Karışık pide",
+     1
+    ],
+    [
+     "Lahmacun",
+     2
+    ]
+   ]
+  },
+  {
+   "no": "YM-70005",
+   "customer": "mert.sonmez@sicak-sepet.example",
+   "restaurant": "YR-E05",
+   "minutesAgo": 52,
+   "status": "Teslim edildi",
+   "items": [
+    [
+     "İskender",
+     1
+    ]
+   ]
+  },
+  {
+   "no": "YM-70006",
+   "customer": "mert.sonmez@sicak-sepet.example",
+   "restaurant": "YR-E07",
+   "minutesAgo": 75,
+   "status": "Teslim edildi",
+   "items": [
+    [
+     "Fıstıklı baklava",
+     1
+    ],
+    [
+     "Çay",
+     2
+    ]
+   ]
+  }
+ ],
+ "checks": {
+  "sideIsolation": "Anadolu adresli sipariş yalnızca Anadolu restoranlarından verilebilir, atanan kurye aynı yakadan olmalı (ve tersi).",
+  "counts": {
+   "restaurants": 20,
+   "couriers": 8,
+   "customers": 2,
+   "districts": 17
+  }
+ }
+}
