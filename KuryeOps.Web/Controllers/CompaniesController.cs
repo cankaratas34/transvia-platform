@@ -8,13 +8,41 @@ using KuryeOps.Web.Services.Freight;
 
 namespace KuryeOps.Web.Controllers;
 
+public sealed record NewCompanyViewModel(NewCompanyInput Input, IReadOnlyList<PlanInfo> Plans, IReadOnlyList<(int Id, string Name)> Hubs,
+    IReadOnlyDictionary<string, string> Errors, NewCompanyResult? Result = null, string? CompanyName = null);
+
 public sealed record CompaniesViewModel(IReadOnlyList<CompanyRow> Companies, IReadOnlyList<PlanInfo> Plans, string? RevealKey = null, string? RevealFor = null);
 
 /// <summary>Firmalar (Admin): mağaza başına paket, yapay zeka ek paketi, bu ayki kullanım, API anahtarı ve ay faturası.</summary>
 [Authorize(Roles = Roles.Admin)]
 [Route("Firmalar")]
-public sealed class CompaniesController(CompanyService companies, IPlanService plans, IApiKeyService keys, IBillingService billing, TimeProvider clock) : Controller
+public sealed class CompaniesController(CompanyService companies, IPlanService plans, IApiKeyService keys, IBillingService billing, TimeProvider clock,
+    CompanyOnboardingService onboarding, KuryeOps.Web.Data.KuryeOpsDbContext db) : Controller
 {
+    /// <summary>TUR3 madde 6: yeni firma formu.</summary>
+    [HttpGet("yeni")]
+    public async Task<IActionResult> New(CancellationToken ct) =>
+        await NewFormAsync(new NewCompanyInput { PlanCode = "starter", CreateApiKey = true }, new Dictionary<string, string>(), ct);
+
+    /// <summary>Başarıda geçici şifre ve (istenirse) API anahtarı yalnızca bu yanıtta gösterilir; önbelleğe alınmaz, loga yazılmaz.</summary>
+    [HttpPost("yeni"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(NewCompanyInput input, CancellationToken ct)
+    {
+        var result = await onboarding.CreateAsync(input, UserId, ct);
+        if (!result.Ok) return await NewFormAsync(input, result.Errors, ct);
+        Response.Headers.CacheControl = "no-store";
+        return View("Created", new NewCompanyViewModel(input, [], [], result.Errors, result, input.Name?.Trim()));
+    }
+
+    private async Task<IActionResult> NewFormAsync(NewCompanyInput input, IReadOnlyDictionary<string, string> errors, CancellationToken ct)
+    {
+        if (errors.Count > 0) Response.StatusCode = StatusCodes.Status400BadRequest;
+        var hubs = (await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+                db.CargoHubs.Where(h => h.IsActive).OrderBy(h => h.HubName).Select(h => new { h.CargoHubId, h.HubName }), ct))
+            .Select(h => (h.CargoHubId, h.HubName)).ToList();
+        return View("New", new NewCompanyViewModel(input, await plans.AllAsync(ct), hubs, errors));
+    }
+
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
     [HttpGet("")]

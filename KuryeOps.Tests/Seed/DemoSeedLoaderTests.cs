@@ -127,6 +127,23 @@ public class DemoSeedLoaderTests
             "İkinci çalıştırmada eklenen: " + string.Join(", ", second.Inserted.Where(x => x.Value > 0).Select(x => $"{x.Key}={x.Value}")));
     }
 
+    /// <summary>TUR3 madde 9: havalimanı ekranı için IST→AMS, IST→LHR, ADB→IST, ESB→IST AWB'leri; ikinci yüklemede tekrar eklenmez.</summary>
+    [Fact]
+    public async Task Airport_awbs_are_seeded_once()
+    {
+        var f = Create();
+        var next = f.Db.Locations.Max(l => l.LocationId) + 1;
+        foreach (var (code, name) in new[] { ("AMS", "Amsterdam Schiphol"), ("LHR", "Londra Heathrow"), ("ADB", "İzmir Adnan Menderes"), ("ESB", "Ankara Esenboğa"), ("IST", "İstanbul Havalimanı") })
+            if (!f.Db.Locations.Any(l => l.Code == code))
+                f.Db.Locations.Add(new KuryeOps.Web.Models.Entities.Location { LocationId = next++, Kind = "Airport", Code = code, LocationName = name, Country = "TR", Lat = 40, Lon = 29, GeofenceKm = 8 });
+        f.Db.SaveChanges();
+        await f.Loader.LoadAsync(SeedFile, Password);
+        await f.Loader.LoadAsync(SeedFile, Password);
+        var lanes = f.Db.Shipments.Where(s => s.Mode == "air")
+            .Select(s => s.OriginLocation.Code + "-" + s.DestinationLocation.Code).ToList();
+        foreach (var lane in new[] { "IST-AMS", "IST-LHR", "ADB-IST", "ESB-IST" }) Assert.Equal(1, lanes.Count(l => l == lane));
+    }
+
     [Fact]
     public async Task Does_not_modify_existing_rows_or_protected_orders()
     {

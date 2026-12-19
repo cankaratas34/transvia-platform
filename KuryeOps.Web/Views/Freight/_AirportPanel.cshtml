@@ -30,7 +30,14 @@
     </div>
 
     <h3>AWB listesi ve yer hizmetleri</h3>
-    @if (Model.Awbs.Count == 0) { <p class="m-mut m-sm">Bu havalimanında AWB yok.</p> }
+    @if (Model.Awbs.Count == 0)
+    {
+        var atx = PanelText.For(Context);
+        <div class="apt-empty" data-apt-empty>
+            <p class="m-mut m-sm">@atx["apt.empty"]</p>
+            <a class="m-btn2" href="/Hava/Yeni">@atx["apt.new_awb"]</a>
+        </div>
+    }
     @foreach (var a in Model.Awbs)
     {
         <div class="awb">

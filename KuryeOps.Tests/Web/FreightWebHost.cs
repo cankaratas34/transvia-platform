@@ -170,6 +170,12 @@ public sealed class FreightWebHost
         builder.Services.AddScoped<KuryeOps.Web.Services.Orders.IOrderStateMachine, KuryeOps.Web.Services.Orders.OrderStateMachine>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Orders.IOrderIntakeService, KuryeOps.Web.Services.Orders.OrderIntakeService>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Orders.OrderPanelService>();
+        // Madde 6: Admin firma ekleme (kullanıcı deposu bellek içi).
+        builder.Services.AddScoped<KuryeOps.Web.Services.Api.IApiKeyService, KuryeOps.Web.Services.Api.ApiKeyService>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IBillingService, KuryeOps.Web.Services.Billing.BillingService>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Billing.CompanyService>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Billing.CompanyOnboardingService>();
+        builder.Services.AddSingleton<KuryeOps.Web.Services.Demo.Seed.ISeedUsers>(new KuryeOps.Tests.Seed.DemoSeedLoaderTests.FakeUsers());
         builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IPlanDenialFactory, KuryeOps.Web.Services.Billing.PlanDenialFactory>();
         KuryeOps.Web.Infrastructure.HttpPipeline.AddKuryeOpsRateLimits(builder.Services);
         configure?.Invoke(builder.Services);

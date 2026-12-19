@@ -5,6 +5,7 @@
 @inject AirportOpsService AirportOps
 @{
     var airportOptions = await AirportOps.AirportsAsync();
+    var ptx = PanelText.For(Context);
     Layout = "_ModeShell";
     ViewData["Title"] = "Hava";
     var sel = Model.Selected?.Shipment.Reference;
@@ -17,19 +18,29 @@
 
 <div class="m-glass air-tools">
     <label class="air-cargo-only m-sm"><input type="checkbox" data-cargo-only /> Yalnız kargo uçuşları</label>
-    <details class="m-more">
-        <summary>Daha fazla</summary>
-        <label class="m-sm" for="apt-select">Havalimanı paneli</label>
-        <select id="apt-select" data-airport-select>
-            <option value="">Havalimanı seçin</option>
-            @foreach (var a in airportOptions)
-            {
-                <option value="@a.Code">@a.Name (@a.Code)</option>
-            }
-        </select>
-    </details>
+    @* Madde 9 ve 12: havalimanı seçici doğrudan görünür ("Daha fazla" menüsü yok). *@
+    <label class="m-sm" for="apt-select">@ptx["apt.label"]</label>
+    <select id="apt-select" data-airport-select>
+        <option value="">@ptx["apt.choose"]</option>
+        @foreach (var a in airportOptions)
+        {
+            <option value="@a.Code">@a.Name (@a.Code)</option>
+        }
+    </select>
 </div>
 <div id="port-panel" class="airport-box" data-airport-panel aria-live="polite" hidden></div>
+@* Madde 9: havalimanı seçili değilken sabit bilgi kutusu. *@
+<div class="m-glass apt-hint" data-airport-hint>
+    <p><b>@ptx["apt.hint_title"]</b></p>
+    <p class="m-mut m-sm">@ptx["apt.hint"]</p>
+    <ul class="apt-list m-sm" aria-label="@ptx["apt.label"]">
+        @foreach (var a in airportOptions)
+        {
+            <li><b class="m-mono">@a.Code</b> @a.Name <span class="m-mut">· @KuryeOps.Web.Services.Weather.WeatherCityResolver.CityOf(a.Name)</span></li>
+        }
+    </ul>
+    <a class="m-btn2" href="/Hava/Yeni">@ptx["apt.new_awb"]</a>
+</div>
 
 <div id="sel" data-selected="@sel" data-sheet-main aria-live="polite">
     @if (Model.Selected is not null)

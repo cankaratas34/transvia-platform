@@ -1,0 +1,44 @@
+@model KuryeOps.Web.Controllers.NewCompanyViewModel
+@{
+    var tx = PanelText.For(Context);
+    var r = Model.Result!;
+    ViewData["Title"] = tx["co.add"];
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/companies.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph"><div><h1>@tx.F("co.created", Model.CompanyName ?? "")</h1><p>@tx["co.once"]</p></div></div>
+    <section class="glass reveal" role="alert" aria-labelledby="cr-h">
+        <h2 id="cr-h">@tx["co.first_login"]</h2>
+        <p>@Model.Input.ManagerEmail</p>
+        <div class="copy">
+            <label for="cr-pw" class="visually-hidden">@tx["co.temp_password"]</label>
+            <input id="cr-pw" class="form-control mono" readonly value="@r.TempPassword" autocomplete="off" />
+            <button type="button" class="btn btn-ghost" data-copy="#cr-pw">@tx["co.copy"]</button>
+        </div>
+        <p>@tx["co.temp_password_hint"]</p>
+        @if (r.ApiKey is not null)
+        {
+            <h2>@tx["co.api_key_title"]</h2>
+            <div class="copy">
+                <label for="cr-key" class="visually-hidden">@tx["co.api_key_title"]</label>
+                <input id="cr-key" class="form-control mono" readonly value="@r.ApiKey" autocomplete="off" />
+                <button type="button" class="btn btn-ghost" data-copy="#cr-key">@tx["co.copy"]</button>
+            </div>
+        }
+    </section>
+    <p class="row-actions"><a class="btn btn-accent" href="/Firmalar">@tx["co.back"]</a></p>
+</div></div>
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+            const input = document.querySelector(b.dataset.copy);
+            try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
+            const label = b.textContent;
+            b.textContent = '@tx["co.copied"]';
+            setTimeout(() => b.textContent = label, 1600);
+        }));
+    </script>
+}

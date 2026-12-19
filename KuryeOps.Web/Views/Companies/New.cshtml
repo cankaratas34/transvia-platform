@@ -1,0 +1,41 @@
+@model KuryeOps.Web.Controllers.NewCompanyViewModel
+@{
+    var tx = PanelText.For(Context);
+    var i = Model.Input;
+    ViewData["Title"] = tx["co.add"];
+    string? Err(string k) => Model.Errors.TryGetValue(k, out var key) ? tx[key] : null;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph"><div><h1>@tx["co.add"]</h1><p>@tx["co.sub"]</p></div></div>
+    <form method="post" action="/Firmalar/yeni" class="glass card adm-form" novalidate>
+        @Html.AntiForgeryToken()
+        @if (Model.Errors.Count > 0) { <p class="flash glass" role="alert">@tx["co.err.summary"]</p> }
+        <div class="fields">
+            <div class="field"><label for="co-n">@tx["co.name"]</label><input id="co-n" name="Name" class="form-control" value="@i.Name" maxlength="100" required />
+                @if (Err("Name") is { } e1) { <small class="text-danger">@e1</small> }</div>
+            <div class="field"><label for="co-t">@tx["co.tax"]</label><input id="co-t" name="TaxNumber" class="form-control" value="@i.TaxNumber" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required />
+                @if (Err("TaxNumber") is { } e2) { <small class="text-danger">@e2</small> }</div>
+            <div class="field"><label for="co-p">@tx["co.plan"]</label>
+                <select id="co-p" name="PlanCode" class="form-select">
+                    @foreach (var p in Model.Plans) { <option value="@p.Code" selected="@(p.Code == i.PlanCode)">@p.Name</option> }
+                </select>
+                @if (Err("PlanCode") is { } e3) { <small class="text-danger">@e3</small> }</div>
+            <div class="field wide"><label for="co-h">@tx["co.hubs"]</label>
+                <select id="co-h" name="HubIds" class="form-select" multiple size="6">
+                    @foreach (var h in Model.Hubs) { <option value="@h.Id" selected="@(i.HubIds.Contains(h.Id))">@h.Name</option> }
+                </select>
+                <small class="muted">@tx["co.hubs_hint"]</small>
+                @if (Err("HubIds") is { } e4) { <small class="text-danger">@e4</small> }</div>
+            <div class="field"><label for="co-mn">@tx["co.manager"]</label><input id="co-mn" name="ManagerName" class="form-control" value="@i.ManagerName" maxlength="100" required />
+                @if (Err("ManagerName") is { } e5) { <small class="text-danger">@e5</small> }</div>
+            <div class="field"><label for="co-me">@tx["co.manager_email"]</label><input id="co-me" name="ManagerEmail" type="email" class="form-control" value="@i.ManagerEmail" maxlength="256" required />
+                @if (Err("ManagerEmail") is { } e6) { <small class="text-danger">@e6</small> }</div>
+            <div class="field wide"><label><input type="checkbox" name="CreateApiKey" value="true" checked="@i.CreateApiKey" /> @tx["co.api_key"]</label></div>
+        </div>
+        <p class="row-actions"><button type="submit" class="btn btn-accent">@tx["co.submit"]</button> <a class="btn btn-ghost" href="/Firmalar">@tx["oc.cancel"]</a></p>
+    </form>
+</div></div>

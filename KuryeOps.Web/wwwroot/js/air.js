@@ -99,7 +99,23 @@
     // Havalimanı paneli
     const aptSel = $('[data-airport-select]');
     const box = $('[data-airport-panel]');
+    const hint = $('[data-airport-hint]');
+    // Madde 10: havalimanı seçilince harita oraya uçar; seçim kalkınca önceki görünüme döner.
+    let before = null;
+    function focusAirport(code) {
+      const map = freight.view.map;
+      const a = airports.find(x => x.code === code);
+      if (a) {
+        if (!before) before = { center: map.getCenter(), zoom: map.getZoom() };
+        freight.view.flyTo({ lat: a.lat, lon: a.lon, zoom: 10 });
+      } else if (before) {
+        map.flyTo(before.center, before.zoom, { duration: .8 });
+        before = null;
+      }
+    }
     async function loadAirport(code) {
+      if (hint) hint.hidden = !!code;
+      focusAirport(code);
       if (!code) { box.hidden = true; box.innerHTML = ''; return; }
       const r = await fetch('/yuk/air/havalimani/' + encodeURIComponent(code), { credentials: 'same-origin' });
       if (!r.ok) { box.hidden = false; box.textContent = 'Havalimanı bilgisi alınamadı.'; return; }

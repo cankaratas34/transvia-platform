@@ -1737,6 +1737,58 @@
       "cargo": "Elektronik kart, 14 parça, 210 kg",
       "currentMilestone": "Teslim edildi (DLV)",
       "bookedDaysAgo": 8
+    },
+    {
+      "awb": "880-4120 0517",
+      "company": "kuzey-yildizi",
+      "flight": "AK 4110",
+      "carrier": "Anadolu Kargo Havayolu",
+      "origin": "IST",
+      "destination": "AMS",
+      "uld": "AKE 21003 AK",
+      "consignee": "Amsterdam Elektronica Distributie BV",
+      "cargo": "Güç kaynağı, 20 parça, 340 kg",
+      "currentMilestone": "Kargo kabul edildi (RCS)",
+      "bookedDaysAgo": 1
+    },
+    {
+      "awb": "880-4120 0523",
+      "company": "mavi-tekstil",
+      "flight": "AK 4120",
+      "carrier": "Anadolu Kargo Havayolu",
+      "origin": "IST",
+      "destination": "LHR",
+      "uld": "AKE 21017 AK",
+      "consignee": "London Textile Imports Ltd",
+      "cargo": "Hazır giyim, 30 koli, 410 kg",
+      "currentMilestone": "Belge ve rezervasyon (FWB)",
+      "bookedDaysAgo": 0
+    },
+    {
+      "awb": "880-4120 0531",
+      "company": "kuzey-yildizi",
+      "flight": "AK 2205",
+      "carrier": "Anadolu Kargo Havayolu",
+      "origin": "ADB",
+      "destination": "IST",
+      "uld": "AKE 21022 AK",
+      "consignee": "Kuzey Yıldızı İstanbul Depo",
+      "cargo": "Yedek parça, 8 parça, 120 kg",
+      "currentMilestone": "Uçak kalktı (DEP)",
+      "bookedDaysAgo": 2
+    },
+    {
+      "awb": "880-4120 0546",
+      "company": "mavi-tekstil",
+      "flight": "AK 2231",
+      "carrier": "Anadolu Kargo Havayolu",
+      "origin": "ESB",
+      "destination": "IST",
+      "uld": "AKE 21038 AK",
+      "consignee": "Mavi Tekstil İstanbul Depo",
+      "cargo": "Kumaş topu, 12 parça, 260 kg",
+      "currentMilestone": "Manifesto hazır (MAN)",
+      "bookedDaysAgo": 1
     }
   ],
   "trains": [
