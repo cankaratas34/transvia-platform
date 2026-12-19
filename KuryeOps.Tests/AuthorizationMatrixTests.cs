@@ -101,6 +101,7 @@ public class AuthorizationMatrixTests
     [InlineData("GET /Kargo/araclar")]
     [InlineData("GET /Kargo/araclar/{id:int}")]
     [InlineData("POST /DemoKontrol/seed-yukle")]
+    [InlineData("GET /Panel")]
     public void Matrix_lists_reviewed_endpoints(string key)
     {
         Assert.Contains(Routes, r => r.Key == key);

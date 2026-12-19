@@ -5,7 +5,6 @@
     var signedIn = !customerView && User.Identity?.IsAuthenticated == true;
     var displayName = User.FindFirst(AppClaimsPrincipalFactory.FullNameClaim)?.Value ?? User.Identity?.Name;
     var controller = ViewContext.RouteData.Values["controller"] as string;
-    var returnUrl = Context.Request.Path + Context.Request.QueryString;
     var isOps = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Dispatcher);
     var isAdmin = User.IsInRole(Roles.Admin);
     var adminMenu = signedIn ? AdminMenu.MenuFor(KuryeOps.Web.Controllers.AdminController.ScopeOf(User)) : [];
@@ -13,7 +12,7 @@
 @inject KuryeOps.Web.Services.Admin.AdminRegistry AdminMenu
 
 <!DOCTYPE html>
-<html lang="tr" data-bs-theme="dark" data-sector="@profile.Code" data-map-layer="@profile.MapLayer" style="--accent:@profile.AccentColor">
+<html lang="@PanelText.For(Context).Lang" data-bs-theme="dark" data-sector="@profile.Code" data-map-layer="@profile.MapLayer" style="--accent:@Brand.Accent">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -34,7 +33,7 @@
     <a class="visually-hidden-focusable" href="#main">İçeriğe geç</a>
 
     <header class="topbar">
-        <a class="brand" href="@(signedIn ? "/Hesap" : "/")" aria-label="Transvia"><img class="transvia-logo" src="/img/transvia-logo-isaret-beyaz.svg" alt="" width="30" height="30" />Transvia</a>
+        <a class="brand" href="@(signedIn ? RoleRoutes.PanelHome : "/")" aria-label="Transvia"><img class="transvia-logo" src="/img/transvia-logo-isaret-beyaz.svg" alt="" width="30" height="30" />Transvia</a>
 
         @if (signedIn)
         {
@@ -55,18 +54,10 @@
                 <span aria-hidden="true">☰</span> Menü
             </button>
 
-            <form class="seg glass" method="post" asp-controller="Sector" asp-action="Select" role="group" aria-label="Sektör profili">
-                <input type="hidden" name="ReturnUrl" value="@returnUrl" />
-                @foreach (var p in Sector.Available)
-                {
-                    var on = p.Code == profile.Code;
-                    <button type="submit" name="Code" value="@p.Code" aria-pressed="@(on ? "true" : "false")"
-                            data-veil="@(p.Name) profili yükleniyor">@p.Name</button>
-                }
-            </form>
-
             <form class="who glass" method="post" asp-controller="Account" asp-action="Logout">
-                <span title="@displayName">@displayName</span>
+                @{ var layoutTx = PanelText.For(Context); var otherLang = layoutTx.Lang == "en" ? "tr" : "en"; }
+                <a class="who-lang" href="/dil/@otherLang?r=@Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString)" lang="@otherLang">@layoutTx["nav.lang"]</a>
+                <a class="who-name" href="/Hesap" title="@layoutTx["nav.account"]">@displayName</a>
                 <button type="submit" data-veil="Çıkış yapılıyor">Çıkış</button>
             </form>
         }

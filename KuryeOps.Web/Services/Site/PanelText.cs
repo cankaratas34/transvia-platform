@@ -19,7 +19,7 @@ public sealed class PanelStrings(string lang, IReadOnlyDictionary<string, string
     public CultureInfo Culture { get; } = CultureInfo.GetCultureInfo(lang == "en" ? "en-GB" : "tr-TR");
     public IReadOnlyDictionary<string, string> Map { get; } = map;
 
-    public string this[string key] => map.TryGetValue(key, out var v) ? v : key;
+    public string this[string key] => Map.TryGetValue(key, out var v) ? v : key;
 
     /// <summary>{0}, {1} yer tutuculu metin; sayılar dilin kültürüyle biçimlenir.</summary>
     public string F(string key, params object?[] args) => string.Format(Culture, this[key], args);

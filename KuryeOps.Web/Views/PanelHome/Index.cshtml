@@ -1,0 +1,163 @@
+@model KuryeOps.Web.Services.Home.PanelHome
+@using KuryeOps.Web.Services.Modes
+@{
+    var tx = PanelText.For(Context);
+    ViewData["Title"] = tx["home.title"];
+    var fullName = User.FindFirst(AppClaimsPrincipalFactory.FullNameClaim)?.Value ?? User.Identity?.Name ?? "";
+    var firstName = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? fullName;
+    var feedMode = ViewData["FeedMode"] as string;
+    var openCount = Model.OpenModes.Count();
+    string ModeName(string m) => tx["mode." + m];
+    string Need(KuryeOps.Web.Services.Home.ModeCard c) => Model.PlanCode is null && !User.IsInRole(Roles.MerchantStaff)
+        ? tx["home.locked_role"] : tx.F("home.locked_plan", c.MinPlan);
+    string NewHref(string m) => m switch
+    {
+        OpsModes.Courier => "/Orders/Yeni", OpsModes.Cargo => "/Kargo#yeni", _ => OpsModes.PathOf(m) + "/Yeni"
+    };
+    string Status(KuryeOps.Web.Services.Home.FeedItem f) => tx.Map.TryGetValue($"st.{f.Mode}.{f.Code}", out var v) ? v : f.Label;
+    string ChipText(string chip) => chip switch { "ok" => tx["st.courier.Delivered"], "late" => tx["chip.failed"], "nw" => tx["chip.new"], _ => tx["home.card.moving"] };
+    var videos = new[] { ("kamyon", "0s"), ("gemi", "8s"), ("ucak", "16s"), ("tren", "24s") };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel-home.css" asp-append-version="true" />
+}
+<div class="phm-bg" aria-hidden="true" style="background-image:url(/video/kamyon.jpg)">
+    @foreach (var (v, delay) in videos)
+    {
+        <video class="phm-v" style="animation-delay:@delay" autoplay muted loop playsinline preload="metadata" poster="/video/@(v).jpg" src="/video/@(v).mp4"></video>
+    }
+    <div class="phm-scrim"></div>
+</div>
+
+<div class="page phm">
+    <section class="phm-head">
+        <div class="phm-hello">
+            <p class="phm-date">@Model.NowLocal.ToString("dddd, d MMMM", tx.Culture)</p>
+            <h1>@tx.F("home.greeting", firstName)</h1>
+            <p class="phm-co">@(Model.MerchantName ?? tx["home.platform"]) @if (Model.PlanName is { } pn) { <span class="phm-chip nw nd">@tx.F("home.plan_badge", pn)</span> }</p>
+        </div>
+        <div class="phm-tools">
+            <form class="phm-search glass" method="get" action="/t" role="search">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                <input name="no" aria-label="@tx["home.search_label"]" placeholder="@tx["home.search_ph"]" maxlength="64" />
+                <button type="submit" class="visually-hidden">@tx["home.search_go"]</button>
+            </form>
+            <details class="phm-new">
+                <summary class="phm-pr">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                    @tx["home.new"]
+                </summary>
+                <div class="phm-menu glass" role="menu">
+                    @foreach (var c in Model.Modes)
+                    {
+                        if (c.Open)
+                        {
+                            <a class="phm-mi" role="menuitem" href="@NewHref(c.Mode)"><span class="dot" data-m="@c.Mode"></span><span class="grow">@tx["home.new." + c.Mode]</span></a>
+                        }
+                        else
+                        {
+                            <div class="phm-mi off" aria-disabled="true"><span class="dot"></span><span class="grow">@tx["home.new." + c.Mode]</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                                <span class="need">@Need(c)</span></div>
+                        }
+                    }
+                </div>
+            </details>
+        </div>
+    </section>
+
+    <section class="phm-kpis glass" aria-label="@tx["home.title"]">
+        <div class="phm-kpi"><p>@tx["home.kpi.active"]</p><p class="v" data-kpi="active">@Model.Active</p><p class="cap">@tx.F("home.kpi.active_cap", openCount)</p></div>
+        <div class="phm-kpi"><p>@tx["home.kpi.moving"]</p><p class="v" data-kpi="moving">@Model.Moving</p><p class="cap">@tx["home.kpi.moving_cap"]</p></div>
+        <div class="phm-kpi"><p>@tx["home.kpi.late"]</p><p class="v @(Model.Late > 0 ? "bad" : "")" data-kpi="late">@Model.Late</p><p class="cap">@tx["home.kpi.late_cap"]</p></div>
+        <div class="phm-kpi"><p>@tx["home.kpi.today"]</p><p class="v" data-kpi="today">@Model.DeliveredToday</p><p class="cap">@tx["home.kpi.today_cap"]</p></div>
+    </section>
+
+    <section class="phm-modes">
+        @foreach (var c in Model.Modes)
+        {
+            if (c.Open)
+            {
+                <a class="phm-mc glass" href="@c.Href" data-mode-card="@c.Mode" data-open="true">
+                    <span class="t"><span class="dot" data-m="@c.Mode"></span><span class="grow">@ModeName(c.Mode)</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span>
+                    <span class="big"><b>@c.Active</b> @tx["home.card.active"]</span>
+                    <span class="sub"><span>@tx["home.card.moving"] <b>@c.Moving</b></span><span>@tx["home.card.late"] <b class="@(c.Late > 0 ? "bad" : "")">@c.Late</b></span></span>
+                </a>
+            }
+            else
+            {
+                <div class="phm-mc glass off" data-mode-card="@c.Mode" data-open="false">
+                    <span class="t"><span class="dot"></span><span class="grow">@ModeName(c.Mode)</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span>
+                    <span class="need">@Need(c)</span>
+                </div>
+            }
+        }
+    </section>
+
+    @await Component.InvokeAsync("WeatherStrip")
+
+    <section class="phm-two">
+        <div class="phm-attn glass">
+            <div class="phm-h"><h2>@tx["home.attn"]</h2><span class="phm-chip nw nd">@Model.Attention.Count</span></div>
+            @if (Model.Attention.Count == 0)
+            {
+                <p class="phm-empty">@tx["home.attn_empty"]</p>
+            }
+            @foreach (var a in Model.Attention)
+            {
+                <div class="phm-row">
+                    <span class="phm-chip @a.Kind">@(a.Kind == "late" ? (a.Mode == "api" ? tx["chip.failed"] : tx["chip.late"]) : tx["chip.wait"])</span>
+                    <div class="grow"><p class="h">@tx.F(a.Key, a.Args.ToArray())</p><p class="s">@tx.F(a.SubKey, a.SubArgs.ToArray())</p></div>
+                    <a class="phm-gb" href="@a.Href">@tx[a.ButtonKey]</a>
+                </div>
+            }
+        </div>
+        <div class="phm-usage glass">
+            <h2>@tx["home.usage"]</h2>
+            @if (Model.Usage is { } u)
+            {
+                var pct = u.OrderQuota <= 0 ? 0 : Math.Min(100, (int)Math.Round(100.0 * u.UsedOrders / u.OrderQuota));
+                <div><p class="kv"><span>@tx["home.usage_orders"]</span><span>@u.UsedOrders.ToString("N0", tx.Culture) / @u.OrderQuota.ToString("N0", tx.Culture)</span></p>
+                    <div class="bar" role="progressbar" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"><i style="width:@(pct)%"></i></div></div>
+                <p class="kv"><span>@tx["home.usage_rpm"]</span><span>@u.RequestsPerMinute.ToString("N0", tx.Culture)</span></p>
+                <p class="kv"><span>@tx["home.usage_api_month"]</span><span>@u.ApiCallsThisMonth.ToString("N0", tx.Culture)</span></p>
+            }
+            else
+            {
+                <p class="phm-empty">@tx["home.usage_platform"]</p>
+                @if (User.IsInRole(Roles.Admin)) { <a class="phm-gb" href="/Firmalar">@tx["home.companies"]</a> }
+            }
+            <div><p class="lbl">@tx["home.usage_modes"]</p>
+                <div class="chips">@foreach (var c in Model.OpenModes) { <span class="phm-chip nw nd"><span class="dot" data-m="@c.Mode"></span>@ModeName(c.Mode)</span> }</div></div>
+            <a class="phm-gb" href="/Hesap">@tx["home.account"]</a>
+        </div>
+    </section>
+
+    <section class="phm-feed glass" id="hareketler">
+        <div class="phm-h wrap">
+            <div class="phm-h"><h2>@tx["home.feed"]</h2><p class="s">@tx["home.feed_sub"]</p></div>
+            <nav class="chips" aria-label="@tx["home.feed"]">
+                <a class="phm-fp" href="/Panel#hareketler" aria-current="@(feedMode is null ? "true" : null)">@tx["home.feed_all"]</a>
+                @foreach (var c in Model.OpenModes)
+                {
+                    <a class="phm-fp" href="/Panel?hareket=@c.Mode#hareketler" aria-current="@(feedMode == c.Mode ? "true" : null)">@ModeName(c.Mode)</a>
+                }
+            </nav>
+        </div>
+        @if (Model.Feed.Count == 0)
+        {
+            <p class="phm-empty">@tx["home.feed_empty"]</p>
+        }
+        @foreach (var f in Model.Feed)
+        {
+            <a class="phm-row" href="@f.Href">
+                <span class="tm">@(f.AtLocal.Date == Model.NowLocal.Date ? f.AtLocal.ToString("HH:mm") : f.AtLocal.ToString("dd.MM HH:mm"))</span>
+                <span class="dot" data-m="@f.Mode"></span>
+                <div class="grow"><p class="h">@f.Reference · @Status(f)</p>@if (f.Detail is { } d) { <p class="s">@d</p> }</div>
+                <span class="phm-chip @f.Chip">@ChipText(f.Chip)</span>
+            </a>
+        }
+    </section>
+</div>

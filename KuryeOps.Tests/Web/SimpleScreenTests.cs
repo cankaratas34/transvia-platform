@@ -21,8 +21,17 @@ public class SimpleScreenTests
         var stats = Regex.Match(html, "<dl class=\"mode-stats\"[^>]*>(.*?)</dl>", RegexOptions.Singleline);
         Assert.True(stats.Success, "Ã¶zet sayÄ±lar yok");
         Assert.Equal(3, Regex.Matches(stats.Groups[1].Value, "<dd").Count);
-        Assert.Contains("<details class=\"m-more\"", html);
-        Assert.Contains("Daha fazla", html);
+        // Tur 3 madde 12: demiryolunda tek seçenekli "Daha fazla" menüsü yerine doğrudan düğme; deniz ve havada liman/havalimanı paneli menüde kalır.
+        if (path == "/Demiryolu")
+        {
+            Assert.DoesNotContain("<details class=\"m-more\"", html);
+            Assert.Contains("class=\"m-toggle m-sm\"><input type=\"checkbox\" data-rail-net", html);
+        }
+        else
+        {
+            Assert.Contains("<details class=\"m-more\"", html);
+            Assert.Contains("Daha fazla", html);
+        }
     }
 
     [Theory]

@@ -47,7 +47,7 @@ public static class OpsModes
     /// <summary>Mod rengi (açılış sitesi ve menü rozetleri).</summary>
     public static string Color(string mode) => mode switch
     {
-        Courier => "#F59E0B", Cargo => "#6366F1", Sea => "#2DD4BF", Air => "#FBBF24", Rail => "#FB7185", _ => "#94A3B8"
+        Courier => "#FF7A1A", Cargo => "#7C83FF", Sea => "#2DD4BF", Air => "#F5A524", Rail => "#FB7185", _ => "#94A3B8"
     };
 }
 

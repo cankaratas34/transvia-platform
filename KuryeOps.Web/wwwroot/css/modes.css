@@ -114,12 +114,17 @@ a { color: var(--m-ac); }
 .m-flash { font-size: var(--fs-sm); color: var(--m-ok); margin: 0 var(--sp-4) var(--sp-2); }
 .m-err { display: block; color: var(--bad-ink); font-size: var(--fs-xs); margin-top: 2px; }
 .m-err:empty { display: none; }
+/* Bildirim sağ altta, asistan düğmesinin üstünde: "+ Yeni" düğmesini ve sayaçları kapatmaz. Sunucu bildirimi 6 sn sonra kaybolur. */
 .m-toast {
-  position: absolute; left: 50%; top: var(--sp-4); transform: translateX(-50%); z-index: 1100; max-width: min(520px, 90vw);
+  position: fixed; right: var(--sp-6); bottom: 84px; left: auto; top: auto; z-index: 1100; max-width: min(420px, calc(100vw - 32px));
   padding: var(--sp-2) var(--sp-4); border-radius: var(--r-pill); background: var(--m-glass); border: 1px solid var(--m-ac);
   -webkit-backdrop-filter: var(--m-blur); backdrop-filter: var(--m-blur); font-size: var(--fs-sm);
 }
 .m-toast.is-bad { border-color: var(--bad); }
+.m-toast:not([data-toast]) { animation: m-toast-out .4s ease 6s forwards; }
+@keyframes m-toast-out { to { opacity: 0; visibility: hidden; } }
+.m-toggle { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 36px; padding: 0 var(--sp-3); border: 1px solid var(--m-line); border-radius: var(--r-pill); cursor: pointer; white-space: nowrap; }
+.m-toggle:hover { background: var(--w-06); }
 
 /* Kilometre taşları */
 .m-milestones { list-style: none; margin: 0; padding: 0; }
@@ -318,7 +323,7 @@ a { color: var(--m-ac); }
   .rail-pick { top: 52px; }
   .rail-pick select { max-width: 60vw; }
   .air-search { top: 52px; }
-  .m-toast { top: 100px; }
+  .m-toast { right: var(--sp-3); bottom: 80px; }
 }
 
 /* Düzeltmeler (ekran görüntüsü incelemesi) */
@@ -458,3 +463,16 @@ a { color: var(--m-ac); }
 
 /* Hat şeması: sıkışık istasyonların adı gizlenir (başlıkta görünür). */
 .rail-line .node.nolabel b { display: none; }
+
+/* Tur 3 madde 12: demiryolu seçim çubuğu mod çubuğunun altına girmesin. Masaüstünde sağa (durum rozetinin soluna) yaslanır;
+   1440 px ve altında mod çubuğu sıkışır (logo kalır, "Transvia" ve "Ana panele dön" yazıları ekran okuyucuya kalır). */
+@media (min-width: 901px) {
+  .rail-pick { left: auto; right: 190px; transform: none; max-width: calc(100vw - 220px); }
+  .rail-pick select { max-width: 200px; }
+}
+@media (min-width: 901px) and (max-width: 1440px) {
+  .mode-switch .mode-brand { font-size: 0; gap: 0; padding-right: var(--sp-2); }
+  .mode-switch .m-back-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rail-pick select { max-width: 180px; }
+  .rail-pick .mode-stats { min-width: 190px; }
+}

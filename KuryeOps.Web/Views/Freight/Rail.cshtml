@@ -28,10 +28,7 @@
         <a class="m-btn2" href="/Demiryolu/Yeni">+ Yeni</a>
     }
     <partial name="_ModeStats" model="Model" />
-    <details class="m-more">
-        <summary>Daha fazla</summary>
-        <label class="m-sm"><input type="checkbox" data-rail-net checked /> Hat ağını ve istasyonları göster</label>
-    </details>
+    <label class="m-toggle m-sm"><input type="checkbox" data-rail-net checked /> Hat ağını ve istasyonları göster</label>
 </form>
 @if (Model.Shipments.Count == 0)
 {

@@ -8,13 +8,19 @@
         [IncidentStatuses.Fixing] = "Çözüm uygulanıyor", [IncidentStatuses.Resolved] = "Çözüldü"
     };
 }
-<div class="page-head">
-    <h1>Servis duyuruları</h1>
-    <p class="muted">Buradaki olaylar herkese açık <a href="/Durum">Servis Durumu</a> sayfasında "Güncel olay" olarak görünür; "Çözüldü" olunca geçmiş olaylara geçer. Kesinti ölçülen hizmet için olay otomatik açılır ve düzelince kendiliğinden kapanır.</p>
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+<div class="ph">
+    <div>
+        <h1>Servis duyuruları</h1>
+        <p>Buradaki olaylar herkese açık <a href="/Durum">Servis Durumu</a> sayfasında "Güncel olay" olarak görünür; "Çözüldü" olunca geçmiş olaylara geçer. Kesinti ölçülen hizmet için olay otomatik açılır ve düzelince kendiliğinden kapanır.</p>
+    </div>
 </div>
 @if (TempData["Flash"] is string flash)
 {
-    <div class="alert alert-info" role="status">@flash</div>
+    <p class="flash glass" role="status">@flash</p>
 }
 <form asp-antiforgery="true" method="post" action="/Durum/Duyurular" class="glass p-3 mb-4 row g-2 align-items-end">
     <h2 class="h5 col-12">Yeni servis duyurusu</h2>
@@ -70,3 +76,4 @@
         </form>
     </div>
 }
+</div></div>

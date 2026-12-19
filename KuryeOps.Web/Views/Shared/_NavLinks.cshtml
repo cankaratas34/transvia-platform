@@ -1,12 +1,16 @@
 @* Üst sekmeler ve dar ekran çekmecesi için ana bağlantılar. *@
 @inject KuryeOps.Web.Services.Modes.IModeAccess ModeAccess
 @{
-    var profile = Sector.Current;
     var controller = ViewContext.RouteData.Values["controller"] as string;
     var isOps = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Dispatcher);
-    var isCourier = User.IsInRole(Roles.Courier) || User.IsInRole(Roles.Admin);
     var isPanel = isOps || User.IsInRole(Roles.MerchantStaff);
     string? Current(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+    var navTx = PanelText.For(Context);
+    var isHome = RoleRoutes.PanelRoles.Any(User.IsInRole);
+}
+@if (isHome)
+{
+    <a href="@RoleRoutes.PanelHome" aria-current="@Current("PanelHome")">@navTx["nav.home"]</a>
 }
 @if (isOps)
 {
@@ -37,15 +41,10 @@
 }
 @if (User.IsInRole(Roles.MerchantStaff))
 {
-    <a href="/Entegrasyonum" aria-current="@Current("MyIntegration")">Entegrasyonum</a>
+    <a href="/Entegrasyonum" aria-current="@Current("MyIntegration")">@navTx["mode.api"]</a>
 }
 @if (isPanel)
 {
     @* Firma kullanıcısı yalnızca kendi firmasının raporunu görür (ReportScope); paketinde yoksa sayfa yükseltme iletisi gösterir. *@
     <a href="/Raporlar" aria-current="@Current("Reports")">Raporlar</a>
-}
-@* Kurye kendi mobil düzenini kullanır; üst menüde bu sekme yalnızca gemi profilinde (gemi komuta ekranı) görünür. *@
-@if (isCourier && profile.Code == "ship")
-{
-    <a asp-controller="Courier" asp-action="Index" aria-current="@Current("Courier")">@Terms.Unit ekranı</a>
 }

@@ -43,12 +43,11 @@ button { font: inherit; color: inherit; }
 .tabs a { padding: 8px 16px; border-radius: var(--r-pill); color: var(--mut); font-size: var(--fs-md); white-space: nowrap; text-decoration: none; transition: background .25s, color .25s; }
 .tabs a:hover { color: var(--ink); }
 .tabs a[aria-current=page] { background: var(--w-12); color: var(--ink); }
-.seg { display: flex; padding: 5px; border-radius: var(--r-pill); gap: 2px; margin: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.seg button { border: 0; background: transparent; padding: 8px 14px; border-radius: var(--r-pill); font-size: var(--fs-sm); color: var(--mut); cursor: pointer; transition: all .3s; white-space: nowrap; }
-.seg button:hover { color: var(--ink); }
-.seg button[aria-pressed=true] { background: var(--a); color: var(--on-a); font-weight: 500; }
 .who { display: flex; align-items: center; gap: 10px; padding: 5px 5px 5px 16px; border-radius: var(--r-pill); font-size: var(--fs-sm); margin: 0; }
-.who span { color: var(--mut); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who span, .who .who-name { color: var(--mut); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+.who .who-name:hover { color: var(--ink); }
+.who .who-lang { color: var(--mut); font-size: var(--fs-xs); text-decoration: none; }
+.who .who-lang:hover { color: var(--ink); }
 .who button { border: 0; border-radius: var(--r-pill); padding: 7px 14px; background: var(--w-08); color: var(--ink); cursor: pointer; }
 .who button:hover { background: var(--w-16); }
 .topbar .spacer { margin-left: auto; }
@@ -133,7 +132,7 @@ button { font: inherit; color: inherit; }
 @media (max-width: 1100px) {
   .tabs { display: none; }
   .topbar { flex-wrap: wrap; position: absolute; }
-  .who span { display: none; }
+  .who span, .who .who-name { display: none; }
 }
 @media (max-width: 1100px) {
   /* Liste/form sayfalarında üst çubuk satırlara kırılınca içeriğin üstüne binmesin: akışa katılır. */
@@ -144,7 +143,6 @@ button { font: inherit; color: inherit; }
 }
 @media (max-width: 640px) {
   .topbar { left: 12px; right: 12px; top: 12px; gap: 8px; }
-  .seg button { padding: 7px 10px; font-size: var(--fs-xs); }
 }
 
 /* Hareket azaltma tercihi: animasyon ve geçişler kapanır, yükleme çizgisi durağan görünür. */
@@ -197,3 +195,15 @@ button { font: inherit; color: inherit; }
 
 /* Operasyon rolünde 7 sekme: dar masaüstünde iç boşluk küçülür, metin satıra bölünmez. */
 @media (max-width: 1500px) { .tabs a { padding: 8px 11px; } }
+/* Tur 3: firma kullanıcısında 11 sekme. 1280-1440 px'te çubuk tek satırda kalır: metin küçülür, ad gizlenir. */
+.menu-btn { white-space: nowrap; }
+.tabs { min-width: 0; }
+@media (max-width: 1440px) {
+  .tabs a, .menu-btn { padding: 8px 9px; font-size: var(--fs-sm); }
+  .topbar { gap: 10px; left: 16px; right: 16px; }
+  .who .who-name { display: none; }
+}
+@media (max-width: 1300px) {
+  .tabs a, .menu-btn { padding: 7px 7px; font-size: var(--fs-xs); }
+  .brand { font-size: var(--fs-xl); }
+}

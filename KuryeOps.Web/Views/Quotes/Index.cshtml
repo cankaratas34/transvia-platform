@@ -4,22 +4,28 @@
     ViewData["Title"] = "Teklif talepleri";
     string ModeNames(string? csv) => string.Join(", ", (csv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(KuryeOps.Web.Services.Modes.OpsModes.Label));
 }
-<div class="page-head">
-    <h1>Teklif talepleri</h1>
-    <p class="muted">Açılış sitesindeki kurumsal teklif formundan gelenler (en yeni üstte).</p>
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+<div class="ph">
+    <div>
+        <h1>Teklif talepleri</h1>
+        <p>Açılış sitesindeki kurumsal teklif formundan gelenler (en yeni üstte).</p>
+    </div>
 </div>
 @if (TempData["Flash"] is string flash)
 {
-    <div class="alert alert-success" role="status">@flash</div>
+    <p class="flash glass" role="status">@flash</p>
 }
 @if (Model.Count == 0)
 {
-    <p class="muted">Henüz teklif talebi yok.</p>
+    <section class="glass tbl-wrap"><p class="empty-note">Henüz teklif talebi yok.</p></section>
 }
 else
 {
-    <div class="table-responsive glass">
-        <table class="table table-sm align-middle">
+    <section class="glass tbl-wrap">
+        <table class="tbl">
             <thead><tr><th>Tarih</th><th>Paket</th><th>Ad soyad</th><th>Şirket</th><th>İletişim</th><th>Modlar</th><th>Hacim</th><th>Mesaj</th><th>Dil</th><th>Durum</th></tr></thead>
             <tbody>
                 @foreach (var q in Model)
@@ -49,5 +55,6 @@ else
                 }
             </tbody>
         </table>
-    </div>
+    </section>
 }
+</div></div>

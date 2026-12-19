@@ -1,31 +1,31 @@
 @model (IReadOnlyList<KuryeOps.Web.Services.Reschedule.RescheduleRow> Rows, bool ShowMerchant)
 @using KuryeOps.Web.Services.Reschedule
 @using KuryeOps.Web.Services.Freight
-<div class="table-responsive glass">
-    <table class="table table-sm align-middle">
+<section class="glass tbl-wrap">
+    <table class="tbl stack">
         <thead><tr><th>Sipariş</th>@if (Model.ShowMerchant) {<th>Firma</th>}<th>İstenen zaman</th><th>Neden</th><th>Not</th><th>Talep</th><th>Durum</th><th>İşlem</th></tr></thead>
         <tbody>
             @foreach (var r in Model.Rows)
             {
                 <tr>
-                    <td><a href="/Orders/Details/@r.OrderId">@r.OrderNo</a></td>
-                    @if (Model.ShowMerchant) {<td>@r.MerchantName</td>}
-                    <td>@r.RequestedDate.ToString("dd.MM.yyyy") @r.Window</td>
-                    <td>@RescheduleRules.ReasonLabel(r.ReasonCode)</td>
-                    <td>@r.Note</td>
-                    <td>@TrTime.Short(r.CreatedAt)</td>
-                    <td>@RescheduleRules.StatusLabel(r.Status)@if (r.RejectReason is { } why) {<br /><small class="muted">@why</small>}@if (r.DecidedBy is { } by) {<br /><small class="muted">@by</small>}</td>
-                    <td>
+                    <td data-label="Sipariş"><a class="rowlink" href="/Orders/Details/@r.OrderId">@r.OrderNo</a></td>
+                    @if (Model.ShowMerchant) {<td data-label="Firma">@r.MerchantName</td>}
+                    <td data-label="İstenen zaman" class="num">@r.RequestedDate.ToString("dd.MM.yyyy") @r.Window</td>
+                    <td data-label="Neden">@RescheduleRules.ReasonLabel(r.ReasonCode)</td>
+                    <td data-label="Not" class="wrap">@r.Note</td>
+                    <td data-label="Talep" class="num">@TrTime.Short(r.CreatedAt)</td>
+                    <td data-label="Durum">@RescheduleRules.StatusLabel(r.Status)@if (r.RejectReason is { } why) {<br /><small class="muted">@why</small>}@if (r.DecidedBy is { } by) {<br /><small class="muted">@by</small>}</td>
+                    <td data-label="İşlem">
                         @if (r.Status == "Pending")
                         {
-                            <div class="d-flex flex-wrap gap-1">
+                            <div class="row-actions">
                                 <form method="post" action="/YenidenPlanlama/@r.Id/onayla" asp-antiforgery="true">
-                                    <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                    <button type="submit" class="btn btn-accent btn-sm">Onayla</button>
                                 </form>
-                                <form method="post" action="/YenidenPlanlama/@r.Id/reddet" asp-antiforgery="true" class="d-flex gap-1">
+                                <form method="post" action="/YenidenPlanlama/@r.Id/reddet" asp-antiforgery="true" class="row-actions">
                                     <label class="visually-hidden" for="why-@r.Id">Ret nedeni</label>
                                     <input id="why-@r.Id" name="reason" class="form-control form-control-sm" maxlength="@RescheduleRules.RejectReasonMax" placeholder="Neden (isteğe bağlı)" />
-                                    <button type="submit" class="btn btn-sm btn-outline-light">Reddet</button>
+                                    <button type="submit" class="btn btn-ghost btn-sm">Reddet</button>
                                 </form>
                             </div>
                         }
@@ -34,4 +34,4 @@
             }
         </tbody>
     </table>
-</div>
+</section>

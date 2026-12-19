@@ -123,10 +123,10 @@
   --top: 84px;                          /* üst çubuğun kapladığı alan */
 
   /* Transvia taşıma modu renkleri (menü rozetleri, kargo ekranı, açılış sitesi) */
-  --mode-courier: #F59E0B;
-  --mode-cargo: #6366F1;
+  --mode-courier: #FF7A1A;
+  --mode-cargo: #7C83FF;
   --mode-sea: #2DD4BF;
-  --mode-air: #FBBF24;
+  --mode-air: #F5A524;
   --mode-rail: #FB7185;
 }
 

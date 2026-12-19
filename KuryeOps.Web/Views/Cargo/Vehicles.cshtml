@@ -4,6 +4,7 @@
     var showOwner = User.IsInRole(KuryeOps.Web.Constants.Roles.Admin) || User.IsInRole(KuryeOps.Web.Constants.Roles.CargoOperator);
 }
 @section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/cargo.css" asp-append-version="true" />
 }
 <div class="kg">
@@ -18,13 +19,13 @@
     else
     {
         <div class="kg-card glass">
-            <table class="table table-sm align-middle">
+            <table class="tbl">
                 <thead><tr><th scope="col">Plaka</th><th scope="col">Tür</th><th scope="col">Kapasite</th><th scope="col">Bağlı şube</th>@if (showOwner) {<th scope="col">Sahibi</th>}<th scope="col">Durum</th></tr></thead>
                 <tbody>
                     @foreach (var v in Model)
                     {
                         <tr>
-                            <td><a href="/Kargo/araclar/@v.Id">@v.PlateNo</a></td>
+                            <td><a class="rowlink" href="/Kargo/araclar/@v.Id">@v.PlateNo</a></td>
                             <td>@v.Kind</td>
                             <td>@v.CapacityKg.ToString("N0", new System.Globalization.CultureInfo("tr-TR")) kg</td>
                             <td>@(v.HubName ?? "Atanmamış")</td>

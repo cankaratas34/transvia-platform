@@ -26,13 +26,20 @@ public static class RoleRoutes
 
     public const string Account = "/Hesap";
 
+    /// <summary>Panel ana sayfası (tur 3): girişten sonra, logodan ve "Ana panele dön" bağlantılarından gelinir.</summary>
+    public const string PanelHome = "/Panel";
+
+    /// <summary>Panel ana sayfasını görebilen roller.</summary>
+    public static readonly string[] PanelRoles =
+        [Roles.Admin, Roles.Dispatcher, Roles.MerchantStaff, Roles.SeaOperator, Roles.AirOperator, Roles.RailOperator, Roles.CargoOperator];
+
     /// <summary>
-    /// Girişten sonra: hesap sayfası (/Hesap: bilgiler + "Panele git"). Saha kuryeleri (telefonda) doğrudan kendi ekranına gider.
+    /// Girişten sonra: panel rolleri ana sayfaya (/Panel). Saha kuryeleri (telefonda) doğrudan kendi ekranına, diğerleri rolünün sayfasına.
     /// </summary>
     public static string AfterLogin(IEnumerable<string> roles)
     {
         var list = roles.ToList();
-        var home = HomeFor(list);
-        return list.Count > 0 && list.All(r => r is Roles.Courier or Roles.CargoCourier) ? home : Account;
+        if (list.Any(r => PanelRoles.Contains(r, StringComparer.OrdinalIgnoreCase))) return PanelHome;
+        return list.Count == 0 ? Account : HomeFor(list);
     }
 }

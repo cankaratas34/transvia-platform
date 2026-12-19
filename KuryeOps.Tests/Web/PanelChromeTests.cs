@@ -41,10 +41,10 @@ public class PanelChromeTests
         var host = await FreightWebHost.StartAsync();
         var (status, html, _) = await host.GetAsync(path, "Admin");
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Matches("<a class=\"m-back\" href=\"/Hesap\">\\s*<span aria-hidden=\"true\">←</span>\\s*<span class=\"m-back-t\">Ana panele dön</span>\\s*</a>", html);
+        Assert.Matches("<a class=\"m-back\" href=\"/Panel\">\\s*<span aria-hidden=\"true\">←</span>\\s*<span class=\"m-back-t\">Ana panele dön</span>\\s*</a>", html);
         var brand = Regex.Match(html, "<a class=\"mode-brand\"[^>]*>.*?</a>", RegexOptions.Singleline).Value;
         Assert.Contains("transvia-logo-isaret-beyaz.svg", brand);
-        Assert.Contains("href=\"/Hesap\"", brand);
+        Assert.Contains("href=\"/Panel\"", brand);
     }
 
     [Fact]

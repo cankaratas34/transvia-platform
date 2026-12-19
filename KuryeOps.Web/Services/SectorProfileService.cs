@@ -96,13 +96,16 @@ public sealed class SectorContext : ISectorContext
     public IReadOnlyList<SectorProfileInfo> Available { get; set; } = [SectorProfileInfo.Fallback];
 }
 
-/// <summary>Çerezdeki profil kodunu okuyup isteğin <see cref="ISectorContext"/>'ini hazırlar.</summary>
+/// <summary>
+/// İsteğin <see cref="ISectorContext"/>'ini hazırlar. Tur 3'ten beri profil seçici yok: arayüz her zaman kurye profilinin
+/// terimlerini kullanır, vurgu rengi tek (<see cref="Constants.Brand.Accent"/>). Eski "KuryeOps.Sector" çerezi yok sayılır.
+/// </summary>
 public sealed class SectorProfileMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext http, ISectorProfileService profiles, SectorContext context)
     {
         context.Available = await profiles.GetActiveAsync(http.RequestAborted);
-        context.Current = await profiles.ResolveAsync(http.Request.Cookies[CookieNames.Sector], http.RequestAborted);
+        context.Current = await profiles.ResolveAsync(SectorProfileInfo.Fallback.Code, http.RequestAborted);
         await next(http);
     }
 }

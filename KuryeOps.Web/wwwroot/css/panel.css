@@ -98,3 +98,14 @@
 .inbox-list li { display: grid; gap: 2px; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1px solid var(--line); }
 .inbox-list li.unread { border-color: var(--a); }
 .inbox-list small { color: var(--mut); }
+
+/* Tur 3: panel kabuğundaki filtre çipleri, satır işlemleri, boş durum ve bildirim şeridi. */
+.fchips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.fchips a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 var(--sp-4); border-radius: var(--r-pill); border: 1px solid var(--w-16); color: var(--ink); text-decoration: none; font-size: var(--fs-md); }
+.fchips a:hover { background: var(--w-08); color: var(--white); }
+.fchips a[aria-current=page] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 500; }
+.row-actions { display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; margin: 0; }
+.row-actions .form-control { max-width: 200px; }
+.empty-note { margin: 0; padding: var(--sp-6); color: var(--mut); text-align: center; }
+.flash { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-lg); color: var(--ok-ink); }
+.page-wide > .glass + .glass, .page-wide > section + section { margin-top: var(--sp-4); }

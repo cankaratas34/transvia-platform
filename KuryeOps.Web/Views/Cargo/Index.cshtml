@@ -14,8 +14,10 @@
 <div class="kg" data-cargo-page data-map-url="/Kargo/harita" @(sel is null ? "" : $"data-focus={sel.Item.CargoShipmentId}")>
     <partial name="_Flash" />
     <header class="kg-head">
-        <h1>Kargo</h1>
-        <a class="kg-btn" href="/Kargo/araclar">Araçlar</a>
+        <div class="kg-title">
+            <h1>Kargo</h1>
+            <a class="kg-btn" href="/Kargo/araclar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z" /><circle cx="7" cy="17.5" r="1.5" /><circle cx="17" cy="17.5" r="1.5" /></svg>Araçlar</a>
+        </div>
         <dl class="kg-stats" aria-label="Özet">
             <div><dt>Açık kargo</dt><dd>@Model.OpenCount</dd></div>
             <div><dt>Dağıtımda</dt><dd>@Model.OutCount</dd></div>
