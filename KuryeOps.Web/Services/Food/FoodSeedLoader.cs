@@ -9,6 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KuryeOps.Web.Services.Food;
 
+/// <summary>Vitrin siparişinin yeniden kurulan saatleri (vitrin-tazele çıktısı).</summary>
+public sealed record FoodShowcaseTime(string TrackingNo, string Status, DateTime CreatedAt, DateTime? PromisedAt);
+
 public sealed record FoodSeedReport(IReadOnlyDictionary<string, int> Inserted, IReadOnlyList<string> Notes, IReadOnlyList<string> DemoEmails);
 
 /// <summary>
@@ -26,6 +29,12 @@ public sealed class FoodSeedLoader(
     ILogger<FoodSeedLoader> logger)
 {
     public const int HistoryNumberBase = 10000;
+
+    /// <summary>
+    /// Açık vitrin siparişinin söz verilen saati en az "şimdi + bu kadar dakika" olur. Seed dosyasında YM-70004'ün sözü
+    /// yüklendiği anda, YM-70003'ün sözü 3 dk sonra doluyor; tampon olmadan sunumda "Gecikti" görünürlerdi.
+    /// </summary>
+    public const int ShowcaseBufferMinutes = 45;
     private const string Actor = "seed-yemek";
 
     private readonly Dictionary<string, int> inserted = [];
@@ -381,16 +390,55 @@ public sealed class FoodSeedLoader(
                 await machine.TransitionAsync(did, DeliveryStatuses.Delivered, Roles.Courier, Actor, "Teslim edildi", ct);
 
             // Zamanlar "minutesAgo"ya göre: yalnızca bu çalıştırmada eklenen satır.
-            var row = await db.FoodOrders.Include(f => f.Restaurant).FirstAsync(f => f.TrackingNo == s.No, ct);
-            var created = Now().AddMinutes(-s.MinutesAgo);
-            var prep = row.Restaurant.PrepMinutes;
-            row.CreatedAt = created;
-            if (row.AcceptedAt is not null) row.AcceptedAt = created.AddMinutes(2);
-            if (row.PickedUpAt is not null) row.PickedUpAt = Min(created.AddMinutes(2 + prep), Now().AddMinutes(-1));
-            if (row.DeliveredAt is not null) row.DeliveredAt = Min(created.AddMinutes(2 + prep + 12), Now().AddMinutes(-1));
-            var km = GeoPoint.DistanceKm(new GeoPoint((double)row.Restaurant.Lat, (double)row.Restaurant.Lng), new GeoPoint((double)row.Lat, (double)row.Lng));
-            row.PromisedAt = created.AddMinutes(2 + prep + FoodCourierPicker.TravelMinutes(km));
+            var row = await db.FoodOrders.Include(f => f.Restaurant).Include(f => f.Order).FirstAsync(f => f.TrackingNo == s.No, ct);
+            Anchor(row, s.MinutesAgo, ShowcaseBufferMinutes);
             await db.SaveChangesAsync(ct);
+        }
+    }
+
+    /// <summary>
+    /// `vitrin-tazele`: var olan vitrin siparişlerinin saatlerini "şimdi"ye göre yeniden kurar. Durumlara dokunmaz, satır eklemez.
+    /// Bağlı kurye siparişinin oluşturma ve söz saati de taşınır; eski saatlerle açılmış SLA olayları (tazminatsız) silinir.
+    /// </summary>
+    public async Task<IReadOnlyList<FoodShowcaseTime>> RefreshShowcaseAsync(List<FoodSeedShowcase> list, int bufferMinutes = ShowcaseBufferMinutes,
+        CancellationToken ct = default)
+    {
+        var minutes = list.ToDictionary(s => s.No, s => s.MinutesAgo);
+        var rows = await db.FoodOrders.Include(f => f.Restaurant).Include(f => f.Order)
+            .Where(f => minutes.Keys.Contains(f.TrackingNo)).OrderBy(f => f.TrackingNo).ToListAsync(ct);
+        foreach (var row in rows) Anchor(row, minutes[row.TrackingNo], bufferMinutes);
+
+        var orderIds = rows.Where(r => r.OrderId != null).Select(r => r.OrderId!.Value).ToList();
+        db.Incidents.RemoveRange(await db.Incidents
+            .Where(i => orderIds.Contains(i.OrderId)
+                        && (i.IncidentType.Code == "SLA_RISK" || i.IncidentType.Code == "SLA_LATE") && !i.Compensations.Any())
+            .ToListAsync(ct));
+        await db.SaveChangesAsync(ct);
+        return rows.Select(r => new FoodShowcaseTime(r.TrackingNo, r.Status, r.CreatedAt, r.PromisedAt)).ToList();
+    }
+
+    /// <summary>Açık vitrin siparişlerinin en erken söz saati: bu saate kadar hiçbiri "Gecikti" görünmez. Açık sipariş yoksa null.</summary>
+    public static DateTime? FreshUntil(IEnumerable<FoodShowcaseTime> rows) =>
+        rows.Where(r => FoodStatuses.Open.Contains(r.Status)).Select(r => r.PromisedAt).Min();
+
+    private void Anchor(FoodOrder row, int minutesAgo, int bufferMinutes)
+    {
+        var now = Now();
+        var created = now.AddMinutes(-minutesAgo);
+        var prep = row.Restaurant.PrepMinutes;
+        row.CreatedAt = created;
+        if (row.AcceptedAt is not null) row.AcceptedAt = created.AddMinutes(2);
+        if (row.PickedUpAt is not null) row.PickedUpAt = Min(created.AddMinutes(2 + prep), now.AddMinutes(-1));
+        if (row.DeliveredAt is not null) row.DeliveredAt = Min(created.AddMinutes(2 + prep + 12), now.AddMinutes(-1));
+        var km = GeoPoint.DistanceKm(new GeoPoint((double)row.Restaurant.Lat, (double)row.Restaurant.Lng), new GeoPoint((double)row.Lat, (double)row.Lng));
+        var promised = created.AddMinutes(2 + prep + FoodCourierPicker.TravelMinutes(km));
+        // Açık vitrin siparişi sunum boyunca "Gecikti" görünmesin.
+        if (FoodStatuses.Open.Contains(row.Status) && promised < now.AddMinutes(bufferMinutes)) promised = now.AddMinutes(bufferMinutes);
+        row.PromisedAt = promised;
+        if (row.Order is { } order)
+        {
+            order.CreatedAt = created;
+            order.PromisedAt = promised;
         }
     }
 

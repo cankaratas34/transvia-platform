@@ -127,17 +127,18 @@ Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "
 - Şema `scripts_v10_yemek.sql`: Merchants.FoodModuleEnabled + FoodDistricts, FoodNeighborhoods, Restaurants, MenuItems, FoodCustomers, FoodCouriers, FoodOrders, FoodOrderItems. Seed `docs/seed/yemek-seed.json` (depoda yok) → `seed-yemek` komutu.
 - `Services/Food`: `FoodOrderService` (kabul/ret/atama, en yakın boş kurye aynı yakadan, haversine), `FoodOrderSync` gözlemcisi kurye durumlarını FoodOrders'a taşır, `FoodAssignmentRetryService` 30 sn. Rol RestaurantStaff (`restaurant_id` claim), erişim `IFoodAccess`.
 - Panel `/Yemek` (gelen/hazır/geçmiş, CSV, `/Yemek/Yeni`), API `/api/v1/food`. Simülasyon yemek kuryesini restorandan sürer; YM-7000x vitrini `ExternalRef` ile dondurulur.
+- Sunum hazırlığı: `docs/tur3/sunum-hazirlik.ps1 -Evet` (yedek → `pre-seed.bak`'tan dönüş → v7..v10 → seed-demo, seed-yemek, provision-sicak-sepet → `vitrin-tazele`; anlatım `docs/tur3/SUNUM-HAZIRLIK.md`). `vitrin-tazele [--tampon dk]` açık yemek vitrininin sözünü en az şimdi+tampon yapar.
 - `KuryeOps.SicakSepet` (port 5200): müşteri sitesi, demo girişi, yaka filtresi, sepet, 6 adımlı takip. Bağlantı `provision-sicak-sepet` (sitenin user-secrets'ına yazar).
 
 ## Çalıştırma
-- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 963 test; `TZ=UTC dotnet test` ile de yeşil kalmalı).
+- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 965 test; `TZ=UTC dotnet test` ile de yeşil kalmalı).
 - Sırlar user-secrets'ta: KuryeOps.Web'de `SeedAdmin:Password`, `SeedDemo:Password`, isteğe bağlı `Ai:ApiKey`, `Feeds:AisStream:ApiKey`, `Feeds:OpenSky:ClientId`/`ClientSecret` (magaza@, kargo@, kurye1@, kurye2@kuryeops.local); KuryeOps.DemoStore'da `KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`. Repoda parola/anahtar yok.
 - Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`, `scripts_v5_freight.sql`, `scripts_v6_portal_cargo.sql`, `scripts_v7_toplu.sql`, `scripts_v8_alici_telefon.sql`, `scripts_v9_tur3.sql`, `scripts_v10_yemek.sql`; `sqlcmd -I -f 65001` ile. v7, v8, v9 ve v10 çalıştırılmadan uygulama açılmaz (Merchants.Slug, Orders.RecipientPhone vb. sütunlar sorgulanır). Docker'da aynı sıra `docker/db-init.sh` (`DockerInitTests` sınar). Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
 - Sıcak Sepet: `dotnet run --project KuryeOps.Web -- seed-yemek`, `-- provision-sicak-sepet`, sonra `dotnet run --project KuryeOps.SicakSepet --launch-profile http` → http://localhost:5200.
 - Demo adımları: `docs/DEMO_AKISI.md` (iki pencereli senaryo); `scripts/run-demo.ps1`; tek sipariş: `scripts/demo-order.ps1 -ApiKey ko_live_...`.
 
 ## Sıradaki işler
-1. Can'ın kontrolü: `docs/GECE_RAPORU_9.md` "Yarın elle bakılacaklar" (vitrini tazele, YM-70004), `docs/GECE_RAPORU_8.md` "Yarın elle bakılacaklar", `docs/GECE_RAPORU_6.md` "Elle bakılacaklar" (390 px tablo, vitrin siparişlerinin simülasyonla ilerlemesi, seed şifresi). `toplu-duzeltme` dalını kontrol edip `portal-kargo`'ya, sonra `main`'e `--ff-only` birleştirmek.
+1. Can'ın kontrolü: `docs/GECE_RAPORU_9.md` "Yarın elle bakılacaklar"; sunum sabahı `docs/tur3/SUNUM-HAZIRLIK.md`, `docs/GECE_RAPORU_8.md` "Yarın elle bakılacaklar", `docs/GECE_RAPORU_6.md` "Elle bakılacaklar" (390 px tablo, vitrin siparişlerinin simülasyonla ilerlemesi, seed şifresi). `toplu-duzeltme` dalını kontrol edip `portal-kargo`'ya, sonra `main`'e `--ff-only` birleştirmek.
 2. Rapor ve sunum: `RAPOR_TASLAGI.md` içindeki [Can doldurur] yerleri, pazar kaynaklarının özeti.
 3. İsteğe bağlı: Docker'ı kurulu bir makinede `docker compose up --build` ile doğrulamak; CI'ı GitHub'da koşturmak; Azure.
 4. İleride: kurye ekranına bildirim kutusu, gerçek çok kiracılılık, `priority_assignment` bayrağını atamaya bağlamak, Carts/CartItems için karar, padding/margin değerlerini `--sp-*` ölçeğine taşımak.

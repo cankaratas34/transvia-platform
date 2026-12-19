@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using System.Text.Json;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Services.Food;
 using Microsoft.EntityFrameworkCore;
@@ -84,6 +86,69 @@ public class FoodSeedTests
         Assert.InRange(delivered, 0.90, 0.995);
         var late = history.Count(o => o.DeliveredAt > o.PromisedAt) / (double)history.Count(o => o.Status == FoodStatuses.Delivered);
         Assert.InRange(late, 0.06, 0.18);
+    }
+
+    /// <summary>Seed'deki gibi: YM-70004 31 dk önce verilmiş, sözü tam "şimdi" doluyor; YM-70003'ün 3 dk payı var.</summary>
+    private static FoodSeed MiniWithShowcase()
+    {
+        var seed = MiniFoodSeed.Create(couriersPerSide: 3);
+        seed.ShowcaseOrders =
+        [
+            Showcase("YM-70001", "YR-A02", 3, "Yeni", "Kıymalı pide"),
+            Showcase("YM-70002", "YR-A01", 14, "Hazırlanıyor", "Adana kebap"),
+            Showcase("YM-70003", "YR-A01", 26, "Kurye restoranda bekliyor", "Adana kebap"),
+            Showcase("YM-70004", "YR-A02", 31, "Yolda", "Kıymalı pide"),
+            Showcase("YM-70005", "YR-A02", 52, "Teslim edildi", "Kıymalı pide")
+        ];
+        return seed;
+    }
+
+    private static FoodSeedShowcase Showcase(string no, string restaurant, int minutesAgo, string status, string item) => new()
+    {
+        No = no, Customer = "elif@sicak-sepet.example", Restaurant = restaurant, MinutesAgo = minutesAgo, Status = status,
+        Items = [[JsonSerializer.SerializeToElement(item), JsonSerializer.SerializeToElement(2)]]
+    };
+
+    [Fact]
+    public async Task Showcase_Open_Orders_Are_Not_Late_Right_After_Seeding()
+    {
+        using var f = new FoodFixture();
+        await f.SeedAsync(MiniWithShowcase());
+        foreach (var o in f.Db.FoodOrders.AsNoTracking().Where(o => o.TrackingNo.StartsWith("YM-700")).ToList())
+        {
+            if (o.Status == FoodStatuses.Delivered) continue;
+            Assert.True(o.PromisedAt >= FoodFixture.Now.AddMinutes(FoodSeedLoader.ShowcaseBufferMinutes), o.TrackingNo + " hemen gecikmiş görünmemeli");
+        }
+        Assert.Equal(FoodStatuses.OnTheWay, f.Db.FoodOrders.Single(o => o.TrackingNo == "YM-70004").Status);
+    }
+
+    [Fact]
+    public async Task Refresh_Reanchors_Showcase_Times_To_Now_Without_Touching_Statuses()
+    {
+        using var f = new FoodFixture();
+        var seed = MiniWithShowcase();
+        await f.SeedAsync(seed);
+        var before = f.Db.FoodOrders.AsNoTracking().Where(o => o.TrackingNo.StartsWith("YM-700")).ToDictionary(o => o.TrackingNo, o => o.Status);
+
+        // Seed sabah yüklendi, sunum üç saat sonra.
+        f.Clock.Advance(TimeSpan.FromHours(3));
+        var now = FoodFixture.Now.AddHours(3);
+        var rows = await f.Services.GetRequiredService<FoodSeedLoader>().RefreshShowcaseAsync(seed.ShowcaseOrders, bufferMinutes: 30);
+
+        Assert.Equal(5, rows.Count);
+        var after = f.Db.FoodOrders.AsNoTracking().Include(o => o.Order).Where(o => o.TrackingNo.StartsWith("YM-700")).ToList();
+        Assert.Equal(before, after.ToDictionary(o => o.TrackingNo, o => o.Status));
+        foreach (var o in after)
+        {
+            var spec = seed.ShowcaseOrders.Single(s => s.No == o.TrackingNo);
+            Assert.Equal(now.AddMinutes(-spec.MinutesAgo), o.CreatedAt);
+            Assert.True(o.DeliveredAt is null || o.DeliveredAt < now, o.TrackingNo);
+            Assert.True(o.PickedUpAt is null || o.PickedUpAt < now, o.TrackingNo);
+            if (o.Status == FoodStatuses.Delivered) continue;
+            Assert.True(o.PromisedAt >= now.AddMinutes(30), o.TrackingNo + " sunum boyunca gecikmesiz");
+            Assert.Equal(o.PromisedAt, o.Order!.PromisedAt);
+        }
+        Assert.Equal(rows.Where(r => r.Status != FoodStatuses.Delivered).Min(r => r.PromisedAt), FoodSeedLoader.FreshUntil(rows));
     }
 
     [Fact]

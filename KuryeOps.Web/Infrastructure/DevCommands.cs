@@ -11,7 +11,7 @@ namespace KuryeOps.Web.Infrastructure;
 /// </summary>
 public static partial class DevCommands
 {
-    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan", "record-feeds", "seed-demo", "seed-yemek", "provision-sicak-sepet"];
+    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan", "record-feeds", "seed-demo", "seed-yemek", "provision-sicak-sepet", "vitrin-tazele"];
 
     public static async Task<bool> TryRunAsync(WebApplication app, string[] args)
     {
@@ -46,6 +46,10 @@ public static partial class DevCommands
                     break;
                 case "provision-sicak-sepet":
                     await ProvisionFoodSiteAsync(scope.ServiceProvider, app.Environment.ContentRootPath);
+                    break;
+                case "vitrin-tazele":
+                    // Yemek vitrininin saatleri "şimdi"ye göre: `-- vitrin-tazele [--tampon dakika]`
+                    await RefreshFoodShowcaseAsync(scope.ServiceProvider, app.Environment.ContentRootPath, args.SkipWhile(a => a != "vitrin-tazele").Skip(1).ToArray());
                     break;
                 case "generate-er":
                     await GenerateErAsync(scope.ServiceProvider, app.Environment.ContentRootPath);
@@ -82,6 +86,24 @@ public static partial class DevCommands
         foreach (var n in report.Notes) Console.WriteLine("  Not: " + n);
         Console.WriteLine("Yemek girişleri: " + string.Join(", ", report.DemoEmails));
         Console.WriteLine("Şifre: Seed:DemoPassword (user-secrets) ya da " + KuryeOps.Web.Services.Demo.Seed.SeedPassword.FileName);
+    }
+
+    private static async Task RefreshFoodShowcaseAsync(IServiceProvider sp, string contentRoot, string[] rest)
+    {
+        var buffer = KuryeOps.Web.Services.Food.FoodSeedLoader.ShowcaseBufferMinutes;
+        var i = Array.IndexOf(rest, "--tampon");
+        if (i >= 0 && (i + 1 >= rest.Length || !int.TryParse(rest[i + 1], out buffer) || buffer is < 0 or > 600))
+            throw new InvalidOperationException("--tampon 0 ile 600 arasında bir dakika olmalı. Örnek: vitrin-tazele --tampon 45");
+        var path = KuryeOps.Web.Services.Food.FoodSeed.DefaultPath(contentRoot);
+        if (!File.Exists(path)) throw new InvalidOperationException($"Seed dosyası bulunamadı: {path}");
+        var rows = await sp.GetRequiredService<KuryeOps.Web.Services.Food.FoodSeedLoader>()
+            .RefreshShowcaseAsync(KuryeOps.Web.Services.Food.FoodSeed.Load(path).ShowcaseOrders, buffer);
+        if (rows.Count == 0) throw new InvalidOperationException("Vitrin siparişi yok. Önce seed-yemek komutunu çalıştırın.");
+        Console.WriteLine($"Yemek vitrini şimdiye göre kuruldu ({rows.Count} sipariş, tampon {buffer} dk).");
+        foreach (var r in rows)
+            Console.WriteLine($"  {r.TrackingNo}  {r.Status,-16} verildi {r.CreatedAt:HH:mm}  söz {r.PromisedAt:HH:mm}");
+        if (KuryeOps.Web.Services.Food.FoodSeedLoader.FreshUntil(rows) is { } until)
+            Console.WriteLine($"Gecikmesiz görünme sınırı: {until:HH:mm}");
     }
 
     /// <summary>
