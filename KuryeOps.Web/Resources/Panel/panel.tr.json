@@ -538,5 +538,5 @@
   "food.behalf.PickedUp": "Kurye adına: Siparişi aldı",
   "food.behalf.OnTheWay": "Kurye adına: Yola çıktı",
   "food.behalf.Delivered": "Kurye adına: Teslim edildi",
-  "food.flash.on_behalf": "{0}: kurye adına {1}."
+  "food.flash.on_behalf": "{0}: {1} (kurye adına)."
 }

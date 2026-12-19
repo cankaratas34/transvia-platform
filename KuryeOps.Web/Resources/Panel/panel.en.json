@@ -538,5 +538,5 @@
   "food.behalf.PickedUp": "On behalf of the courier: Picked up",
   "food.behalf.OnTheWay": "On behalf of the courier: On the way",
   "food.behalf.Delivered": "On behalf of the courier: Delivered",
-  "food.flash.on_behalf": "{0}: {1} on behalf of the courier."
+  "food.flash.on_behalf": "{0}: {1} (on behalf of the courier)."
 }

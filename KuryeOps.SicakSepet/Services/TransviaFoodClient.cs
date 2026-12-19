@@ -18,10 +18,13 @@ public sealed class TransviaOptions
     /// </summary>
     public string? PublicBaseUrl { get; set; }
 
-    /// <summary>Takip sayfasının tam adresi; ayar ya da belirteç yoksa null.</summary>
-    public string? TrackingUrl(string? token) =>
-        string.IsNullOrWhiteSpace(PublicBaseUrl) || string.IsNullOrWhiteSpace(token) ? null
-        : PublicBaseUrl.TrimEnd('/') + "/t/" + Uri.EscapeDataString(token);
+    /// <summary>
+    /// Takip sayfasının tam adresi: Transvia /t/YM-… adresini müşterinin bildiği numarayla açar (takip belirtecine yönlendirir).
+    /// Ayar ya da numara yoksa null.
+    /// </summary>
+    public string? TrackingUrl(string? trackingNo) =>
+        string.IsNullOrWhiteSpace(PublicBaseUrl) || string.IsNullOrWhiteSpace(trackingNo) ? null
+        : PublicBaseUrl.TrimEnd('/') + "/t/" + Uri.EscapeDataString(trackingNo);
 
     /// <summary>Canlı takip yalnızca kurye yoldayken anlamlı: Kurye atandı, Siparişi aldı, Yolda.</summary>
     public static bool IsLive(string status) => status is "CourierAssigned" or "PickedUp" or "OnTheWay";

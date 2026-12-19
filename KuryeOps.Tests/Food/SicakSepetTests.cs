@@ -385,7 +385,7 @@ public class SicakSepetTests
         var s = await Start(f => f.OrderStatus = status);
         await s.LoginAsync();
         var (_, part, _) = await s.GetAsync("/siparis/YM-80001?parca=true");
-        const string link = "<a class=\"btn\" href=\"http://transvia.test/t/tok-ym-80001\" target=\"_blank\" rel=\"noopener\" data-live-track>Haritada canlı takip et</a>";
+        const string link = "<a class=\"btn\" href=\"http://transvia.test/t/YM-80001\" target=\"_blank\" rel=\"noopener\" data-live-track>Haritada canlı takip et</a>";
         if (shown) Assert.Contains(link, part); else Assert.DoesNotContain("data-live-track", part);
     }
 
