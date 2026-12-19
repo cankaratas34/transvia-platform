@@ -118,6 +118,13 @@ public sealed class FoodOrderService(
                 ServiceLevel = "express"
             }, "food:" + order.TrackingNo, ct);
             order.OrderId = await db.Orders.Where(o => o.OrderNo == created.OrderNo).Select(o => o.OrderId).FirstAsync(ct);
+            // İlk hareket yemek dilinde: "Mağaza API'si ile alındı" değil "Sıcak Sepet'ten sipariş verildi".
+            var first = await db.DeliveryEvents.Where(e => e.Delivery.OrderId == order.OrderId && e.NewStatus == DeliveryStatuses.Created)
+                .OrderBy(e => e.DeliveryEventId).FirstOrDefaultAsync(ct);
+            if (first is not null) first.Note = FoodDisplay.Notes["food.ev.placed"];
+            // "Siparişiniz alındı" bildirimi yemek satırı bağlanmadan yazıldı: müşteri iç KO- numarasını değil YM- numarasını görür.
+            foreach (var n in await db.Notifications.Where(n => n.OrderId == order.OrderId && n.Body != null && n.Body.Contains(created.OrderNo)).ToListAsync(ct))
+                n.Body = n.Body!.Replace(created.OrderNo, order.TrackingNo);
             await db.SaveChangesAsync(ct);
         }
         catch (OrderValidationException ex)
@@ -152,7 +159,7 @@ public sealed class FoodOrderService(
         if (!await SaveAsync(ct)) return FoodResult.Fail(FoodError.Conflict, "food.err.order");
 
         if (order.OrderId is { } oid)
-            await machine.TransitionAsync(oid, DeliveryStatuses.Preparing, Roles.MerchantStaff, actor, "Restoran kabul etti", ct);
+            await machine.TransitionAsync(oid, DeliveryStatuses.Preparing, Roles.MerchantStaff, actor, FoodDisplay.Notes.F("food.ev.accepted", prep), ct);
         await audit.LogAsync(actor, "Kabul", "FoodOrder", order.TrackingNo, $"Hazırlık {prep} dk", ct);
         if (assign) await TryAssignAsync(order.FoodOrderId, actor, ct);
         return new FoodResult(FoodError.None, null, order);
@@ -205,8 +212,16 @@ public sealed class FoodOrderService(
         if (!await SaveAsync(ct)) return null;
 
         // Bağlı sipariş: Hazırlanıyor → Paketlendi; durum makinesi atanmış kuryeyi görüp "Kuryeye atandı"ya geçirir.
+        // İki satırın notu da yemek dilinde: "Kurye atandı: Ad Soyad, restorana 2,4 km" (ekranda "Paketlendi" satırı gösterilmez).
+        var km = GeoPoint.DistanceKm(new GeoPoint(pick.Lat, pick.Lng), new GeoPoint((double)order.Restaurant.Lat, (double)order.Restaurant.Lng));
+        var note = FoodDisplay.Notes.F("food.ev.assigned", fc.Courier.FullName, Math.Round(km, 1));
         if (order.OrderId is { } id)
-            await machine.TransitionAsync(id, DeliveryStatuses.Packed, Roles.MerchantStaff, actor, "Yemek siparişi: en yakın kurye atandı", ct);
+        {
+            await machine.TransitionAsync(id, DeliveryStatuses.Packed, Roles.MerchantStaff, actor, note, ct);
+            var auto = await db.DeliveryEvents.Where(e => e.Delivery.OrderId == id && e.NewStatus == DeliveryStatuses.Assigned)
+                .OrderByDescending(e => e.DeliveryEventId).FirstOrDefaultAsync(ct);
+            if (auto is not null) { auto.Note = note; await db.SaveChangesAsync(ct); }
+        }
         await audit.LogAsync(actor, "Kurye atandı", "FoodOrder", order.TrackingNo, $"{fc.Code} {fc.Courier.FullName}", ct);
         return fc.Courier.FullName;
     }

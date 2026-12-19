@@ -1,6 +1,7 @@
 @model OrdersIndexViewModel
 @{
     ViewData["Title"] = "Siparişler";
+    var ptx = PanelText.For(Context);
 }
 @section Head {
     <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
@@ -50,13 +51,14 @@
                 {
                     <tr>
                         <td data-label="Sipariş">
-                            <a class="rowlink" asp-action="Details" asp-route-id="@o.OrderId">@o.OrderNo</a>
-                            @if (o.ExternalRef is not null) { <div class="muted small">@o.ExternalRef</div> }
+                            <a class="rowlink" asp-action="Details" asp-route-id="@o.OrderId">@o.DisplayNo</a>
+                            @if (o.IsFood) { <div class="muted small">@ptx["food.courier.badge"]</div> }
+                            else if (o.ExternalRef is not null) { <div class="muted small">@o.ExternalRef</div> }
                         </td>
                         @if (Model.ShowMerchant) { <td data-label="Mağaza">@(o.MerchantName ?? "Portal")</td> }
                         <td data-label="Bölge">@o.ZoneName</td>
                         <td data-label="Durum">
-                            <span class="st @o.Status">@o.StatusLabel</span>
+                            <span class="st @o.Status">@(o.IsFood ? KuryeOps.Web.Services.Food.FoodDisplay.StatusLabel(ptx, o.Status) : o.StatusLabel)</span>
                             @if (o.WaitingAssignment) { <span class="st waiting">Atama bekliyor</span> }
                             @if (o.Late) { <span class="st late">Gecikti</span> }
                         </td>

@@ -22,14 +22,14 @@ Her alan tablosunu hangi ekranın, servisin ya da API uç noktasının yazdığ�
 | Sipariş | OrderStatuses | Seed (sabit) | Durum makinesi, panel, takip | Kullanılıyor (sabit liste) |
 | Sipariş | Orders | API, durum makinesi | Panel, takip, kurye ekranı, bildirim, webhook | Kullanılıyor |
 | Sipariş | OrderItems | API (`items` dizisi; SKU ürünle eşlenir) | Sipariş ayrıntısı “Ürünler” kartı | Kullanılıyor |
-| Sipariş | Deliveries | Atama, durum makinesi | Panel, kurye ekranı, takip, simülasyon, puan, rota | Kullanılıyor |
+| Sipariş | Deliveries | Atama, durum makinesi | Panel, kurye ekranı, takip, simülasyon, rota | Kullanılıyor |
 | Sipariş | DeliveryEvents | Durum makinesi (her geçiş) | Sipariş zaman çizelgesi, takip “Hareketler”, panel | Kullanılıyor (salt sistem yazar) |
 | Sipariş | FailureReasons | Yönetim › Teslim edilemedi nedenleri | Kurye ekranı “Teslim edilemedi”, iade talebi nedeni | Kullanılıyor |
 | Sipariş | OrderStatusTransitions | Seed (`scripts_v2_api.sql`) | Durum makinesi kuralları (sektör + rol) | Kullanılıyor (sabit kural tablosu) |
 | Olay | IncidentTypes | Yönetim › Olay tipleri (SLA kodları korumalı) | Olay formu, SLA izleme (`SLA_RISK`, `SLA_LATE`) | Kullanılıyor |
 | Olay | Incidents | Yönetim › Olaylar, sipariş ayrıntısında “Olay bildir” | Tazminat formu | Kullanılıyor |
 | Olay | Compensations | Yönetim › Tazminatlar | Liste/ayrıntı | Kullanılıyor |
-| Olay | Ratings | Takip sayfası `POST /t/{token}/puan` | Yönetim › Puanlar | Kullanılıyor |
+| Olay | Ratings | Yalnızca demo seed (geçmiş teslimatlar) | Hiçbir ekran okumuyor (puan özelliği 20 Aralık 2026'da kaldırıldı) | Ölü tablo |
 | Olay | Notifications | NotificationService (simüle e-posta/SMS) | `/Notifications` ekranı | Kullanılıyor (salt sistem yazar) |
 | Olay | ReturnRequests | Durum makinesi (Returned’da otomatik) | Yönetim › İade talepleri (onay/ret) | Kullanılıyor |
 | Ek | Merchants | Yönetim › Mağazalar | API anahtarı sahibi, ürünler, panel süzgeci | Kullanılıyor |

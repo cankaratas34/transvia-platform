@@ -370,7 +370,7 @@ public class CatalogAdminTests
     public async Task Read_Only_Screens_Reject_Writes()
     {
         var (sp, _) = Seed();
-        foreach (var key in new[] { "faturalar", "odemeler", "puanlar", "denetim-kayitlari" })
+        foreach (var key in new[] { "faturalar", "odemeler", "denetim-kayitlari" })
         {
             var r = AdminResourcesTests.Resource(sp, key);
             Assert.False(r.CanCreate || r.CanEdit || r.CanDelete, key);

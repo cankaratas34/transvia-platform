@@ -1,69 +1,7 @@
 using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Services.Couriers;
-using KuryeOps.Web.Services.Tracking;
 
 namespace KuryeOps.Tests;
-
-public class RatingTests
-{
-    private static readonly string Token = new('a', 64);
-
-    [Fact]
-    public async Task Rating_Only_After_Delivered_And_Once()
-    {
-        using var db = TestDb.Create();
-        TestDb.SeedOrderScenario(db, "OnTheWay");
-        db.Deliveries.Add(new Delivery { DeliveryId = 1, OrderId = 1, Status = "OnTheWay" });
-        db.SaveChanges();
-        var service = new RatingService(db, TimeProvider.System);
-
-        Assert.Equal(RatingOutcome.NotDelivered, await service.RateAsync(Token, 5, "Harika", default));
-        Assert.False((await service.StateAsync(Token, default))!.CanRate);
-
-        db.Orders.Single().OrderStatusId = TestDb.StatusId(db, "Delivered");
-        db.Deliveries.Single().Status = "Delivered";
-        db.SaveChanges();
-        Assert.True((await service.StateAsync(Token, default))!.CanRate);
-
-        Assert.Equal(RatingOutcome.Saved, await service.RateAsync(Token, 4, "  Hızlıydı  ", default));
-        Assert.Equal(RatingOutcome.AlreadyRated, await service.RateAsync(Token, 1, "değiştiriyorum", default));
-
-        var rating = db.Ratings.Single();
-        Assert.Equal(4, rating.Score);
-        Assert.Equal("Hızlıydı", rating.Comment);
-        Assert.Equal(1, rating.CustomerId);
-        Assert.Equal(1, rating.DeliveryId);
-        var state = await service.StateAsync(Token, default);
-        Assert.False(state!.CanRate);
-        Assert.Equal(4, state.Score);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(6)]
-    public async Task Rating_Out_Of_Range_Is_Invalid(int score)
-    {
-        using var db = TestDb.Create();
-        TestDb.SeedOrderScenario(db, "Delivered");
-        db.Deliveries.Add(new Delivery { DeliveryId = 1, OrderId = 1, Status = "Delivered" });
-        db.SaveChanges();
-
-        Assert.Equal(RatingOutcome.Invalid, await new RatingService(db, TimeProvider.System).RateAsync(Token, score, null, default));
-        Assert.Empty(db.Ratings);
-    }
-
-    [Theory]
-    [InlineData("kisa")]
-    [InlineData("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")]
-    public async Task Unknown_Or_Malformed_Token_Is_NotFound(string token)
-    {
-        using var db = TestDb.Create();
-        TestDb.SeedOrderScenario(db, "Delivered");
-        var service = new RatingService(db, TimeProvider.System);
-        Assert.Equal(RatingOutcome.NotFound, await service.RateAsync(token, 5, null, default));
-        Assert.Null(await service.StateAsync(token, default));
-    }
-}
 
 public class RoutePlannerTests
 {

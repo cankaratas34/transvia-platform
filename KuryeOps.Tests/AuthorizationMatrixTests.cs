@@ -18,7 +18,7 @@ public class AuthorizationMatrixTests
     [
         // Geliştirici belgesi (/docs/api): herkese açık, mağazaya özel veri yok.
         "Account.Login", "Account.AccessDenied", "Home.Index", "Home.Status", "Home.Error",
-        "Tracking.Index", "Tracking.Data", "Tracking.Rate", "Docs.Api",
+        "Tracking.Index", "Tracking.Data", "Docs.Api",
         // Transvia açılış sitesi: dil seçimi, takip kutusu, kurumsal teklif formu (CSRF + bal küpü + hız sınırı).
         "Site.Language", "Site.Lookup", "Site.Quote", "Site.Thanks",
         // Ayrı herkese açık sayfalar: hizmetler, hizmet sayfaları, gönderi takibi, paketler, destek (yalnızca metin).

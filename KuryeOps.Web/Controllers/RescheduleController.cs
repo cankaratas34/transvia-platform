@@ -32,9 +32,10 @@ public sealed class RescheduleController(IRescheduleService service, ISiteText t
     private PagesContent.RescheduleText T => pages.For(SiteLanguage.Current(HttpContext)).Reschedule;
 
     [HttpGet("")]
-    public IActionResult Index(string? no) => View("Index", Model("number", no?.Trim()));
+    public IActionResult Index(string? no, string? form) =>
+        View("Index", Model("number", no?.Trim(), form == PublicFormAntiforgeryAttribute.Expired ? T.FormExpired : null));
 
-    [HttpPost("ara"), ValidateAntiForgeryToken, EnableRateLimiting(HttpPipeline.ReschedulePolicy)]
+    [HttpPost("ara"), PublicFormAntiforgery("/yeniden-planla"), EnableRateLimiting(HttpPipeline.ReschedulePolicy)]
     public async Task<IActionResult> Find([FromForm] string? no, CancellationToken ct) =>
         await service.FindAsync(no, ct) switch
         {
@@ -44,7 +45,7 @@ public sealed class RescheduleController(IRescheduleService service, ISiteText t
             _ => View("Index", Model("number", no?.Trim(), T.NotFound))
         };
 
-    [HttpPost("dogrula"), ValidateAntiForgeryToken, EnableRateLimiting(HttpPipeline.ReschedulePolicy)]
+    [HttpPost("dogrula"), PublicFormAntiforgery("/yeniden-planla"), EnableRateLimiting(HttpPipeline.ReschedulePolicy)]
     public async Task<IActionResult> Verify([FromForm] string? no, [FromForm] string? last4, CancellationToken ct)
     {
         var (result, ticket) = await service.VerifyAsync(no, last4, ct);
@@ -81,7 +82,7 @@ public sealed class RescheduleController(IRescheduleService service, ISiteText t
     [HttpGet("form")]
     public IActionResult Form() => VerifiedOrderId() is null ? Redirect("/yeniden-planla") : View("Index", Model("form"));
 
-    [HttpPost("gonder"), ValidateAntiForgeryToken, EnableRateLimiting(HttpPipeline.ReschedulePolicy)]
+    [HttpPost("gonder"), PublicFormAntiforgery("/yeniden-planla"), EnableRateLimiting(HttpPipeline.ReschedulePolicy)]
     public async Task<IActionResult> Submit([FromForm] DateOnly? date, [FromForm] string? window, [FromForm] string? reason,
         [FromForm] string? note, CancellationToken ct)
     {

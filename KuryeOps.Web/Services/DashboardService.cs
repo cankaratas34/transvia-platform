@@ -146,14 +146,16 @@ public sealed class DashboardService(
         var events = await db.DeliveryEvents.AsNoTracking()
             .Where(e => e.CreatedAt >= today)
             .OrderBy(e => e.CreatedAt).ThenBy(e => e.DeliveryEventId)
-            .Select(e => new { e.DeliveryId, e.Delivery.Order.OrderNo, e.CreatedAt, e.NewStatus })
+            // Yemek siparişi YM- numarası ve yemek diliyle; "Paketlendi" ara satırı yemekte gösterilmez.
+            .Select(e => new { e.DeliveryId, OrderNo = e.Delivery.Order.FoodOrder != null ? e.Delivery.Order.FoodOrder.TrackingNo : e.Delivery.Order.OrderNo,
+                Food = e.Delivery.Order.FoodOrder != null, e.CreatedAt, e.NewStatus })
             .ToListAsync(ct);
 
-        return events.Select(e => new TimelineEventDto(
+        return events.Where(e => !(e.Food && e.NewStatus == DeliveryStatuses.Packed)).Select(e => new TimelineEventDto(
                 e.DeliveryId, e.OrderNo, e.CreatedAt,
                 Math.Round(e.CreatedAt.TimeOfDay.TotalHours, 3),
                 e.NewStatus,
-                e.OrderNo + " · " + DeliveryStatuses.DisplayName(e.NewStatus).ToLower(Tr),
+                e.OrderNo + " · " + (e.Food ? Food.FoodDisplay.StatusLabel(Food.FoodDisplay.Notes, e.NewStatus) : DeliveryStatuses.DisplayName(e.NewStatus)).ToLower(Tr),
                 e.NewStatus is DeliveryStatuses.Failed or DeliveryStatuses.Cancelled))
             .ToList();
     }
@@ -170,6 +172,7 @@ public sealed class DashboardService(
         public decimal? SpeedKmh { get; init; }
         public string? VehicleName { get; init; }
         public string OrderNo { get; init; } = "";
+        public bool IsFood { get; init; }
         public DateTime CreatedAt { get; init; }
         public DateTime? PromisedAt { get; init; }
         public decimal WeightKg { get; init; }
@@ -201,7 +204,8 @@ public sealed class DashboardService(
                 CourierName = d.Courier!.FullName,
                 SpeedKmh = d.Courier.Vehicle != null ? (decimal?)d.Courier.Vehicle.VehicleType.AvgSpeedKmh : null,
                 VehicleName = d.Courier.Vehicle != null ? d.Courier.Vehicle.VehicleType.TypeName + " · " + d.Courier.Vehicle.PlateNo : null,
-                OrderNo = d.Order.OrderNo,
+                OrderNo = d.Order.FoodOrder != null ? d.Order.FoodOrder.TrackingNo : d.Order.OrderNo,
+                IsFood = d.Order.FoodOrder != null,
                 CreatedAt = d.Order.CreatedAt,
                 PromisedAt = d.Order.PromisedAt,
                 WeightKg = d.Order.WeightKg,
@@ -280,7 +284,7 @@ public sealed class DashboardService(
         var dest = Destination(r);
 
         return new DeliveryItemDto(
-            r.DeliveryId, r.OrderNo, r.Status, DeliveryStatuses.DisplayName(r.Status),
+            r.DeliveryId, r.OrderNo, r.Status, r.IsFood ? Food.FoodDisplay.StatusLabel(Food.FoodDisplay.Notes, r.Status) : DeliveryStatuses.DisplayName(r.Status),
             r.CourierId, r.CourierName, Initials(r.CourierName),
             load?.ActiveDeliveries ?? 0, load?.MaxActiveOrders ?? 0,
             r.ZoneName, r.CustomerName,

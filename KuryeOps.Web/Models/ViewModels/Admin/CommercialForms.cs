@@ -140,5 +140,5 @@ public sealed class CustomerForm
     public string? CustomerType { get; set; }
 }
 
-/// <summary>Salt okunur ekranlar (faturalar, ödemeler, puanlar, denetim) için boş form; düzenleme yok.</summary>
+/// <summary>Salt okunur ekranlar (faturalar, ödemeler, denetim) için boş form; düzenleme yok.</summary>
 public sealed class NoForm;

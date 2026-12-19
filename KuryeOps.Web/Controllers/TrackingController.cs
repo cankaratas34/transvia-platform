@@ -13,14 +13,24 @@ namespace KuryeOps.Web.Controllers;
 /// </summary>
 [AllowAnonymous]
 [Route("t")]
-public sealed class TrackingController(ITrackingService tracking, IRatingService ratings, IShipmentTracking shipments,
-    KuryeOps.Web.Services.Cargo.ICargoService cargo, KuryeOps.Web.Services.Reschedule.IRescheduleService reschedules) : Controller
+public sealed class TrackingController(ITrackingService tracking, IShipmentTracking shipments,
+    KuryeOps.Web.Services.Cargo.ICargoService cargo, KuryeOps.Web.Services.Reschedule.IRescheduleService reschedules,
+    KuryeOps.Web.Services.Site.ITrackingLookup lookup) : Controller
 {
+    private string Lang => KuryeOps.Web.Services.Site.SiteLanguage.Current(HttpContext);
+
     [HttpGet("{token}")]
     public async Task<IActionResult> Index(string token, CancellationToken ct)
     {
         Protect();
-        var model = await tracking.GetAsync(token, ct);
+        // Yemek siparişi müşterinin bildiği numarayla da açılır: /t/YM-70004 → bağlı siparişin takip sayfası.
+        if (token.StartsWith("YM-", StringComparison.OrdinalIgnoreCase))
+        {
+            if (await lookup.FindTokenAsync(token, ct) is { } found) return Redirect("/t/" + Uri.EscapeDataString(found));
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            return View((TrackingViewModel?)null);
+        }
+        var model = await tracking.GetAsync(token, ct, lang: Lang);
         if (model is null && await ShipmentAsync(token, ct) is { } shipment)
         {
             ViewData["Token"] = token;
@@ -33,27 +43,9 @@ public sealed class TrackingController(ITrackingService tracking, IRatingService
             return View("Cargo", parcel);
         if (model is null) Response.StatusCode = StatusCodes.Status404NotFound;
         ViewData["Token"] = model is null ? null : token;
-        if (model is not null) ViewData["Rating"] = await ratings.StateAsync(token, ct);
-        if (model is not null) ViewData["Reschedule"] = await reschedules.LatestForTokenAsync(token, ct);
+        // Yemek siparişinde yeniden planlama yoktur (bağlantı da gösterilmez).
+        if (model is { IsFood: false }) ViewData["Reschedule"] = await reschedules.LatestForTokenAsync(token, ct);
         return View(model);
-    }
-
-    /// <summary>Teslimden sonra bir kez puan (1-5) ve isteğe bağlı yorum. Sonuç, yenilemede tekrar gönderilmesin diye yönlendirmeyle gösterilir.</summary>
-    [HttpPost("{token}/puan"), ValidateAntiForgeryToken]
-    [EnableRateLimiting(HttpPipeline.TrackingPolicy)]
-    public async Task<IActionResult> Rate(string token, [FromForm] int score, [FromForm] string? comment, CancellationToken ct)
-    {
-        Protect();
-        var outcome = await ratings.RateAsync(token, score, comment, ct);
-        if (outcome == RatingOutcome.NotFound) return NotFound();
-        var code = outcome switch
-        {
-            RatingOutcome.Saved => "ok",
-            RatingOutcome.AlreadyRated => "tekrar",
-            RatingOutcome.NotDelivered => "erken",
-            _ => "gecersiz"
-        };
-        return Redirect($"/t/{token}?puan={code}#puan");
     }
 
     /// <summary>Sayfanın 5 sn'de bir çektiği veri. route=true ise kuryeden adrese rota da döner.</summary>
@@ -62,7 +54,7 @@ public sealed class TrackingController(ITrackingService tracking, IRatingService
     public async Task<IActionResult> Data(string token, bool route, CancellationToken ct)
     {
         Protect();
-        var model = await tracking.GetAsync(token, ct, includeRoute: route);
+        var model = await tracking.GetAsync(token, ct, includeRoute: route, lang: Lang);
         if (model is null && await ShipmentAsync(token, ct) is { } shipment) return Json(shipment);
         if (model is null && await cargo.TrackAsync(token, ct) is { } parcel) return Json(parcel);
         return model is null

@@ -24,10 +24,9 @@ namespace KuryeOps.Tests;
 /// <summary>Gerçek controller'lar ve Program.cs'in kullandığı aynı uzantılarla küçük bir test sunucusu.</summary>
 public class HttpPipelineTests
 {
-    private sealed class FakeRatings : IRatingService
+    private sealed class NoLookup : KuryeOps.Web.Services.Site.ITrackingLookup
     {
-        public Task<RatingState?> StateAsync(string token, CancellationToken ct) => Task.FromResult<RatingState?>(null);
-        public Task<RatingOutcome> RateAsync(string token, int score, string? comment, CancellationToken ct) => Task.FromResult(RatingOutcome.NotFound);
+        public Task<string?> FindTokenAsync(string? number, CancellationToken ct = default) => Task.FromResult<string?>(null);
     }
 
     private sealed class NoShipments : KuryeOps.Web.Services.Freight.IShipmentTracking
@@ -55,7 +54,7 @@ public class HttpPipelineTests
 
     private sealed class FakeTracking : ITrackingService
     {
-        public Task<TrackingViewModel?> GetAsync(string token, CancellationToken ct, bool includeRoute = false) =>
+        public Task<TrackingViewModel?> GetAsync(string token, CancellationToken ct, bool includeRoute = false, string lang = "tr") =>
             Task.FromResult<TrackingViewModel?>(null);
     }
 
@@ -115,7 +114,7 @@ public class HttpPipelineTests
         builder.WebHost.UseTestServer();
         builder.Services.AddControllers().AddApplicationPart(typeof(TrackingController).Assembly);
         builder.Services.AddSingleton<ITrackingService, FakeTracking>();
-        builder.Services.AddSingleton<IRatingService, FakeRatings>();
+        builder.Services.AddSingleton<KuryeOps.Web.Services.Site.ITrackingLookup, NoLookup>();
         builder.Services.AddSingleton<KuryeOps.Web.Services.Freight.IShipmentTracking, NoShipments>();
         builder.Services.AddSingleton<KuryeOps.Web.Services.Cargo.ICargoService, NoCargo>();
         builder.Services.AddSingleton<ICourierWorkService>(Work);

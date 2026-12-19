@@ -130,31 +130,6 @@ public class CustomerAdmin(KuryeOpsDbContext db, IAuditService audit) : AdminRes
     }
 }
 
-public class RatingAdmin(KuryeOpsDbContext db, IAuditService audit) : ReadOnlyAdmin<Rating>(db, audit)
-{
-    public override string Key => "puanlar";
-    public override string Title => "Puanlar";
-    public override string Singular => "puan";
-    public override string Group => "Diğer";
-    public override string Description => "Müşterilerin takip sayfasından verdiği teslimat puanları.";
-
-    protected override IReadOnlyList<Column> Columns =>
-    [
-        new("Sipariş", e => e.Delivery.Order.OrderNo),
-        new("Puan", e => e.Score, v => new AdminCell(new string('★', (int)v!) + new string('☆', 5 - (int)v!), (int)v! >= 4 ? "ok" : (int)v! <= 2 ? "bad" : "warn")),
-        new("Kurye", e => e.Delivery.Courier == null ? null : e.Delivery.Courier.FullName),
-        new("Yorum", e => e.Comment), new("Tarih", e => e.CreatedAt)
-    ];
-
-    protected override int DefaultSort => 4;
-    protected override bool DefaultDesc => true;
-    protected override IReadOnlyList<(string, string, Expression<Func<Rating, bool>>)> Filters =>
-        [("low", "Düşük puanlar (1–2)", e => e.Score <= 2), ("high", "Yüksek puanlar (4–5)", e => e.Score >= 4)];
-    protected override Expression<Func<Rating, bool>> Search(string p) =>
-        e => EF.Functions.Like(e.Delivery.Order.OrderNo, p) || (e.Comment != null && EF.Functions.Like(e.Comment, p));
-    protected override string Describe(Rating e) => $"Puan #{e.RatingId}";
-}
-
 /// <summary>Denetim kayıtları (AuditLogs): salt okunur; kullanıcı adı Identity veritabanından çözülür.</summary>
 public class AuditLogAdmin(KuryeOpsDbContext db, IAuditService audit, IServiceProvider services) : ReadOnlyAdmin<AuditLog>(db, audit)
 {

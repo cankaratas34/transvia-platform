@@ -2,6 +2,8 @@
 @{
     Layout = "_CourierLayout";
     ViewData["Title"] = "Teslimatlarım";
+    var ctx = PanelText.For(Context);
+    var numbers = Model.Deliveries.ToDictionary(x => x.DeliveryId, x => x.DisplayNo);
 }
 <div class="cr-page" data-autorefresh="20">
     <partial name="_Flash" />
@@ -25,7 +27,7 @@
                 <ol>
                     @foreach (var s in plan.Stops)
                     {
-                        <li><a asp-action="Delivery" asp-route-id="@s.DeliveryId"><b>@s.StopOrder</b><span>@s.OrderNo · @s.ZoneName</span><time>@s.PlannedArrival.ToString("HH:mm")</time></a></li>
+                        <li><a asp-action="Delivery" asp-route-id="@s.DeliveryId"><b>@s.StopOrder</b><span>@(numbers.GetValueOrDefault(s.DeliveryId) ?? s.OrderNo) · @s.ZoneName</span><time>@s.PlannedArrival.ToString("HH:mm")</time></a></li>
                     }
                 </ol>
             </section>
@@ -36,12 +38,12 @@
                 <li>
                     <a class="cr-item glass" asp-action="Delivery" asp-route-id="@d.DeliveryId">
                         <span class="cr-row">
-                            <b>@d.OrderNo</b>
-                            <span class="cr-badge st-@d.Status.ToLowerInvariant()">@d.StatusLabel</span>
+                            <b>@d.DisplayNo</b>
+                            <span class="cr-badge st-@d.Status.ToLowerInvariant()">@(d.FoodNo is null ? d.StatusLabel : KuryeOps.Web.Services.Food.FoodDisplay.StatusLabel(ctx, d.Status))</span>
                         </span>
                         @if (d.GoToRestaurant)
                         {
-                            <span class="cr-addr" data-food-goto>@PanelText.For(Context).F("food.courier.goto", d.Restaurant, d.RestaurantAddress)</span>
+                            <span class="cr-addr" data-food-goto>@ctx.F("food.courier.goto", d.Restaurant, d.RestaurantAddress)</span>
                         }
                         <span class="cr-addr">@d.AddressLine</span>
                         <span class="cr-meta">

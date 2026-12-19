@@ -2,11 +2,13 @@
 @using System.Text.Json
 @{
     ViewData["CustomerView"] = true;
-    ViewData["Title"] = Model is null ? "Takip bulunamadı" : $"{Model.OrderNo} takibi";
+    var ptx = PanelText.For(Context);
+    ViewData["Title"] = Model is null ? "Takip bulunamadı" : Model.IsFood ? ptx.F("food.trk.title", Model.Number) : $"{Model.OrderNo} takibi";
     var token = ViewData["Token"] as string;
     string Hm(DateTime? t) => t?.ToString("HH:mm") ?? "";
     string Headline(KuryeOps.Web.Services.Tracking.TrackingViewModel m) =>
-        m.Status == DeliveryStatuses.Delivered ? "Teslim edildi"
+        m.Headline is { } h ? h
+        : m.Status == DeliveryStatuses.Delivered ? "Teslim edildi"
         : m.IsProblem ? m.StatusLabel
         : m.EtaMinutes is { } e ? $"{e} dk içinde kapında"
         : m.ExpectedAt is { } x ? $"Tahmini teslim {x:HH:mm}"
@@ -41,14 +43,14 @@ else
         model = m
     };
     <div class="track" style="--a:@m.AccentColor">
-        <div class="track-map" id="map" role="region" aria-label="Teslimat haritası"></div>
+        <div class="track-map" id="map" role="region" aria-label="@(m.IsFood ? ptx["food.trk.map"] : "Teslimat haritası")"></div>
 
         <section class="track-card glass" aria-labelledby="headline">
-            <p class="eyebrow">@(m.MerchantName is null ? "" : m.MerchantName + " · ")<span>@m.OrderNo</span></p>
+            <p class="eyebrow">@(m.MerchantName is null ? "" : m.MerchantName + " · ")<span>@m.Number</span></p>
             <h1 id="headline" class="@(m.IsProblem ? "problem" : "")" aria-live="polite">@Headline(m)</h1>
-            <p class="sub" id="sub">@(m.IsProblem ? "Mağaza sizinle iletişime geçecek." : m.StatusLabel + (m.Status == DeliveryStatuses.Delivered && m.DeliveredAt is { } d ? $" · {d:HH:mm}" : m.EtaMinutes is not null && m.ExpectedAt is { } ea ? $" · varış {ea:HH:mm}" : ""))</p>
+            <p class="sub" id="sub">@(m.Sub is { } subText ? subText : m.IsProblem ? "Mağaza sizinle iletişime geçecek." : m.StatusLabel + (m.Status == DeliveryStatuses.Delivered && m.DeliveredAt is { } d ? $" · {d:HH:mm}" : m.EtaMinutes is not null && m.ExpectedAt is { } ea ? $" · varış {ea:HH:mm}" : ""))</p>
 
-            <ol class="steps @(m.IsProblem ? "problem" : "")" id="steps" aria-label="Teslimat aşamaları">
+            <ol class="steps @(m.IsProblem ? "problem" : "") @(m.IsFood ? "six" : "")" id="steps" aria-label="@(m.IsFood ? ptx["food.trk.steps"] : "Teslimat aşamaları")">
                 @for (var i = 0; i < m.Steps.Count; i++)
                 {
                     var s = m.Steps[i];
@@ -61,7 +63,7 @@ else
 
             <div class="courier" id="courier" @(m.Courier is null ? "hidden" : "")>
                 <div class="av" aria-hidden="true">@(m.Courier?.Name[..1])</div>
-                <div><b>@m.Courier?.Name</b><small>@(m.Courier?.VehicleType ?? "Kurye")</small></div>
+                <div><b>@m.Courier?.Name</b><small>@(m.Courier?.VehicleType ?? (m.IsFood ? ptx["food.trk.courier"] : "Kurye"))</small></div>
             </div>
 
             @if (ViewData["Reschedule"] is KuryeOps.Web.Services.Reschedule.RescheduleRow rs)
@@ -72,55 +74,27 @@ else
                     <small>@rs.RequestedDate.ToString("dd.MM.yyyy") @rs.Window</small>
                 </div>
             }
-            else if (!KuryeOps.Web.Services.Reschedule.RescheduleRules.FinalStatuses.Contains(m.Status))
+            else if (!m.IsFood && !KuryeOps.Web.Services.Reschedule.RescheduleRules.FinalStatuses.Contains(m.Status))
             {
                 @* Teslim edilmiş, iptal ya da iade edilmiş siparişte yeniden planlama yapılamaz: bağlantı gösterilmez. *@
                 <p class="reschedule-link"><a href="/yeniden-planla">Teslimatı yeniden planla</a></p>
             }
 
-            <h2 class="ev-h">Hareketler</h2>
+            <h2 class="ev-h">@(m.IsFood ? ptx["food.trk.events"] : "Hareketler")</h2>
             <ol class="events" id="events">
                 @foreach (var e in m.Events.Reverse())
                 {
                     <li><time>@e.At.ToString("HH:mm")</time><span>@e.Label</span></li>
                 }
             </ol>
-            @{
-                var rating = ViewData["Rating"] as KuryeOps.Web.Services.Tracking.RatingState;
-                var result = Context.Request.Query["puan"].ToString();
-            }
-            @if (rating is not null && (rating.CanRate || rating.Score is not null))
+            @if (m.IsFood)
             {
-                <section class="rate" id="puan" aria-labelledby="rate-h">
-                    <h2 class="ev-h" id="rate-h">Teslimatı puanlayın</h2>
-                    @if (result is "gecersiz")
-                    {
-                        <p class="rate-msg bad" role="alert">Lütfen 1 ile 5 arasında bir puan seçin.</p>
-                    }
-                    @if (rating.Score is { } given)
-                    {
-                        <p class="rate-msg" role="status">@(result == "ok" ? "Teşekkürler! " : "")Puanınız: <span class="stars" aria-label="5 üzerinden @given">@(new string('★', given) + new string('☆', 5 - given))</span></p>
-                    }
-                    else
-                    {
-                        <form method="post" action="/t/@ViewData["Token"]/puan" class="rate-form">
-                            @Html.AntiForgeryToken()
-                            <fieldset class="rate-stars">
-                                <legend class="visually-hidden">Puan (1 en düşük, 5 en yüksek)</legend>
-                                @for (var i = 5; i >= 1; i--)
-                                {
-                                    <input type="radio" id="r@(i)" name="score" value="@i" required />
-                                    <label for="r@(i)" title="@i / 5">★<span class="visually-hidden">@i</span></label>
-                                }
-                            </fieldset>
-                            <label for="comment" class="visually-hidden">Yorum (isteğe bağlı)</label>
-                            <textarea id="comment" name="comment" maxlength="@KuryeOps.Web.Services.Tracking.RatingService.MaxComment" rows="2" placeholder="Yorumunuz (isteğe bağlı)"></textarea>
-                            <button type="submit" class="btn-rate">Gönder</button>
-                        </form>
-                    }
-                </section>
+                <p class="upd" id="upd">@ptx.F("food.trk.updated", m.UpdatedAt.ToString("HH:mm:ss"))@(m.IsFinal ? "" : " · " + ptx["food.trk.auto"])</p>
             }
-            <p class="upd" id="upd">Son güncelleme @m.UpdatedAt.ToString("HH:mm:ss")@(m.IsFinal ? "" : " · otomatik yenilenir")</p>
+            else
+            {
+                <p class="upd" id="upd">Son güncelleme @m.UpdatedAt.ToString("HH:mm:ss")@(m.IsFinal ? "" : " · otomatik yenilenir")</p>
+            }
         </section>
     </div>
     <script type="application/json" id="ko-track">@Html.Raw(JsonSerializer.Serialize(config, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>

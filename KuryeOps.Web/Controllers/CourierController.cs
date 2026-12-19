@@ -2,6 +2,7 @@ using System.Security.Claims;
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Models.ViewModels;
 using KuryeOps.Web.Services.Couriers;
+using KuryeOps.Web.Services.Food;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,7 +14,7 @@ namespace KuryeOps.Web.Controllers;
 /// </summary>
 [Authorize(Roles = Roles.Courier + "," + Roles.Admin)]
 [Route("Courier")]
-public sealed class CourierController(ICourierWorkService work, IRoutePlanner planner) : Controller
+public sealed class CourierController(ICourierWorkService work, IRoutePlanner planner, KuryeOps.Web.Services.Site.IPanelText text) : Controller
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
@@ -44,8 +45,15 @@ public sealed class CourierController(ICourierWorkService work, IRoutePlanner pl
         if (!result.Ok && result.Error == CourierWorkService.NotFound) return NotFound();
         if (!result.Ok) return Flash(id, result.Error ?? "İşlem yapılamadı.", "bad");
 
-        var label = DeliveryStatuses.DisplayName(result.NewStatusCode ?? input.ToStatus!);
-        TempData["Flash"] = $"{(Request.Form["OrderNo"].ToString() is { Length: > 0 } no ? no + ": " : "")}{label}.";
+        // Yemek siparişinde numara YM-, metin yemek dilinde ("YM-80406: Siparişi aldı."); kargo siparişi değişmez.
+        var status = result.NewStatusCode ?? input.ToStatus!;
+        var no = Request.Form["OrderNo"].ToString();
+        if (Request.Form["Kind"] == "food")
+        {
+            var tx = text.For(HttpContext);
+            TempData["Flash"] = tx.F("food.courier.flash", no, FoodDisplay.StatusLabel(tx, status));
+        }
+        else TempData["Flash"] = $"{(no.Length > 0 ? no + ": " : "")}{DeliveryStatuses.DisplayName(status)}.";
         TempData["FlashKind"] = result.NewStatusCode == DeliveryStatuses.Failed ? "warn" : "ok";
         return result.NewStatusCode is DeliveryStatuses.Delivered or DeliveryStatuses.Failed
             ? RedirectToAction(nameof(Index))

@@ -60,7 +60,9 @@ public static class RouteCatalog
                 roles = roles is null ? set.ToArray() : roles.Intersect(set).ToArray();
             }
         var validates = action.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>(true) is not null
-            || controller.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>(true) is not null;
+            || controller.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>(true) is not null
+            // Herkese açık formlar aynı denetimi kendi filtresiyle yapar (geçmezse 400 yerine açıklamalı yönlendirme).
+            || action.GetCustomAttribute<PublicFormAntiforgeryAttribute>(true) is not null;
         var ignores = action.GetCustomAttribute<IgnoreAntiforgeryTokenAttribute>(true) is not null
             || controller.GetCustomAttribute<IgnoreAntiforgeryTokenAttribute>(true) is not null;
 

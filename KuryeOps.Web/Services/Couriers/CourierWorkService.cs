@@ -82,7 +82,7 @@ public sealed class CourierWorkService(
         var events = await db.DeliveryEvents.AsNoTracking()
             .Where(e => e.DeliveryId == deliveryId)
             .OrderBy(e => e.CreatedAt).ThenBy(e => e.DeliveryEventId)
-            .Select(e => new { e.CreatedAt, e.NewStatus, e.Note })
+            .Select(e => new { e.CreatedAt, e.NewStatus, e.OldStatus, e.Note })
             .ToListAsync(ct);
 
         return new CourierDeliveryDetailVm(
@@ -91,7 +91,7 @@ public sealed class CourierWorkService(
             [destination.Lat, destination.Lng],
             position is { } pos ? [pos.Lat, pos.Lng] : null,
             route, next, canFail, reasons,
-            events.Select(e => new CourierEventVm(e.CreatedAt, DeliveryStatuses.DisplayName(e.NewStatus), e.Note)).ToList());
+            events.Select(e => new CourierEventVm(e.CreatedAt, DeliveryStatuses.DisplayName(e.NewStatus), e.Note, e.NewStatus, e.OldStatus)).ToList());
     }
 
     public async Task<TransitionResult> AdvanceAsync(string userId, int deliveryId, string toStatusCode, string? failureReasonCode, string? note,
@@ -190,6 +190,7 @@ public sealed class CourierWorkService(
         public string? RestaurantAddress { get; init; }
         public decimal? RestLat { get; init; }
         public decimal? RestLng { get; init; }
+        public int? PrepMinutes { get; init; }
     }
 
     private IQueryable<Row> Rows(int courierId) => db.Deliveries.AsNoTracking()
@@ -217,7 +218,8 @@ public sealed class CourierWorkService(
             RestaurantAddress = d.Order.FoodOrder != null
                 ? d.Order.FoodOrder.Restaurant.FoodNeighborhood.NeighborhoodName + ", " + d.Order.FoodOrder.Restaurant.FoodNeighborhood.FoodDistrict.DistrictName : null,
             RestLat = d.Order.FoodOrder != null ? (decimal?)d.Order.FoodOrder.Restaurant.Lat : null,
-            RestLng = d.Order.FoodOrder != null ? (decimal?)d.Order.FoodOrder.Restaurant.Lng : null
+            RestLng = d.Order.FoodOrder != null ? (decimal?)d.Order.FoodOrder.Restaurant.Lng : null,
+            PrepMinutes = d.Order.FoodOrder != null ? d.Order.FoodOrder.PrepMinutes : null
         });
 
     private static GeoPoint Destination(Row r) => new((double)r.Lat, (double)r.Lng);
@@ -257,7 +259,7 @@ public sealed class CourierWorkService(
             r.DeliveryId, r.OrderNo, r.Status, DeliveryStatuses.DisplayName(r.Status),
             TrackingService.ShortName(r.CustomerName), r.ZoneName, r.AddressLine,
             km, eta, r.PromisedAt, Late: r.PromisedAt is { } p && SlaEvaluator.IsOverdue(now, p),
-            FoodNo: r.FoodNo, Restaurant: r.RestaurantName, RestaurantAddress: r.RestaurantAddress);
+            FoodNo: r.FoodNo, Restaurant: r.RestaurantName, RestaurantAddress: r.RestaurantAddress, PrepMinutes: r.PrepMinutes);
     }
 
     private async Task FreeIfIdleAsync(int courierId, CancellationToken ct)

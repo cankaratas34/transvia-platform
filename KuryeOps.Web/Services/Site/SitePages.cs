@@ -56,7 +56,7 @@ public sealed class PagesContent
         public IReadOnlyDictionary<string, string> Reasons { get; init; } = new Dictionary<string, string>();
         public string NoteLabel { get; init; } = ""; public string Submit { get; init; } = "";
         public string InvalidDate { get; init; } = ""; public string InvalidWindow { get; init; } = ""; public string InvalidReason { get; init; } = "";
-        public string AlreadyPending { get; init; } = "";
+        public string AlreadyPending { get; init; } = ""; public string FormExpired { get; init; } = "";
         public string DoneH { get; init; } = ""; public string DoneP { get; init; } = ""; public string DoneB { get; init; } = "";
         public string StartOver { get; init; } = "";
     }

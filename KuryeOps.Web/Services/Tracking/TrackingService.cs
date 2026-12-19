@@ -1,6 +1,7 @@
 using KuryeOps.Web.Constants;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Services.Demo;
+using KuryeOps.Web.Services.Food;
 using KuryeOps.Web.Services.Orders;
 using Microsoft.EntityFrameworkCore;
 using KuryeOps.Web.Services.Freight;
@@ -16,8 +17,11 @@ public sealed class TrackingService(
     ITrafficService traffic,
     IRouteService routes,
     TimeProvider clock,
-    CourierSimulationOptions demo) : ITrackingService
+    CourierSimulationOptions demo,
+    KuryeOps.Web.Services.Site.IPanelText? panelText = null) : ITrackingService
 {
+    private readonly KuryeOps.Web.Services.Site.IPanelText text = panelText ?? new KuryeOps.Web.Services.Site.PanelText();
+
     private const string DefaultAccent = "#ff7a1a";
 
     /// <summary>İlerleme çubuğu: Alındı → Hazırlanıyor → Paketlendi → Yolda → Teslim.</summary>
@@ -37,7 +41,7 @@ public sealed class TrackingService(
     private static readonly string[] Problems = [DeliveryStatuses.Failed, DeliveryStatuses.Cancelled, DeliveryStatuses.Returned];
     private static readonly string[] Moving = [DeliveryStatuses.PickedUp, DeliveryStatuses.OnTheWay];
 
-    public async Task<TrackingViewModel?> GetAsync(string token, CancellationToken ct, bool includeRoute = false)
+    public async Task<TrackingViewModel?> GetAsync(string token, CancellationToken ct, bool includeRoute = false, string lang = "tr")
     {
         if (!TrackingTokens.IsWellFormed(token)) return null;
 
@@ -79,6 +83,11 @@ public sealed class TrackingService(
             .OrderBy(e => e.CreatedAt).ThenBy(e => e.DeliveryEventId)
             .Select(e => new { e.CreatedAt, e.NewStatus, e.OldStatus })
             .ToListAsync(ct);
+
+        // Yemek siparişi (Sıcak Sepet): numara, adımlar ve hareketler yemek dilinde (FoodTracking).
+        var food = await db.FoodOrders.AsNoTracking().Where(f => f.OrderId == o.OrderId)
+            .Select(f => new { f.TrackingNo, f.Status, f.PrepMinutes })
+            .FirstOrDefaultAsync(ct);
 
         var now = TrTime.Now(clock);
         var destination = new GeoPoint((double)o.Lat, (double)o.Lng);
@@ -137,6 +146,44 @@ public sealed class TrackingService(
             : Problems.Contains(o.Status) ? null
             : o.PromisedAt;
 
+        if (food is not null)
+        {
+            var tx = text.For(lang);
+            var foodSteps = events
+                .Select(e => (Step: FoodDisplay.StepOf(e.NewStatus), e.CreatedAt))
+                .Where(x => x.Step is not null)
+                .GroupBy(x => x.Step!.Value)
+                .ToDictionary(g => g.Key, g => g.Min(x => x.CreatedAt));
+            var foodIndex = food.Status == FoodStatuses.Cancelled
+                ? (foodSteps.Count == 0 ? 0 : foodSteps.Keys.Max())
+                : FoodStatuses.StepOf(food.Status) - 1;
+            var facts = new FoodEventFacts(food.PrepMinutes, courier?.Name, null);
+            var foodEvents = events
+                .Select(e => (e.CreatedAt, e.NewStatus, Label: FoodDisplay.EventLabel(tx, e.OldStatus, e.NewStatus, facts)))
+                .Where(e => e.Label is not null)
+                .Select(e => new TrackingEvent(e.CreatedAt, e.NewStatus, e.Label!))
+                .ToList();
+            var label = FoodDisplay.StatusLabel(tx, food.Status);
+            var delivered = food.Status == FoodStatuses.Delivered;
+            var problem = food.Status == FoodStatuses.Cancelled;
+            var headline = delivered ? label
+                : problem ? label
+                : etaMinutes is { } n ? (n <= 5 ? tx.F("food.trk.eta_soon", n) : tx.F("food.trk.eta", n))
+                : expected is { } x ? tx.F("food.trk.expected", x.ToString("HH:mm"))
+                : label;
+            var sub = problem ? tx["food.trk.problem"]
+                : label + (delivered && deliveredAt is { } dd ? $" · {dd:HH:mm}"
+                    : etaMinutes is not null && expected is { } ea ? " · " + tx.F("food.trk.arrival", ea.ToString("HH:mm")) : "");
+            // İç KO- numarası yemek müşterisine (sayfa ve 5 sn'lik veri) hiç gitmez.
+            return new TrackingViewModel(
+                food.TrackingNo, o.Merchant, o.Accent ?? DefaultAccent, o.Status, label, o.IsFinal, problem,
+                FoodDisplay.StepLabels(tx).Select((l, i) => new TrackingStep(l, foodSteps.TryGetValue(i, out var at) ? at : null)).ToList(),
+                Math.Max(0, foodIndex), foodEvents, etaMinutes, expected, deliveredAt, courier,
+                [Math.Round(destination.Lat, 5), Math.Round(destination.Lng, 5)], o.ZoneName, route, routeSource, now,
+                IsFood: true, DisplayNo: OrderNumbers.DisplayOrderNumber(o.OrderNo, food.TrackingNo), Headline: headline, Sub: sub,
+                Texts: TrackingTexts(tx));
+        }
+
         return new TrackingViewModel(
             o.OrderNo,
             o.Merchant,
@@ -160,6 +207,11 @@ public sealed class TrackingService(
             routeSource,
             now);
     }
+
+    /// <summary>Yemek takip sayfasının istemcide de kullandığı metinler (istek dilinde).</summary>
+    private static IReadOnlyDictionary<string, string> TrackingTexts(KuryeOps.Web.Services.Site.PanelStrings tx) =>
+        new[] { "food.trk.updated", "food.trk.auto", "food.trk.courier", "food.map.restaurant", "food.map.address", "food.map.courier" }
+            .ToDictionary(k => k[(k.IndexOf('.') + 1)..], k => tx[k]);
 
     /// <summary>"Emre Kaya" → "Emre K." (soyadın tamamı herkese açık sayfada gösterilmez).</summary>
     internal static string ShortName(string fullName)

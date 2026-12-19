@@ -383,11 +383,11 @@ public sealed class FoodSeedLoader(
             var orderId = placed.Order!.OrderId;
             if (orderId is { } oid && step >= 4)
             {
-                await machine.TransitionAsync(oid, DeliveryStatuses.PickedUp, Roles.Courier, Actor, "Siparişi aldı", ct);
-                await machine.TransitionAsync(oid, DeliveryStatuses.OnTheWay, Roles.Courier, Actor, "Yola çıktı", ct);
+                await machine.TransitionAsync(oid, DeliveryStatuses.PickedUp, Roles.Courier, Actor, FoodDisplay.Notes["food.ev.picked"], ct);
+                await machine.TransitionAsync(oid, DeliveryStatuses.OnTheWay, Roles.Courier, Actor, FoodDisplay.Notes["food.ev.departed"], ct);
             }
             if (orderId is { } did && step >= 6)
-                await machine.TransitionAsync(did, DeliveryStatuses.Delivered, Roles.Courier, Actor, "Teslim edildi", ct);
+                await machine.TransitionAsync(did, DeliveryStatuses.Delivered, Roles.Courier, Actor, FoodDisplay.Notes["food.ev.delivered"], ct);
 
             // Zamanlar "minutesAgo"ya göre: yalnızca bu çalıştırmada eklenen satır.
             var row = await db.FoodOrders.Include(f => f.Restaurant).Include(f => f.Order).FirstAsync(f => f.TrackingNo == s.No, ct);

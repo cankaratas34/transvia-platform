@@ -3,8 +3,10 @@
 @{
     Layout = "_CourierLayout";
     var d = Model.Summary;
-    ViewData["Title"] = d.OrderNo;
+    ViewData["Title"] = d.DisplayNo;
     var ctx = PanelText.For(Context);
+    var food = d.FoodNo is not null;
+    var facts = new KuryeOps.Web.Services.Food.FoodEventFacts(d.PrepMinutes, null, null);
     var map = new { destination = Model.Destination, pickup = Model.Pickup, position = Model.Position, route = Model.Route, pickupName = Model.PickupName };
 }
 @section Head {
@@ -17,8 +19,8 @@
         <a class="cr-back" asp-action="Index">‹ Teslimatlarım</a>
         <partial name="_Flash" />
         <div class="cr-row">
-            <h1 id="cr-title">@d.OrderNo</h1>
-            <span class="cr-badge st-@d.Status.ToLowerInvariant()">@d.StatusLabel</span>
+            <h1 id="cr-title">@d.DisplayNo</h1>
+            <span class="cr-badge st-@d.Status.ToLowerInvariant()">@(food ? KuryeOps.Web.Services.Food.FoodDisplay.StatusLabel(ctx, d.Status) : d.StatusLabel)</span>
         </div>
         <p class="cr-addr lg">@d.AddressLine</p>
         <p class="cr-meta">
@@ -30,7 +32,7 @@
         </p>
         @if (d.FoodNo is not null)
         {
-            <p class="cr-pickup">@ctx["food.courier.badge"] <b>@d.FoodNo</b></p>
+            <p class="cr-pickup">@ctx["food.courier.badge"]</p>
             @if (d.GoToRestaurant)
             {
                 <p class="cr-pickup" data-food-goto>@ctx.F("food.courier.goto", d.Restaurant, d.RestaurantAddress)</p>
@@ -53,7 +55,8 @@
         {
             <form method="post" asp-action="Advance" asp-route-id="@d.DeliveryId" class="cr-go" data-once>
                 <input type="hidden" name="ToStatus" value="@next.StatusCode" />
-                <input type="hidden" name="OrderNo" value="@d.OrderNo" />
+                <input type="hidden" name="OrderNo" value="@d.DisplayNo" />
+                    @if (food) { <input type="hidden" name="Kind" value="food" /> }
                 <button type="submit" class="cr-big">@(d.FoodNo is not null && next.StatusCode == DeliveryStatuses.PickedUp ? ctx["food.courier.picked"] : next.Label)</button>
             </form>
         }
@@ -64,7 +67,8 @@
                 <summary>Teslim edilemedi</summary>
                 <form method="post" asp-action="Advance" asp-route-id="@d.DeliveryId" data-once>
                     <input type="hidden" name="ToStatus" value="@DeliveryStatuses.Failed" />
-                    <input type="hidden" name="OrderNo" value="@d.OrderNo" />
+                    <input type="hidden" name="OrderNo" value="@d.DisplayNo" />
+                    @if (food) { <input type="hidden" name="Kind" value="food" /> }
                     <label for="reason">Neden</label>
                     <select id="reason" name="FailureReasonId" required>
                         <option value="">Seçin</option>
@@ -84,7 +88,18 @@
         <ol class="cr-events">
             @foreach (var e in Model.Events.Reverse())
             {
-                <li><time>@e.At.ToString("HH:mm")</time><span>@e.Label@(e.Note is null ? "" : " · " + e.Note)</span></li>
+                @if (food && e.Status is not null)
+                {
+                    @* Yemek siparişi: metin yemek dilinde, iç not gösterilmez; "Paketlendi" ara satırı atlanır. *@
+                    if (KuryeOps.Web.Services.Food.FoodDisplay.EventLabel(ctx, e.OldStatus, e.Status, facts) is { } label)
+                    {
+                        <li><time>@e.At.ToString("HH:mm")</time><span>@label</span></li>
+                    }
+                }
+                else
+                {
+                    <li><time>@e.At.ToString("HH:mm")</time><span>@e.Label@(e.Note is null ? "" : " · " + e.Note)</span></li>
+                }
             }
         </ol>
     </section>

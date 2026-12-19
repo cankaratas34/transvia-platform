@@ -17,8 +17,12 @@ public sealed record CourierDeliveryVm(
     bool Late,
     string? FoodNo = null,
     string? Restaurant = null,
-    string? RestaurantAddress = null)
+    string? RestaurantAddress = null,
+    int? PrepMinutes = null)
 {
+    /// <summary>Ekrandaki numara: yemek siparişinde YM-, diğerlerinde KO-.</summary>
+    public string DisplayNo => Food.OrderNumbers.DisplayOrderNumber(OrderNo, FoodNo);
+
     /// <summary>Yemek siparişinde kurye henüz siparişi almadıysa önce restorana gider.</summary>
     public bool GoToRestaurant => FoodNo is not null && Status == Constants.DeliveryStatuses.Assigned;
 }
@@ -28,7 +32,8 @@ public sealed record CourierAction(string StatusCode, string Label);
 
 public sealed record FailureReasonOption(int Id, string Name);
 
-public sealed record CourierEventVm(DateTime At, string Label, string? Note);
+/// <summary>Hareket satırı. Status/OldStatus yemek siparişinde metni istek dilinde yeniden üretmek için.</summary>
+public sealed record CourierEventVm(DateTime At, string Label, string? Note, string? Status = null, string? OldStatus = null);
 
 public sealed record CourierDeliveryDetailVm(
     CourierDeliveryVm Summary,

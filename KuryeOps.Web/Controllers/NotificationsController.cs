@@ -26,7 +26,7 @@ public sealed class NotificationsController(KuryeOpsDbContext db, KuryeOps.Web.S
             .OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.NotificationId)
             .Take(Limit)
             .Select(n => new NotificationRow(n.CreatedAt, n.Channel, n.Recipient, n.Title, n.Body,
-                n.Order != null ? n.Order.OrderNo : null, n.DeliveryStatus))
+                n.Order != null ? (n.Order.FoodOrder != null ? n.Order.FoodOrder.TrackingNo : n.Order.OrderNo) : null, n.DeliveryStatus))
             .ToListAsync(ct);
         var me = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier) ?? "";
         ViewData["Inbox"] = await inbox.ListAsync(me, ct: ct);

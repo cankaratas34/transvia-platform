@@ -29,8 +29,7 @@
         "Mağaza siparişi hazırlar ve paketler.",
         "Sistem uygun kuryeyi atar. Uygun kurye yoksa kısa aralıklarla yeniden dener.",
         "Kurye paketi alır, yola çıkar ve teslim eder. Her adım sipariş geçmişine yazılır.",
-        "Söz verilen süre (SLA) yaklaşırsa ya da aşılırsa operasyon ekranında uyarı çıkar.",
-        "Teslimattan sonra alıcı kuryeye puan verebilir."
+        "Söz verilen süre (SLA) yaklaşırsa ya da aşılırsa operasyon ekranında uyarı çıkar."
       ],
       "number": "KO- ile başlar, örnek KO-69003.",
       "plan": "Tüm paketlerde var: Starter, Growth ve Scale.",
@@ -38,7 +37,7 @@
         "Lezzet Durağı saat 12.10'da bir sipariş alır.",
         "Sipariş 12.18'de paketlenir, Ataşehir bölgesindeki kurye atanır.",
         "Alıcı takip bağlantısından kuryenin konumunu izler.",
-        "Sipariş 12.41'de teslim edilir, alıcı 5 puan verir."
+        "Sipariş 12.41'de teslim edilir."
       ]
     },
     "kargo": {
@@ -212,6 +211,7 @@
     "invalidWindow": "Geçerli ve henüz başlamamış bir saat aralığı seçin.",
     "invalidReason": "Bir neden seçin.",
     "alreadyPending": "Bu sipariş için zaten bekleyen bir talep var. Firma yanıtlayınca yeni talep açabilirsiniz.",
+    "formExpired": "Sayfa açıkken oturum değişti ya da formun süresi doldu. Takip numarasını yeniden girip gönderin.",
     "doneH": "Talebiniz alındı",
     "doneP": "Firma talebinizi inceleyecek. Sonucu takip sayfasında görebilirsiniz.",
     "doneB": "Takip sayfasını aç",

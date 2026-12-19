@@ -154,7 +154,6 @@ builder.Services.AddSingleton<KuryeOps.Web.Services.Realtime.IRealtimePublisher,
 builder.Services.AddScoped<KuryeOps.Web.Services.Realtime.ITrackingTokenCheck, KuryeOps.Web.Services.Realtime.TrackingTokenCheck>();
 builder.Services.AddScoped<KuryeOps.Web.Services.MerchantPortal.IMerchantPortalService, KuryeOps.Web.Services.MerchantPortal.MerchantPortalService>();
 builder.Services.AddScoped<IRoutePlanner, RoutePlanner>();
-builder.Services.AddScoped<IRatingService, RatingService>();
 // Paketler ve abonelik: özellik kapısı, aylık kota (sipariş reddetmez), aylık fatura, paket bazlı API hız sınırı.
 builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IPlanService, KuryeOps.Web.Services.Billing.PlanService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IFeatureGate, KuryeOps.Web.Services.Billing.FeatureGate>();

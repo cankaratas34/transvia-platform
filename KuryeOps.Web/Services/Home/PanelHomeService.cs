@@ -172,7 +172,7 @@ public sealed class PanelHomeService(KuryeOpsDbContext db, IPlanService plans, T
                 .OrderBy(o => o.PromisedAt).Take(3)
                 .Select(o => new
                 {
-                    o.OrderId, o.OrderNo, o.PromisedAt, Zone = o.DeliveryAddress.Zone.ZoneName,
+                    o.OrderId, OrderNo = o.FoodOrder != null ? o.FoodOrder.TrackingNo : o.OrderNo, o.PromisedAt, Zone = o.DeliveryAddress.Zone.ZoneName,
                     Courier = o.Deliveries.Where(d => d.Courier != null).Select(d => d.Courier!.FullName).FirstOrDefault()
                 }).ToListAsync(ct);
             foreach (var o in late)

@@ -3,7 +3,9 @@
 @{
     var d = Model.Detail;
     var o = d.Order;
-    ViewData["Title"] = o.OrderNo;
+    ViewData["Title"] = o.DisplayNo;
+    var ptx = PanelText.For(Context);
+    var facts = new KuryeOps.Web.Services.Food.FoodEventFacts(null, o.CourierName, null);
     var problem = new[] { DeliveryStatuses.Cancelled, DeliveryStatuses.Failed };
     var assistantCtx = KuryeOps.Web.Controllers.AssistantController.ContextFor(User);
     var assistantOn = assistantCtx is not null && await Assistant.IsAvailableAsync(assistantCtx);
@@ -16,11 +18,18 @@
     <div class="ph">
         <div>
             <p><a asp-action="Index" class="muted">← Siparişler</a></p>
-            <h1>@o.OrderNo</h1>
-            <p>@(o.MerchantName ?? "Müşteri portalı")@(o.ExternalRef is null ? "" : " · " + o.ExternalRef) · @d.ServiceLevel</p>
+            <h1>@o.DisplayNo</h1>
+            @if (o.IsFood)
+            {
+                <p>@(o.MerchantName) · @ptx["food.courier.badge"] · <a href="/Yemek?no=@Uri.EscapeDataString(o.DisplayNo)">@ptx["food.panel.manage"]</a></p>
+            }
+            else
+            {
+                <p>@(o.MerchantName ?? "Müşteri portalı")@(o.ExternalRef is null ? "" : " · " + o.ExternalRef) · @d.ServiceLevel</p>
+            }
         </div>
         <div>
-            <span class="st @o.Status">@o.StatusLabel</span>
+            <span class="st @o.Status">@(o.IsFood ? KuryeOps.Web.Services.Food.FoodDisplay.StatusLabel(ptx, o.Status) : o.StatusLabel)</span>
             @if (o.WaitingAssignment) { <span class="st waiting">Atama bekliyor</span> }
             @if (o.Late) { <span class="st late">Gecikti</span> }
             @if (open && assistantOn)
@@ -43,12 +52,17 @@
         <div>
             <section class="card glass" aria-labelledby="act-h">
                 <h2 id="act-h">Sonraki aşama</h2>
-                @if (d.NextStatuses.Count == 0 && !d.CanAssign)
+                @if (o.IsFood)
+                {
+                    <p class="muted">@ptx["food.panel.steps_here"]</p>
+                }
+                else if (d.NextStatuses.Count == 0 && !d.CanAssign)
                 {
                     <p class="muted mb-0">@(o.WaitingAssignment ? "Uygun kurye çıkınca sistem otomatik atar (30 sn'de bir denenir)." : "Bu aşamada sizin yapabileceğiniz bir işlem yok.")</p>
                 }
                 <div class="actions">
-                    @foreach (var n in d.NextStatuses.OrderBy(n => problem.Contains(n.Code)))
+                    @* Yemek siparişinin aşamaları Yemek ekranından ilerler (kurye adına ilerletme dahil); burada kargo aşamaları gösterilmez. *@
+                    @foreach (var n in o.IsFood ? Enumerable.Empty<KuryeOps.Web.Services.Orders.StatusOption>() : d.NextStatuses.OrderBy(n => problem.Contains(n.Code)))
                     {
                         <form method="post" asp-action="Advance" asp-route-id="@o.OrderId">
                             <input type="hidden" name="ToStatus" value="@n.Code" />
@@ -87,11 +101,13 @@
                 <ol class="tl">
                     @foreach (var e in d.Events)
                     {
+                        var foodLabel = o.IsFood ? KuryeOps.Web.Services.Food.FoodDisplay.EventLabel(ptx, e.OldStatus, e.NewStatus, facts) : null;
+                        if (o.IsFood && foodLabel is null) { continue; }
                         <li>
                             <time datetime="@e.At.ToString("s")">@e.At.ToString("HH:mm:ss")</time>
                             <div class="ev">
-                                <b>@e.Label</b>
-                                <small>@e.CreatedBy@(e.Note is null ? "" : " · " + e.Note)</small>
+                                <b>@(foodLabel ?? e.Label)</b>
+                                <small>@e.CreatedBy@(o.IsFood || e.Note is null ? "" : " · " + e.Note)</small>
                             </div>
                         </li>
                     }
@@ -103,7 +119,7 @@
             <section class="card glass" aria-labelledby="info-h">
                 <h2 id="info-h">Teslimat</h2>
                 <div class="row-kv"><span>Müşteri</span><b>@d.CustomerName</b></div>
-                @{ var tx = PanelText.For(Context); }
+                @{ var tx = ptx; }
                 <div class="row-kv"><span>@tx["order.phone"]</span><b>@if (d.Phone is { } ph) { <a href="tel:@ph">@ph</a> } else { @tx["common.none"] }</b></div>
                 <div class="row-kv"><span>@tx["order.email"]</span><b>@if (d.Email is { } em) { <a href="mailto:@em">@em</a> } else { @tx["common.none"] }</b></div>
                 <div class="row-kv"><span>Adres</span><b>@d.AddressLine</b></div>

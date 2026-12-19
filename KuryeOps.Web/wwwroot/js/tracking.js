@@ -66,6 +66,7 @@
   }
 
   function headline(m) {
+    if (m.headline) return m.headline;
     if (m.status === 'Delivered') return 'Teslim edildi';
     if (m.isProblem) return m.statusLabel;
     if (m.etaMinutes != null) return `${m.etaMinutes} dk içinde kapında`;
@@ -77,7 +78,7 @@
     const h = $('headline');
     h.textContent = headline(m);
     h.classList.toggle('problem', m.isProblem);
-    $('sub').textContent = m.isProblem ? 'Mağaza sizinle iletişime geçecek.' : m.statusLabel +
+    $('sub').textContent = m.sub != null ? m.sub : m.isProblem ? 'Mağaza sizinle iletişime geçecek.' : m.statusLabel +
       (m.status === 'Delivered' && m.deliveredAt ? ' · ' + hm(m.deliveredAt)
         : m.etaMinutes != null && m.expectedAt ? ' · varış ' + hm(m.expectedAt) : '');
 
@@ -90,10 +91,12 @@
 
     const c = $('courier');
     c.hidden = !m.courier;
-    if (m.courier) c.innerHTML = `<div class="av" aria-hidden="true">${esc(m.courier.name[0])}</div><div><b>${esc(m.courier.name)}</b><small>${esc(m.courier.vehicleType || 'Kurye')}</small></div>`;
+    if (m.courier) c.innerHTML = `<div class="av" aria-hidden="true">${esc(m.courier.name[0])}</div><div><b>${esc(m.courier.name)}</b><small>${esc(m.courier.vehicleType || (m.texts && m.texts['trk.courier']) || 'Kurye')}</small></div>`;
 
     $('events').innerHTML = [...m.events].reverse().map(e => `<li><time>${hm(e.at)}</time><span>${esc(e.label)}</span></li>`).join('');
-    $('upd').textContent = 'Son güncelleme ' + hms(m.updatedAt) + (m.isFinal ? '' : ' · otomatik yenilenir');
+    $('upd').textContent = m.texts
+      ? m.texts['trk.updated'].replace('{0}', hms(m.updatedAt)) + (m.isFinal ? '' : ' · ' + m.texts['trk.auto'])
+      : 'Son güncelleme ' + hms(m.updatedAt) + (m.isFinal ? '' : ' · otomatik yenilenir');
   }
 
   async function refresh(m) {
@@ -112,8 +115,6 @@
       paintCard(last);
       paintMap(last);
       if (last.isFinal && timer) { clearInterval(timer); timer = null; }
-      // Teslim anını sayfa açıkken yakaladıysak puan formu sunucuda çizilsin diye bir kez yenile.
-      if (last.status === 'Delivered' && cfg.model.status !== 'Delivered') location.reload();
     } catch { /* bağlantı geçici olarak yoksa bir sonraki turda denenir */ }
   }
 

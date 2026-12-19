@@ -44,7 +44,7 @@ public sealed class FreightWebHost
     /// <summary>Sipariş takibi yok: /t/{token} yalnızca sevkiyat tarafını sınar.</summary>
     private sealed class NoOrders : KuryeOps.Web.Services.Tracking.ITrackingService
     {
-        public Task<KuryeOps.Web.Services.Tracking.TrackingViewModel?> GetAsync(string token, CancellationToken ct, bool includeRoute = false) =>
+        public Task<KuryeOps.Web.Services.Tracking.TrackingViewModel?> GetAsync(string token, CancellationToken ct, bool includeRoute = false, string lang = "tr") =>
             Task.FromResult<KuryeOps.Web.Services.Tracking.TrackingViewModel?>(null);
     }
 
@@ -124,7 +124,6 @@ public sealed class FreightWebHost
         builder.Services.AddScoped<KuryeOps.Web.Services.Tracking.ITrackingService, NoOrders>();
         builder.Services.AddScoped<IShipmentTracking, ShipmentTracking>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Cargo.ICargoService, KuryeOps.Web.Services.Cargo.CargoService>();
-        builder.Services.AddScoped<KuryeOps.Web.Services.Tracking.IRatingService, KuryeOps.Web.Services.Tracking.RatingService>();
         KuryeOps.Web.Services.Admin.AdminServices.AddAdminScreens(builder.Services, Path.Combine(Path.GetTempPath(), "ko-test-docs"));
         builder.Services.AddSingleton<IPositionCache>(cache);
         builder.Services.AddSingleton<FeedStatus>();

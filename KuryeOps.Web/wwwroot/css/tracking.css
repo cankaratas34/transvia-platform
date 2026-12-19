@@ -10,6 +10,7 @@
 
 /* ilerleme çubuğu */
 .steps { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); margin: 26px 0 4px; padding: 0; list-style: none; }
+.steps.six { grid-template-columns: repeat(6, 1fr); }
 .steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: var(--fs-2xs); color: var(--mut); }
 .steps li::before { content: ""; position: absolute; top: 6px; right: 50%; width: 100%; height: 2px; background: var(--line); }
 .steps li:first-child::before { display: none; }
@@ -53,17 +54,3 @@
   .steps li.now i { animation: none; }
   .tk-courier { transition: none; }
 }
-
-/* teslim sonrası puan */
-.rate { margin-top: 14px; }
-.rate-msg { margin: 6px 0 0; font-size: var(--fs-md); color: var(--mut); }
-.rate-msg.bad { color: var(--bad); }
-.rate-msg .stars, .rate-stars label { color: var(--a); letter-spacing: 2px; }
-.rate-form { display: grid; gap: 10px; margin-top: 6px; }
-.rate-stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; margin: 0; padding: 0; border: 0; }
-.rate-stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.rate-stars label { font-size: var(--fs-5xl); line-height: 1; cursor: pointer; color: var(--surface-4); transition: color .12s; }
-.rate-stars label:hover, .rate-stars label:hover ~ label, .rate-stars input:checked ~ label { color: var(--a); }
-.rate-stars input:focus-visible + label { outline: 2px solid var(--a); outline-offset: 2px; border-radius: var(--r-xs); }
-.rate-form textarea { width: 100%; resize: vertical; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--w-04); color: var(--ink); font: inherit; font-size: var(--fs-md); }
-.btn-rate { justify-self: start; padding: 9px 20px; border: 0; border-radius: var(--r-pill); background: var(--a); color: var(--on-accent); font: inherit; font-weight: 500; cursor: pointer; }

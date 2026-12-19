@@ -31,7 +31,12 @@ public sealed record PanelScope(string ActorRole, int? MerchantId)
 }
 
 public sealed record OrderListItem(int OrderId, string OrderNo, string? ExternalRef, string? MerchantName, string ZoneName, string Status, string StatusLabel,
-    bool WaitingAssignment, string? CourierName, DateTime CreatedAt, DateTime? PromisedAt, bool Late);
+    bool WaitingAssignment, string? CourierName, DateTime CreatedAt, DateTime? PromisedAt, bool Late, string? FoodNo = null)
+{
+    /// <summary>Yemek siparişi (Sıcak Sepet): ekranda YM- numarası ve yemek dili kullanılır.</summary>
+    public bool IsFood => FoodNo is not null;
+    public string DisplayNo => Food.OrderNumbers.DisplayOrderNumber(OrderNo, FoodNo);
+}
 
 public sealed record StatusOption(string Code, string Label);
 
@@ -226,6 +231,7 @@ public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine m
         public string? CourierName { get; init; }
         public DateTime CreatedAt { get; init; }
         public DateTime? PromisedAt { get; init; }
+        public string? FoodNo { get; init; }
     }
 
     private static IQueryable<Row> Project(IQueryable<Order> query) => query.Select(o => new Row
@@ -240,14 +246,16 @@ public sealed class OrderPanelService(KuryeOpsDbContext db, IOrderStateMachine m
         CourierId = o.Deliveries.OrderByDescending(d => d.DeliveryId).Select(d => d.CourierId).FirstOrDefault(),
         CourierName = o.Deliveries.OrderByDescending(d => d.DeliveryId).Select(d => d.Courier != null ? d.Courier.FullName : null).FirstOrDefault(),
         CreatedAt = o.CreatedAt,
-        PromisedAt = o.PromisedAt
+        PromisedAt = o.PromisedAt,
+        FoodNo = o.FoodOrder != null ? o.FoodOrder.TrackingNo : null
     });
 
     private static OrderListItem ToItem(Row r, DateTime now) => new(
         r.OrderId, r.OrderNo, r.ExternalRef, r.MerchantName, r.ZoneName, r.Status, DeliveryStatuses.DisplayName(r.Status),
         WaitingAssignment: r.Status == DeliveryStatuses.Packed && r.CourierId is null,
         r.CourierName, r.CreatedAt, r.PromisedAt,
-        Late: OpenStatuses.Contains(r.Status) && r.PromisedAt is { } p && SlaEvaluator.IsOverdue(now, p));
+        Late: OpenStatuses.Contains(r.Status) && r.PromisedAt is { } p && SlaEvaluator.IsOverdue(now, p),
+        FoodNo: r.FoodNo);
 
     private async Task<IReadOnlyList<CourierOption>> CourierOptionsAsync(CancellationToken ct)
     {

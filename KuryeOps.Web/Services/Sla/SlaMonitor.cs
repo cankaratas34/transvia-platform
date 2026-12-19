@@ -39,7 +39,7 @@ public sealed class SlaMonitor(KuryeOpsDbContext db, TimeProvider clock, KuryeOp
             .Where(o => OpenStatuses.Contains(o.OrderStatus.Code))
             .Select(o => new
             {
-                o.OrderId, o.OrderNo, o.CreatedAt, o.PromisedAt, o.SlaPolicy.TargetMinutes, o.SlaPolicy.WarnMinutes,
+                o.OrderId, OrderNo = o.FoodOrder != null ? o.FoodOrder.TrackingNo : o.OrderNo, o.CreatedAt, o.PromisedAt, o.SlaPolicy.TargetMinutes, o.SlaPolicy.WarnMinutes,
                 Delivery = db.Deliveries.Where(d => d.OrderId == o.OrderId).OrderByDescending(d => d.DeliveryId)
                     .Select(d => new { d.DeliveryId, d.CourierId }).FirstOrDefault(),
                 Existing = db.Incidents.Where(i => i.OrderId == o.OrderId && Codes.Contains(i.IncidentType.Code)).Select(i => i.IncidentType.Code).ToList()

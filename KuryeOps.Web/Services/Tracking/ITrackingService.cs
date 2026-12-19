@@ -29,7 +29,24 @@ public sealed record TrackingViewModel(
     /// <summary>Yalnızca istendiğinde: kuryeden adrese rota noktaları.</summary>
     IReadOnlyList<double[]>? Route,
     string? RouteSource,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    /// <summary>Yemek siparişi mi (Sıcak Sepet). Yemekte numara YM-, adımlar ve metinler yemek dilinde.</summary>
+    bool IsFood = false,
+    /// <summary>Ekranda gösterilen numara: yemekte YM-, diğerlerinde OrderNo.</summary>
+    string? DisplayNo = null,
+    /// <summary>Yemekte sunucuda istek dilinde üretilen başlık ve alt satır (sayfa ve 5 sn'lik veri aynı metni kullanır).</summary>
+    string? Headline = null,
+    string? Sub = null,
+    /// <summary>Yemekte restoranın konumu ve adı.</summary>
+    double[]? Restaurant = null,
+    string? RestaurantName = null,
+    /// <summary>Yemekte haritada çizilecek geçerli bacak (kuryeden restorana ya da restorandan adrese).</summary>
+    IReadOnlyList<double[]>? Leg = null,
+    /// <summary>Sayfa ve haritadaki metinler (istek dilinde).</summary>
+    IReadOnlyDictionary<string, string>? Texts = null)
+{
+    public string Number => DisplayNo ?? OrderNo;
+}
 
 public sealed record TrackingStep(string Label, DateTime? At);
 
@@ -40,5 +57,5 @@ public sealed record TrackingCourier(string Name, string? VehicleType, double[]?
 public interface ITrackingService
 {
     /// <summary>Token'a ait takip bilgisi; token bozuk ya da bilinmiyorsa null.</summary>
-    Task<TrackingViewModel?> GetAsync(string token, CancellationToken ct, bool includeRoute = false);
+    Task<TrackingViewModel?> GetAsync(string token, CancellationToken ct, bool includeRoute = false, string lang = "tr");
 }

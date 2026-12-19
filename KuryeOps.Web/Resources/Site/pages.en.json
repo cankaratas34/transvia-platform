@@ -29,8 +29,7 @@
         "The store prepares and packs the order.",
         "The system assigns a courier. If no courier is free, it tries again at short intervals.",
         "The courier picks up the parcel, sets off and delivers it. Each step is written to the order history.",
-        "If the promised time (SLA) is close or has passed, a warning appears on the operations screen.",
-        "After delivery the recipient can rate the courier."
+        "If the promised time (SLA) is close or has passed, a warning appears on the operations screen."
       ],
       "number": "Starts with KO-, for example KO-69003.",
       "plan": "Included in every plan: Starter, Growth and Scale.",
@@ -38,7 +37,7 @@
         "Lezzet Durağı receives an order at 12:10.",
         "The order is packed at 12:18 and a courier in the Ataşehir zone is assigned.",
         "The recipient follows the courier's position from the tracking link.",
-        "The order is delivered at 12:41 and the recipient gives 5 stars."
+        "The order is delivered at 12:41."
       ]
     },
     "kargo": {
@@ -212,6 +211,7 @@
     "invalidWindow": "Choose a valid time slot that has not started yet.",
     "invalidReason": "Choose a reason.",
     "alreadyPending": "There is already a pending request for this order. You can send a new one after the company replies.",
+    "formExpired": "The session changed or the form expired while the page was open. Enter the tracking number again and send the form.",
     "doneH": "Your request has been received",
     "doneP": "The company will review your request. You can see the result on the tracking page.",
     "doneB": "Open the tracking page",

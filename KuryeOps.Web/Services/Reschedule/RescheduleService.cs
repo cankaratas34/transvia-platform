@@ -155,20 +155,24 @@ public sealed class RescheduleService(KuryeOpsDbContext db, RescheduleLockout lo
     private static string? Normalize(string? number) =>
         number?.Trim().ToUpperInvariant() is { Length: > 0 and <= MaxNumberLength } n ? n : null;
 
-    private async Task<(int OrderId, string OrderNo, string Token, string Status, string? Phone)?> LoadAsync(string number, CancellationToken ct)
+    private async Task<(int OrderId, string OrderNo, string Token, string Status, string? Phone, bool Food)?> LoadAsync(string number, CancellationToken ct)
     {
         var o = await db.Orders.AsNoTracking().Where(x => x.OrderNo == number)
             // Önce siparişte verilen alıcı telefonu; eski siparişlerde (v8 öncesi) boşsa müşteri kartındaki telefon.
-            .Select(x => new { x.OrderId, x.OrderNo, x.TrackingToken, Status = x.OrderStatus.Code, Phone = x.RecipientPhone ?? x.Customer.Phone })
+            .Select(x => new { x.OrderId, x.OrderNo, x.TrackingToken, Status = x.OrderStatus.Code, Phone = x.RecipientPhone ?? x.Customer.Phone,
+                Food = x.FoodOrder != null })
             .FirstOrDefaultAsync(ct);
-        return o is null ? null : (o.OrderId, o.OrderNo, o.TrackingToken, o.Status, o.Phone);
+        return o is null ? null : (o.OrderId, o.OrderNo, o.TrackingToken, o.Status, o.Phone, o.Food);
     }
+
+    /// <summary>Kapanmış sipariş ve yemek siparişi yeniden planlanamaz (yemek sıcak teslim edilir, ileri tarihe alınmaz).</summary>
+    private static bool Closed(string status, bool food) => food || RescheduleRules.FinalStatuses.Contains(status);
 
     public async Task<RescheduleLookup> FindAsync(string? number, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(number)) return RescheduleLookup.Empty;
         if (Normalize(number) is not { } n || await LoadAsync(n, ct) is not { } o) return RescheduleLookup.NotFound;
-        return RescheduleRules.FinalStatuses.Contains(o.Status) ? RescheduleLookup.NotEligible : RescheduleLookup.Found;
+        return Closed(o.Status, o.Food) ? RescheduleLookup.NotEligible : RescheduleLookup.Found;
     }
 
     public async Task<(RescheduleLookup Result, RescheduleTicket? Ticket)> VerifyAsync(string? number, string? last4, CancellationToken ct = default)
@@ -183,7 +187,7 @@ public sealed class RescheduleService(KuryeOpsDbContext db, RescheduleLockout lo
             lockout.Fail(o.OrderId);
             return (lockout.IsLocked(o.OrderId) ? RescheduleLookup.Locked : RescheduleLookup.Mismatch, null);
         }
-        if (RescheduleRules.FinalStatuses.Contains(o.Status)) return (RescheduleLookup.NotEligible, null);
+        if (Closed(o.Status, o.Food)) return (RescheduleLookup.NotEligible, null);
         lockout.Reset(o.OrderId);
         return (RescheduleLookup.Found, new RescheduleTicket(o.OrderId, o.OrderNo, o.Token));
     }
@@ -198,8 +202,8 @@ public sealed class RescheduleService(KuryeOpsDbContext db, RescheduleLockout lo
             return RescheduleCreateResult.InvalidWindow;
         if (reason is null || !RescheduleRules.Reasons.Contains(reason)) return RescheduleCreateResult.InvalidReason;
 
-        var status = await db.Orders.Where(o => o.OrderId == orderId).Select(o => o.OrderStatus.Code).FirstOrDefaultAsync(ct);
-        if (status is null || RescheduleRules.FinalStatuses.Contains(status)) return RescheduleCreateResult.NotEligible;
+        var order = await db.Orders.Where(o => o.OrderId == orderId).Select(o => new { o.OrderStatus.Code, Food = o.FoodOrder != null }).FirstOrDefaultAsync(ct);
+        if (order is null || Closed(order.Code, order.Food)) return RescheduleCreateResult.NotEligible;
         if (await db.DeliveryRescheduleRequests.AnyAsync(r => r.OrderId == orderId && r.Status == "Pending", ct))
             return RescheduleCreateResult.AlreadyPending;
 

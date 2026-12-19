@@ -26,7 +26,7 @@ public sealed class Inbox(KuryeOpsDbContext db) : IInbox
     public async Task<IReadOnlyList<InboxItem>> ListAsync(string userId, int take = 30, CancellationToken ct = default) =>
         string.IsNullOrEmpty(userId) ? [] : await Mine(userId).AsNoTracking()
             .OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.NotificationId).Take(take)
-            .Select(n => new InboxItem(n.NotificationId, n.CreatedAt, n.Title, n.Body, n.OrderId, n.Order != null ? n.Order.OrderNo : null, n.IsRead))
+            .Select(n => new InboxItem(n.NotificationId, n.CreatedAt, n.Title, n.Body, n.OrderId, n.Order != null ? (n.Order.FoodOrder != null ? n.Order.FoodOrder.TrackingNo : n.Order.OrderNo) : null, n.IsRead))
             .ToListAsync(ct);
 
     public async Task<int> UnreadAsync(string userId, CancellationToken ct = default) =>
