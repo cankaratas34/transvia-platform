@@ -533,5 +533,10 @@
   "food.map.restaurant": "Restoran",
   "food.map.address": "Teslimat adresi",
   "food.map.courier": "Kurye",
-  "food.courier.eta": "~{0} dk"
+  "food.courier.eta": "~{0} dk",
+  "food.col.on_behalf": "Kurye adına",
+  "food.behalf.PickedUp": "Kurye adına: Siparişi aldı",
+  "food.behalf.OnTheWay": "Kurye adına: Yola çıktı",
+  "food.behalf.Delivered": "Kurye adına: Teslim edildi",
+  "food.flash.on_behalf": "{0}: kurye adına {1}."
 }

@@ -157,7 +157,9 @@ public class FoodScreenTests
         Assert.Contains("href=\"/Yemek\"", home);
         Assert.Contains("data-mode-card=\"food\"", home);
         Assert.Contains("href=\"/Yemek/Yeni\"", home);
-        Assert.Equal(HttpStatusCode.Forbidden, (await c.Host.GetAsync("/Yemek", Roles.Dispatcher)).Status);
+        // Madde 6 (yemek düzeltme): Dispatcher "kurye adına" adımları için /Yemek'i tüm restoranlarla görür.
+        Assert.Equal(HttpStatusCode.OK, (await c.Host.GetAsync("/Yemek", Roles.Dispatcher)).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await c.Host.GetAsync("/Yemek", Roles.Courier)).Status);
     }
 
     [Fact]

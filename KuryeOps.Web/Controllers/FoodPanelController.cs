@@ -26,7 +26,7 @@ public sealed record FoodManualOrderViewModel(IReadOnlyList<FoodRestaurantOption
 /// Yemek ekranı (/Yemek). Admin ve yemek modülü açık firmanın kullanıcısı tüm restoranlarını, restoran personeli yalnızca kendi
 /// restoranını görür (sunucuda, <see cref="FoodScope"/>). Kabul/ret ve elle sipariş <see cref="FoodOrderService"/> üzerinden.
 /// </summary>
-[Authorize(Roles = Roles.Admin + "," + Roles.MerchantStaff + "," + Roles.RestaurantStaff)]
+[Authorize(Roles = Roles.Admin + "," + Roles.Dispatcher + "," + Roles.MerchantStaff + "," + Roles.RestaurantStaff)]
 public sealed class FoodPanelController(FoodBoardService board, FoodOrderService food, IFoodAccess access, IPanelText text,
     KuryeOpsDbContext db, FoodQueries queries) : Controller
 {
@@ -63,6 +63,26 @@ public sealed class FoodPanelController(FoodBoardService board, FoodOrderService
         if (await DeniedAsync(ct) is { } denied) return denied;
         var result = await food.AcceptAsync(no, prep, Scope, Actor, ct);
         return Done(result, FoodTabs.Incoming, r, ok: result.Ok && result.Order!.Status == FoodStatuses.CourierAssigned ? "food.flash.accepted_assigned" : "food.flash.accepted_waiting");
+    }
+
+    /// <summary>
+    /// "Kurye adına" adım (madde 6): Admin, Dispatcher ve platform yöneticisi. Restoran personeli ve firmanın diğer kullanıcıları
+    /// 404 alır (düğme de çizilmez). Kuryenin düğmesiyle aynı servis; yalnızca ileri ve sırayla; denetim kaydına yazılır.
+    /// </summary>
+    [HttpPost("/Yemek/{no}/kurye-adina"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> OnBehalf(string no, string? to, string? r, [FromServices] FoodOnBehalfService onBehalf, CancellationToken ct)
+    {
+        if (!FoodOnBehalfService.CanUse(User)) return NotFound();
+        if (await DeniedAsync(ct) is { } denied) return denied;
+        var result = await onBehalf.AdvanceAsync(no, to ?? "", Scope, User.FindFirstValue(ClaimTypes.NameIdentifier), Actor, ct);
+        if (result.Ok)
+        {
+            var tx = text.For(HttpContext);
+            TempData["Flash"] = tx.F("food.flash.on_behalf", result.Order!.TrackingNo, FoodDisplay.StatusLabel(tx, to!));
+            TempData["FlashKind"] = "ok";
+            return Redirect($"/Yemek?tab={FoodTabs.Active}" + (string.IsNullOrEmpty(r) ? "" : "&r=" + Uri.EscapeDataString(r)));
+        }
+        return Done(result, FoodTabs.Active, r, ok: "food.flash.on_behalf");
     }
 
     [HttpPost("/Yemek/{no}/reddet"), ValidateAntiForgeryToken]

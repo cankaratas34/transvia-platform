@@ -118,12 +118,13 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `GET /Durum/Duyurular` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `POST /Durum/Duyurular` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `POST /Durum/Duyurular/{id:int}` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
-| `GET /Yemek` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
-| `POST /Yemek/{no}/kabul` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
-| `POST /Yemek/{no}/reddet` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
-| `GET /Yemek/csv` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
-| `GET /Yemek/Yeni` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
-| `POST /Yemek/Yeni` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| `GET /Yemek` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| `POST /Yemek/{no}/kabul` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| `POST /Yemek/{no}/kurye-adina` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| `POST /Yemek/{no}/reddet` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| `GET /Yemek/csv` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| `GET /Yemek/Yeni` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| `POST /Yemek/Yeni` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
 | `POST /DemoKontrol/seed-yemek` | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `GET /api/v1/food/districts` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
 | `GET /api/v1/food/restaurants` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
@@ -133,6 +134,8 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `GET /api/v1/food/orders/{trackingNo}` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
 | `GET /api/v1/food/orders` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
 <!-- /yetki-matrisi -->
+
+`POST /Yemek/{no}/kurye-adina` ("Kurye adına" adımı): öznitelik düzeyinde `/Yemek` ile aynıdır; eylem ayrıca sunucuda yalnızca Admin, Dispatcher ve platform yöneticisini (`company_manager` claim'li firma kullanıcısı) kabul eder. Restoran personeli ve firmanın diğer kullanıcıları 404 alır, düğme de çizilmez. Her adım AuditLogs'a "kurye adına" notu, kullanıcı ve kurye adıyla yazılır.
 
 Tüm eylemlerin tam listesi ve rol başına beklenen HTTP sonucu `scripts/smoke-crawl.ps1` ile gerçek uygulamada doğrulanır (`docs/QA_RAPORU.md`).
 

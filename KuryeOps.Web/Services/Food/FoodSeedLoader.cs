@@ -150,11 +150,13 @@ public sealed class FoodSeedLoader(
                 restaurant = new Restaurant
                 {
                     Code = r.Code, RestaurantName = r.Name, MerchantId = merchantId, FoodNeighborhoodId = hood.FoodNeighborhoodId, Side = r.Side,
-                    Lat = r.Lat, Lng = r.Lon, Cuisine = r.Cuisine, PrepMinutes = r.PrepMinutes, MinBasket = r.MinBasket, IsActive = true
+                    Lat = r.Lat, Lng = r.Lon, Cuisine = r.Cuisine, PrepMinutes = FoodPrep.Round(r.PrepMinutes), MinBasket = r.MinBasket, IsActive = true
                 };
                 db.Restaurants.Add(restaurant);
                 Count("Restaurants");
             }
+            // Hazırlık 5 dakikalık adımla (madde 3): daha önce yüklenmiş restoran da yuvarlanır; satır sayısı değişmez.
+            else if (restaurant.PrepMinutes != FoodPrep.Round(restaurant.PrepMinutes)) restaurant.PrepMinutes = FoodPrep.Round(restaurant.PrepMinutes);
             foreach (var m in r.Menu.Where(m => restaurant.MenuItems.All(x => x.ItemName != m.Name)))
             {
                 restaurant.MenuItems.Add(new MenuItem { ItemName = m.Name, Price = m.Price, IsActive = true });

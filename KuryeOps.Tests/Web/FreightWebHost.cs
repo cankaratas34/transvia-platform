@@ -37,6 +37,7 @@ public sealed class FreightWebHost
             if (Request.Headers.TryGetValue("X-Test-Merchant", out var m)) claims.Add(new Claim(AppClaims.MerchantId, m.ToString()));
             if (Request.Headers.TryGetValue("X-Test-User", out var u)) claims.Add(new Claim(ClaimTypes.NameIdentifier, u.ToString()));
             if (Request.Headers.TryGetValue("X-Test-Restaurant", out var rest)) claims.Add(new Claim(AppClaims.RestaurantId, rest.ToString()));
+            if (Request.Headers.ContainsKey("X-Test-Manager")) claims.Add(new Claim(AppClaims.CompanyManager, "true"));
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(claims, "Test")), "Test")));
         }
     }

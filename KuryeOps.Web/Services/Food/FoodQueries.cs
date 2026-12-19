@@ -37,7 +37,7 @@ public sealed class FoodQueries(KuryeOpsDbContext db, FoodLiveService? live = nu
             .Where(r => r.MerchantId == merchantId && r.IsActive && (side == null || r.Side == side))
             .OrderBy(r => r.Code).ToListAsync(ct))
         .Select(r => new FoodRestaurantDto(r.Code, r.RestaurantName, r.Side, r.FoodNeighborhood.FoodDistrict.DistrictName,
-            r.FoodNeighborhood.NeighborhoodName, r.Cuisine, r.PrepMinutes, r.MinBasket, null))
+            r.FoodNeighborhood.NeighborhoodName, r.Cuisine, FoodPrep.Round(r.PrepMinutes), r.MinBasket, null))
         .ToList();
 
     public async Task<FoodRestaurantDto?> RestaurantAsync(int merchantId, string code, CancellationToken ct)
@@ -45,7 +45,7 @@ public sealed class FoodQueries(KuryeOpsDbContext db, FoodLiveService? live = nu
         var r = await db.Restaurants.AsNoTracking().Include(x => x.FoodNeighborhood).ThenInclude(n => n.FoodDistrict).Include(x => x.MenuItems)
             .FirstOrDefaultAsync(x => x.MerchantId == merchantId && x.Code == code && x.IsActive, ct);
         return r is null ? null : new FoodRestaurantDto(r.Code, r.RestaurantName, r.Side, r.FoodNeighborhood.FoodDistrict.DistrictName,
-            r.FoodNeighborhood.NeighborhoodName, r.Cuisine, r.PrepMinutes, r.MinBasket,
+            r.FoodNeighborhood.NeighborhoodName, r.Cuisine, FoodPrep.Round(r.PrepMinutes), r.MinBasket,
             r.MenuItems.Where(m => m.IsActive).OrderBy(m => m.MenuItemId).Select(m => new FoodMenuItemDto(m.MenuItemId, m.ItemName, m.Price)).ToList());
     }
 

@@ -133,8 +133,8 @@ public sealed class FoodLiveService(KuryeOpsDbContext db, TimeProvider clock, Fo
             var customer = new GeoPoint((double)r.Lat, (double)r.Lng);
             var restToCust = GeoPoint.DistanceKm(restaurant, customer);
             var frozen = demo?.FrozenOrderNos.Contains(r.TrackingNo) == true;
-            var prepRemaining = r.Status == FoodStatuses.Received ? r.RestaurantPrep
-                : r.AcceptedAt is { } acc ? (acc.AddMinutes(r.PrepMinutes ?? r.RestaurantPrep) - now).TotalMinutes : 0;
+            var prepRemaining = r.Status == FoodStatuses.Received ? FoodPrep.Round(r.RestaurantPrep)
+                : r.AcceptedAt is { } acc ? (acc.AddMinutes(r.PrepMinutes ?? FoodPrep.Round(r.RestaurantPrep)) - now).TotalMinutes : 0;
 
             GeoPoint? courier = null, start = null;
             double? startKm = null;
@@ -210,4 +210,19 @@ public sealed class FoodLiveService(KuryeOpsDbContext db, TimeProvider clock, Fo
         return loc is not null ? new GeoPoint((double)loc.Lat, (double)loc.Lng)
             : new GeoPoint((double)(startLat ?? 0), (double)(startLng ?? 0));
     }
+}
+
+/// <summary>
+/// Hazırlık süresi 5 dakikalık adımlarla (madde 3): panel seçimi 5–90, varsayılan restoranın süresinin en yakın 5'e yuvarlanmışı.
+/// Seed yükleyici restoranları da yuvarlanmış süreyle yazar; Sıcak Sepet aynı değeri gösterir.
+/// </summary>
+public static class FoodPrep
+{
+    public const int Step = 5, Min = 5, Max = 90;
+
+    public static IReadOnlyList<int> Options { get; } = Enumerable.Range(1, Max / Step).Select(i => i * Step).ToList();
+
+    /// <summary>En yakın 5'e (yarıda yukarı), 5 ile 90 arasında.</summary>
+    public static int Round(int minutes) =>
+        Math.Clamp((int)Math.Round(minutes / (double)Step, MidpointRounding.AwayFromZero) * Step, Min, Max);
 }

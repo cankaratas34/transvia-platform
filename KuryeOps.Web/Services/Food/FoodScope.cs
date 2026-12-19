@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace KuryeOps.Web.Services.Food;
 
 /// <summary>
-/// Yemek ekranında kim neyi görür. Admin: her şey. Restoran personeli: yalnızca claim'deki restoran.
+/// Yemek ekranında kim neyi görür. Admin ve Dispatcher: her şey. Restoran personeli: yalnızca claim'deki restoran.
 /// Firma kullanıcısı: firmasının yemek modülü açıksa firmasının tüm restoranları. Diğerleri: hiçbir şey.
 /// </summary>
 public sealed record FoodScope(bool All, int? MerchantId, int? RestaurantId, string ActorRole)
@@ -18,6 +18,8 @@ public sealed record FoodScope(bool All, int? MerchantId, int? RestaurantId, str
     public static FoodScope For(ClaimsPrincipal user)
     {
         if (user.IsInRole(Roles.Admin)) return new(true, null, null, Roles.Admin);
+        // Dispatcher kurye operasyonunu yürütür; yemek siparişleri de kurye siparişidir ("kurye adına" adımları için).
+        if (user.IsInRole(Roles.Dispatcher)) return new(true, null, null, Roles.Dispatcher);
         int? Claim(string type) => int.TryParse(user.FindFirst(type)?.Value, out var v) ? v : null;
         if (user.IsInRole(Roles.RestaurantStaff))
             return Claim(AppClaims.RestaurantId) is { } r ? new(false, Claim(AppClaims.MerchantId), r, Roles.RestaurantStaff) : None;

@@ -533,5 +533,10 @@
   "food.map.restaurant": "Restaurant",
   "food.map.address": "Delivery address",
   "food.map.courier": "Courier",
-  "food.courier.eta": "~{0} min"
+  "food.courier.eta": "~{0} min",
+  "food.col.on_behalf": "On behalf of the courier",
+  "food.behalf.PickedUp": "On behalf of the courier: Picked up",
+  "food.behalf.OnTheWay": "On behalf of the courier: On the way",
+  "food.behalf.Delivered": "On behalf of the courier: Delivered",
+  "food.flash.on_behalf": "{0}: {1} on behalf of the courier."
 }

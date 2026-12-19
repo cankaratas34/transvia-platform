@@ -45,8 +45,9 @@ public sealed class FoodBoardService(KuryeOpsDbContext db, TimeProvider clock, F
     ]);
 
     public async Task<IReadOnlyList<FoodRestaurantOption>> RestaurantsAsync(FoodScope scope, CancellationToken ct) =>
-        await scope.Restaurants(db).AsNoTracking().OrderBy(r => r.Code)
-            .Select(r => new FoodRestaurantOption(r.Code, r.RestaurantName, r.Side, r.PrepMinutes)).ToListAsync(ct);
+        (await scope.Restaurants(db).AsNoTracking().OrderBy(r => r.Code)
+            .Select(r => new FoodRestaurantOption(r.Code, r.RestaurantName, r.Side, r.PrepMinutes)).ToListAsync(ct))
+            .Select(r => r with { PrepMinutes = FoodPrep.Round(r.PrepMinutes) }).ToList();
 
     private IQueryable<Models.Entities.FoodOrder> Orders(FoodScope scope, string? code)
     {
@@ -81,7 +82,7 @@ public sealed class FoodBoardService(KuryeOpsDbContext db, TimeProvider clock, F
                 }).ToListAsync(ct);
             incoming = rows.Select(r => new FoodIncomingRow(r.TrackingNo, r.RestaurantName, r.FullName, r.District, r.Hood,
                 string.Join(", ", r.Items.Select(i => $"{i.Quantity}× {i.ItemName}")), r.TotalAmount, r.CreatedAt,
-                Math.Max(0, (int)(now - r.CreatedAt).TotalMinutes), r.PrepMinutes)).ToList();
+                Math.Max(0, (int)(now - r.CreatedAt).TotalMinutes), FoodPrep.Round(r.PrepMinutes))).ToList();
         }
         else if (tab == FoodTabs.Active)
         {

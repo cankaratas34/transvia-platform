@@ -11,7 +11,8 @@
     {
         FoodStatuses.Delivered => "go", FoodStatuses.Cancelled => "bad", FoodStatuses.Preparing or FoodStatuses.Received => "wait", _ => "go"
     };
-    int[] preps = [10, 15, 20, 25, 30, 35, 40, 45, 60, 75, 90];
+    var preps = FoodPrep.Options;   // 5, 10, … 90 (madde 3)
+    var behalf = FoodOnBehalfService.CanUse(User);
 }
 @section Head {
     <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
@@ -20,7 +21,7 @@
 <div class="page fd"><div class="page-wide">
     <div class="ph">
         <div>
-            <h1><span class="dot" aria-hidden="true"></span>@tx["food.title"]</h1>
+            <h1>@tx["food.title"]</h1>
             <p>@tx["food.lead"]</p>
         </div>
         <div class="fd-act">
@@ -110,11 +111,11 @@
     {
         <section class="glass tbl-wrap">
             <table class="tbl stack">
-                <thead><tr><th scope="col">@tx["food.col.no"]</th><th scope="col">@tx["food.col.status"]</th><th scope="col">@tx["food.col.courier"]</th><th scope="col">@tx["food.col.distance"]</th><th scope="col">@tx["food.col.district"]</th><th scope="col">@tx["food.col.promised"]</th></tr></thead>
+                <thead><tr><th scope="col">@tx["food.col.no"]</th><th scope="col">@tx["food.col.status"]</th><th scope="col">@tx["food.col.courier"]</th><th scope="col">@tx["food.col.distance"]</th><th scope="col">@tx["food.col.district"]</th><th scope="col">@tx["food.col.promised"]</th>@if (behalf) {<th scope="col">@tx["food.col.on_behalf"]</th>}</tr></thead>
                 <tbody>
                     @if (Model.Active.Count == 0)
                     {
-                        <tr class="empty-row"><td colspan="6">@tx["food.empty.active"]</td></tr>
+                        <tr class="empty-row"><td colspan="@(behalf ? 7 : 6)">@tx["food.empty.active"]</td></tr>
                     }
                     @foreach (var o in Model.Active)
                     {
@@ -128,6 +129,21 @@
                             <td class="num" data-label="@tx["food.col.distance"]">@(o.CourierKm is { } km ? km.ToString("0.0", tx.Culture) + " km" : "-")@if (o.EtaMinutes is { } em) { <div class="fd-items">@tx.F("food.courier.eta", em)</div> }</td>
                             <td data-label="@tx["food.col.district"]">@o.District</td>
                             <td class="num" data-label="@tx["food.col.promised"]">@(o.PromisedAt?.ToString("HH:mm") ?? "-") @if (o.Late) { <span class="fd-chip bad">@tx["food.late"]</span> }</td>
+                            @if (behalf)
+                            {
+                                <td data-label="@tx["food.col.on_behalf"]">
+                                    @if (FoodOnBehalfService.NextStep(o.Status) is { } step)
+                                    {
+                                        <form method="post" action="/Yemek/@o.TrackingNo/kurye-adina" data-food-behalf>
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="to" value="@step" />
+                                            @if (Model.Selected is not null) { <input type="hidden" name="r" value="@Model.Selected" /> }
+                                            <button type="submit" class="btn btn-ghost btn-sm">@tx["food.behalf." + step]</button>
+                                        </form>
+                                    }
+                                    else { <span class="mut">-</span> }
+                                </td>
+                            }
                         </tr>
                     }
                 </tbody>

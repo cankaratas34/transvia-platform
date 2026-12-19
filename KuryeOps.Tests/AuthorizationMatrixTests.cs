@@ -105,6 +105,7 @@ public class AuthorizationMatrixTests
     [InlineData("GET /Yemek")]
     [InlineData("POST /Yemek/{no}/kabul")]
     [InlineData("POST /Yemek/{no}/reddet")]
+    [InlineData("POST /Yemek/{no}/kurye-adina")]
     [InlineData("POST /DemoKontrol/seed-yemek")]
     public void Matrix_lists_reviewed_endpoints(string key)
     {

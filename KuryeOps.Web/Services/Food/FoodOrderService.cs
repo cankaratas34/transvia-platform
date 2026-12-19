@@ -92,7 +92,7 @@ public sealed class FoodOrderService(
             Status = FoodStatuses.Received,
             CreatedAt = now,
             // Söz: hazırlık + restorandan müşteriye yol + 10 dk pay (FoodMotion; takip ve kurye ekranındaki süreyle aynı hesap).
-            PromisedAt = FoodMotion.PromisedAt(now, restaurant.PrepMinutes, km, Speed),
+            PromisedAt = FoodMotion.PromisedAt(now, FoodPrep.Round(restaurant.PrepMinutes), km, Speed),
             FoodNeighborhoodId = hood.FoodNeighborhoodId,
             AddressLine = line,
             Lat = hood.Lat,
@@ -152,7 +152,7 @@ public sealed class FoodOrderService(
         var order = await FindAsync(trackingNo, scope, ct);
         if (order is null) return FoodResult.Fail(FoodError.NotFound, "food.err.not_found");
         if (order.Status != FoodStatuses.Received) return FoodResult.Fail(FoodError.Conflict, "food.err.order");
-        var prep = prepMinutes ?? order.Restaurant.PrepMinutes;
+        var prep = prepMinutes ?? FoodPrep.Round(order.Restaurant.PrepMinutes);
         if (prep is < MinPrep or > MaxPrep) return FoodResult.Fail(FoodError.Invalid, "food.err.prep");
 
         var now = Now();

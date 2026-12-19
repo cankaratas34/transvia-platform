@@ -1,11 +1,14 @@
 /* Yemek ekranı (/Yemek) ve elle yemek siparişi. Renk ve ölçüler tokens.css'ten; mod rengi --mode-food. */
 .fd { --a: var(--mode-food); }
-.fd .ph h1 .dot { display: inline-block; width: 12px; height: 12px; margin-right: var(--sp-2); border-radius: var(--r-round); background: var(--a); vertical-align: middle; }
 .fd-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
-.fd-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
-.fd-tabs a { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); border-radius: var(--r-round); color: var(--ink-soft); text-decoration: none; background: var(--glass); }
-.fd-tabs a[aria-current="page"] { color: var(--ink); background: var(--ok-15); box-shadow: inset 0 0 0 1px var(--a); }
-.fd-tabs a:focus-visible, .fd-form :focus-visible, .fd .btn:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+/* Sekmeler Raporlar sekmeleriyle aynı (.rp-modes): ince çizgi, etkin sekmede panel vurgu rengi; yeşil zemin ve halka yok. */
+.fd-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+.fd-tabs a { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-pill); color: var(--mut); text-decoration: none; border: 1px solid var(--line); }
+.fd-tabs a[aria-current="page"] { color: var(--ink); border-color: var(--accent); }
+.fd-tabs a:focus-visible, .fd-form :focus-visible, .fd .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Hazırlık seçimi: nötr kenar, odakta da yeşil yok. */
+.fd .form-select { border-color: var(--line); }
+.fd .form-select:focus { border-color: var(--ink-35); box-shadow: none; }
 .fd-tabs .n { font-variant-numeric: tabular-nums; color: var(--ink); }
 .fd-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .fd-pick label { color: var(--ink-soft); font-size: var(--fs-sm); }

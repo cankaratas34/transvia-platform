@@ -190,6 +190,7 @@ builder.Services.AddHostedService<UnassignedRetryService>();
 builder.Services.AddSingleton(builder.Configuration.GetSection(KuryeOps.Web.Services.Food.FoodOptions.Section).Get<KuryeOps.Web.Services.Food.FoodOptions>() ?? new());
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodLiveService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodOrderService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodOnBehalfService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodQueries>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodBoardService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodSiteProvisioner>();
