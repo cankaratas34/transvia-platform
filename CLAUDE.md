@@ -111,10 +111,15 @@ Tam CRUD ekranı sadece ~10-12 çekirdek varlıkta. Sabit listeler için ortak "
 - Seed: `docs/seed/demo-seed.json` → `Services/Demo/Seed` (`DemoSeedLoader`, yalnız ekleme, tekrar çalıştırılabilir). `dotnet run --project KuryeOps.Web -- seed-demo` ya da `/DemoKontrol` → Demo verisini yükle. Şifre `Seed:DemoPassword`, yoksa `seed-passwords.local.txt` (gitignore). Ayrıntı `docs/GECE_RAPORU_SEED.md`.
 - Korunan kayıtlar: `deneme1` API anahtarı, KO-30419, KO-30757; hiçbir test, betik ya da seed değiştirmez.
 
+## Bağımsız inceleme düzeltmeleri (18-19 Aralık 2026, rapor: docs/GECE_RAPORU_7.md, dal `toplu-duzeltme`)
+- Saat: sipariş alanı tabloları İstanbul yerel saati, "şimdi" yalnızca `TrTime.Now(clock)`; yük/kargo/yeniden planlama tabloları UTC (`TrTime.Short` ile gösterilir). Makine saatini okuyan çağrı yok.
+- Yeniden planlama kararı koşullu UPDATE (`WHERE Status='Pending'`), kapanmış sipariş (Delivered/Cancelled/Returned) ve süresi geçmiş pencere onaylanmaz; telefon doğrulaması `Orders.RecipientPhone`, yoksa müşteri kartı.
+- `Demo:EnableSeedButton` (varsayılan kapalı) canlıda "Demo verisini yükle"yi Admin'e açar. Dar ekran tabloları `.tbl.stack` ile karta döner.
+
 ## Çalıştırma
-- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 806 test).
+- `dotnet run --project KuryeOps.Web --launch-profile http` → http://localhost:5005. `dotnet test` (xUnit + EF InMemory + TestHost, 853 test; `TZ=UTC dotnet test` ile de yeşil kalmalı).
 - Sırlar user-secrets'ta: KuryeOps.Web'de `SeedAdmin:Password`, `SeedDemo:Password`, isteğe bağlı `Ai:ApiKey`, `Feeds:AisStream:ApiKey`, `Feeds:OpenSky:ClientId`/`ClientSecret` (magaza@, kargo@, kurye1@, kurye2@kuryeops.local); KuryeOps.DemoStore'da `KuryeOps:ApiKey`, `KuryeOps:WebhookSecret`. Repoda parola/anahtar yok.
-- Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`, `scripts_v5_freight.sql`, `scripts_v6_portal_cargo.sql`, `scripts_v7_toplu.sql`; `sqlcmd -I -f 65001` ile. v7 çalıştırılmadan uygulama açılmaz (Merchants.Slug vb. sütunlar sorgulanır). Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
+- Veritabanı: LocalDB `KuryeOpsDb`; sırayla `scripts.sql`, `scripts_v2_api.sql`, `scripts_v3_admin.sql`, `scripts_v3_plans.sql`, `scripts_v4_webhooks.sql`, `scripts_v4_indexes.sql`, `scripts_v5_freight.sql`, `scripts_v6_portal_cargo.sql`, `scripts_v7_toplu.sql`, `scripts_v8_alici_telefon.sql`; `sqlcmd -I -f 65001` ile. v7 ve v8 çalıştırılmadan uygulama açılmaz (Merchants.Slug, Orders.RecipientPhone vb. sütunlar sorgulanır). Docker'da aynı sıra `docker/db-init.sh` (`DockerInitTests` sınar). Şema değişince scaffold (`--schema dbo --no-onconfiguring --force`), elle değişiklik `KuryeOpsDbContext.Custom.cs` partial'ında.
 - Demo adımları: `docs/DEMO_AKISI.md` (iki pencereli senaryo); `scripts/run-demo.ps1`; tek sipariş: `scripts/demo-order.ps1 -ApiKey ko_live_...`.
 
 ## Sıradaki işler
