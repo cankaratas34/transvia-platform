@@ -1,0 +1,15 @@
+@model (KuryeOps.Web.Services.Reports.ReportResult Report, KuryeOps.Web.Services.Site.PanelStrings Tx)
+@using KuryeOps.Web.Services.Reports
+@{
+    var cols = Model.Report.Def.Columns;
+}
+@* Ekran tablosu CSV ile aynı biçimden geçer (ReportFormat); boş hücre ekranda "-". *@
+<div class="tbl-wrap"><table class="tbl">
+    <thead><tr>@foreach (var col in cols) { <th scope="col" class="@(col.Kind is ColKind.Text or ColKind.Date or ColKind.DateTime ? "" : "num")">@ReportFormat.Header(Model.Tx, col)</th> }</tr></thead>
+    <tbody>
+        @foreach (var row in Model.Report.Rows)
+        {
+            <tr>@for (var i = 0; i < cols.Count; i++) { <td class="@(cols[i].Kind is ColKind.Text or ColKind.Date or ColKind.DateTime ? "" : "num")">@ReportFormat.Screen(row[i], cols[i].Kind, Model.Tx.Culture)</td> }</tr>
+        }
+    </tbody>
+</table></div>

@@ -93,25 +93,25 @@ public class ReportRulesTests
         var host = await HostWithOrdersAsync();
         var (status, html, _) = await host.GetAsync("/Raporlar?merchantId=2", "MerchantStaff", merchant: 1);
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Contains("Moda Kitabevi", html);
-        Assert.DoesNotContain("Üsküdar Market", html);
+        Assert.Contains(ReschedulePagesTests.No, html);
+        Assert.DoesNotContain("KO-69993", html);
         Assert.Contains("<a href=\"/Raporlar\" aria-current=\"page\">Raporlar</a>", html);
 
         (status, html, _) = await host.GetAsync("/Raporlar", "Admin");
-        Assert.Contains("Üsküdar Market", html);
+        Assert.Contains("KO-69993", html);
     }
 
     [Fact]
     public async Task Csv_uses_same_rules_and_scope()
     {
         var host = await HostWithOrdersAsync();
-        var (status, _, _) = await host.GetAsync("/Raporlar/csv/magazalar?from=2026-12-01&to=2026-12-31", "Admin");
+        var (status, _, _) = await host.GetAsync("/Raporlar/csv/kayit-kurye?from=2026-12-01&to=2026-12-31", "Admin");
         Assert.Equal(HttpStatusCode.BadRequest, status);
         string csv;
-        (status, csv, _) = await host.GetAsync("/Raporlar/csv/magazalar?merchantId=2", "MerchantStaff", merchant: 1);
+        (status, csv, _) = await host.GetAsync("/Raporlar/csv/kayit-kurye?merchantId=2", "MerchantStaff", merchant: 1);
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Contains("Moda Kitabevi", csv);
-        Assert.DoesNotContain("Üsküdar Market", csv);
+        Assert.Contains(ReschedulePagesTests.No, csv);
+        Assert.DoesNotContain("KO-69993", csv);
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public class ReportRulesTests
         Assert.Contains("Gelecek tarih seçilemez.", html);
         Assert.Contains("max=\"2026-12-10\"", html);
         Assert.Contains("min=\"2024-12-10\"", html);
-        Assert.Contains("Bu aralıkta veri yok.", html);
+        Assert.Contains("Bu aralıkta kayıt yok. Aralığı genişletmeyi deneyin.", html);
     }
 
     [Fact]

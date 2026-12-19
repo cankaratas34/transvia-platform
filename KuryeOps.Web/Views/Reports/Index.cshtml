@@ -1,90 +1,191 @@
-@model KuryeOps.Web.Services.Reports.ReportBundle
+@model KuryeOps.Web.Controllers.ReportsPageViewModel
 @using System.Text.Json
 @using KuryeOps.Web.Services.Reports
 @{
-    ViewData["Title"] = "Raporlar";
-    var r = Model;
-    var tr = new System.Globalization.CultureInfo("tr-TR");
-    var tables = ReportCsv.Tables(r).ToDictionary(t => t.Key);
-    var q = $"from={r.Range.From:yyyy-MM-dd}&to={r.Range.To:yyyy-MM-dd}";
-    string Pct(double? v) => v is { } x ? x.ToString("0.#", tr) + " %" : "—";
-    string Cell(object? v) => v switch
+    var tx = Model.Tx;
+    var c = tx.Culture;
+    var p = Model.Page;
+    var r = p.Range;
+    ViewData["Title"] = tx["rep.title"];
+    var q = $"from={r.From:yyyy-MM-dd}&to={r.To:yyyy-MM-dd}";
+    var oldest = ReportRules.Oldest(Model.Today);
+    string D(DateOnly d) => d.ToString("d MMM yyyy", c);
+    string Unit(ColKind k) => k switch { ColKind.Hours => " " + tx["unit.h"], ColKind.Minutes => " " + tx["unit.min"], _ => "" };
+    string SumValue(SummaryValue s) => s.Value is not { } v ? "-" : s.Def.Kind switch
     {
-        null => "—",
-        DateOnly d => d.ToString("dd.MM ddd", tr),
-        decimal m => m.ToString("N2", tr),
-        double d => d.ToString("0.#", tr),
-        _ => v.ToString() ?? ""
+        ColKind.Percent => "%" + v.ToString("0.#", c),
+        ColKind.Number => v.ToString("N0", c) + " " + tx["unit.kg"],
+        ColKind.Int => v.ToString("N0", c),
+        _ => v.ToString("0.#", c) + Unit(s.Def.Kind)
     };
-    var charts = new
+    string Change(SummaryValue s) => s.ChangePercent is { } ch
+        ? tx.F("rep.vs_prev", (ch > 0 ? "+" : ch < 0 ? "-" : "") + "%" + Math.Abs(ch).ToString("0.#", c))
+        : tx["rep.no_compare"];
+    // Grafik: ilk sütun etiket, ChartValue sütunu değer. Tarih etiketli kartlar dikey çubuk (yüzde ise çizgi), diğerleri yatay çubuk.
+    string Kind(ReportDef d) => d.Columns[0].Kind == ColKind.Date ? (d.Columns[d.ChartValue!.Value].Kind == ColKind.Percent ? "line" : "vbar") : "hbar";
+    var charts = new Dictionary<string, object>
     {
-        daily = r.Daily.Select(d => new { label = d.Date.ToString("dd.MM", tr), value = d.Delivered, tip = $"{d.Date.ToString("dd MMMM ddd", tr)}: {d.Created} oluşturuldu, {d.Delivered} teslim, {d.Failed} sorunlu" }),
-        sla = r.Daily.Select(d => new { label = d.Date.ToString("dd.MM", tr), value = d.OnTimePercent, tip = $"{d.Date.ToString("dd MMMM", tr)}: {(d.OnTimePercent is { } p ? p.ToString("0.#", tr) + " % zamanında" : "teslim yok")}" }),
-        couriers = r.Couriers.Select(c => new { label = c.Name, value = c.Delivered, display = c.Delivered.ToString(), tip = $"{c.Name}: {c.Delivered} teslim, ort. {Cell(c.AvgMinutes)} dk, zamanında {Pct(c.OnTimePercent)}" }),
-        zones = r.Zones.Select(z => new { label = z.Label, value = z.Count, display = z.Count.ToString(), tip = $"{z.Label}: {z.Count} sipariş" }),
-        reasons = r.Reasons.Select(z => new { label = z.Label, value = z.Count, display = z.Count.ToString(), tip = $"{z.Label}: {z.Count}" }),
-        merchants = r.Merchants.Select(m => new { label = m.Name, value = m.Orders, display = m.Orders.ToString(), tip = $"{m.Name}: {m.Orders} sipariş, {m.Revenue.ToString("N2", tr)} ₺" }),
-        heat = new { rows = new[] { "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz" }, values = r.Heatmap },
-        levels = r.ServiceLevels.Select(z => new { label = z.Label, value = z.Count, display = z.Count.ToString(), tip = $"{z.Label}: {z.Count} sipariş" })
+        ["_locale"] = c.Name,
+        ["_empty"] = tx["rep.empty"]
     };
+    foreach (var card in p.Cards.Where(x => x.Def.ChartValue is not null))
+    {
+        var vi = card.Def.ChartValue!.Value;
+        var col = card.Def.Columns[vi];
+        charts[card.Def.Code] = card.Rows.Select(row =>
+        {
+            var label = row[0] is DateOnly dd ? dd.ToString("dd.MM", c) : string.Join(" → ", Enumerable.Range(0, vi).Where(i => card.Def.Columns[i].Kind == ColKind.Text).Select(i => row[i]?.ToString()));
+            double? value = row[vi] switch { int i => i, double d => d, decimal m => (double)m, _ => null };
+            var display = ReportFormat.Screen(row[vi], col.Kind, c);
+            return new { label, value, display, tip = $"{label}: {ReportFormat.Header(tx, col)} {display}" };
+        }).ToList();
+    }
+    var allEmpty = p.Records.Rows.Count == 0;
+    // Kart boş: satır yok ya da (günlük kartlarda) bütün değerler sıfır/boş.
+    static bool IsEmpty(ReportResult card) => card.Rows.Count == 0 ||
+        card.Rows.All(row => row.Skip(1).All(v => v is null || v is 0 || v is 0.0 || v is 0m));
+    var zipHref = $"/Raporlar/zip?mode={p.Mode}&{q}";
 }
 @section Head {
     <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
 }
 <div class="page"><div class="page-wide">
-    <partial name="_ReportHead" model="@((r.Range, "kurye siparişleri"))" />
-    @if (r.Summary.Orders == 0)
+    <div class="ph">
+        <div>
+            <h1>@tx["rep.title"]</h1>
+            <p>@tx["rep.subtitle"]</p>
+        </div>
+        @if (allEmpty)
+        {
+            <span class="btn btn-ghost rp-zip is-off" aria-disabled="true">@tx["rep.zip"]</span>
+        }
+        else
+        {
+            <a class="btn btn-ghost rp-zip" href="@zipHref" download data-rp-zip>@tx["rep.zip"]</a>
+        }
+    </div>
+
+    @if (Model.Tabs.Count > 1)
     {
-        <p class="rp-empty glass" role="status">Bu aralıkta veri yok.</p>
+        <nav class="rp-modes" aria-label="@tx["rep.modes_label"]">
+            @foreach (var m in Model.Tabs)
+            {
+                <a href="/Raporlar?mode=@m&@q" aria-current="@(m == p.Mode ? "page" : null)">@tx["mode." + m]</a>
+            }
+        </nav>
+    }
+
+    <form method="get" class="rp-filter glass" aria-label="@tx["rep.custom"]">
+        <input type="hidden" name="mode" value="@p.Mode" />
+        <span class="rp-quick">
+            @foreach (var k in new[] { "bugun", "7g", "30g", "buay", "gecenay" })
+            {
+                <a href="/Raporlar?mode=@p.Mode&aralik=@k" aria-current="@(Model.Quick == k ? "true" : null)">@tx["rep.q." + k]</a>
+            }
+        </span>
+        <span class="rp-custom">
+            <label for="rp-from">@tx["rep.from"]</label>
+            <input id="rp-from" type="date" name="from" value="@r.From.ToString("yyyy-MM-dd")" min="@oldest.ToString("yyyy-MM-dd")" max="@Model.Today.ToString("yyyy-MM-dd")" class="form-control" />
+            <label for="rp-to">@tx["rep.to"]</label>
+            <input id="rp-to" type="date" name="to" value="@r.To.ToString("yyyy-MM-dd")" min="@oldest.ToString("yyyy-MM-dd")" max="@Model.Today.ToString("yyyy-MM-dd")" class="form-control" />
+            <button type="submit" class="btn btn-ghost">@tx["rep.apply"]</button>
+        </span>
+    </form>
+    <p class="rp-range" data-rp-range>@tx.F("rep.range_line", D(r.From), D(r.To), r.Days, D(p.Previous.From), D(p.Previous.To)) <small>@tx["rep.limits"]</small></p>
+    @if (Model.RangeErrorKey is { } err)
+    {
+        <div class="alert alert-warning" role="alert">@tx[err] @tx["rep.err.fallback"]</div>
     }
 
     <div class="rp-stats">
-        <div class="glass rp-stat"><span>Sipariş</span><b>@r.Summary.Orders</b></div>
-        <div class="glass rp-stat"><span>Teslim edilen</span><b>@r.Summary.Delivered</b></div>
-        <div class="glass rp-stat"><span>SLA uyumu</span><b>@Pct(r.Summary.OnTimePercent)</b><small>söz verilen zamanda teslim</small></div>
-        <div class="glass rp-stat"><span>Ort. teslim süresi</span><b>@(r.Summary.AvgDeliveryMinutes is { } a ? a.ToString("0", tr) + " dk" : "—")</b><small>siparişten teslime</small></div>
-        <div class="glass rp-stat"><span>Sorunlu</span><b>@r.Summary.Problem</b><small>edilemedi, iptal, iade</small></div>
+        @foreach (var s in p.Summary)
+        {
+            <div class="glass rp-stat" data-sum="@s.Def.Code">
+                <span>@tx["sum." + s.Def.Code + ".label"]</span>
+                <b>@SumValue(s)</b>
+                <small class="rp-change @(s.ChangePercent is null ? "" : s.ChangePercent >= 0 ? "up" : "down")">@Change(s)</small>
+                <small>@tx["sum." + s.Def.Code + ".meaning"]</small>
+            </div>
+        }
     </div>
 
     <div class="rp-grid">
-        @{
-            var cards = new (string Key, string Chart, string Kind, string Note)[]
-            {
-                ("gunluk", "daily", "vbar", "Gün bazında teslim edilen sipariş (o gün oluşturulanlardan)."),
-                ("gunluk", "sla", "line", "Gün bazında SLA uyum yüzdesi."),
-                ("kuryeler", "couriers", "hbar", "Teslim sayısına göre; ortalama süre ve zamanında oranı tabloda."),
-                ("bolgeler", "zones", "hbar", "Teslimat adresinin bölgesine göre sipariş."),
-                ("nedenler", "reasons", "hbar", "Teslim edilememe nedenleri ve açılan olaylar."),
-                ("magazalar", "merchants", "hbar", "Mağaza başına sipariş; ciro tabloda."),
-                ("saatlik", "heat", "heat", "Haftanın günü × saat, oluşturulan sipariş (koyu = yoğun)."),
-                ("hizmet", "levels", "hbar", "SLA politikasına göre sipariş dağılımı.")
-            };
-        }
-        @foreach (var c in cards)
+        @foreach (var card in p.Cards)
         {
-            var t = tables[c.Key];
-            var title = c.Chart == "sla" ? "SLA uyum yüzdesi" : t.Title;
-            <section class="glass card rp-card @(c.Kind == "heat" ? "wide" : "")" aria-labelledby="h-@c.Chart">
+            var d = card.Def;
+            var title = tx["rep." + d.Code + ".title"];
+            var empty = IsEmpty(card);
+            <section class="glass card rp-card" aria-labelledby="h-@d.Code" data-report="@d.Code">
                 <div class="rp-head">
-                    <h2 id="h-@c.Chart">@title</h2>
-                    <a class="rp-csv" href="/Raporlar/csv/@c.Key?@q" download>CSV indir</a>
+                    <h2 id="h-@d.Code">@title</h2>
+                    @if (empty)
+                    {
+                        <span class="rp-csv is-off" aria-disabled="true">@tx["rep.csv"]</span>
+                    }
+                    else
+                    {
+                        <a class="rp-csv" href="/Raporlar/csv/@d.Code?@q" download>@tx["rep.csv"]</a>
+                    }
                 </div>
-                <p class="rp-note">@c.Note</p>
-                <div class="rp-chart" data-chart="@c.Kind" data-source="@c.Chart" role="img" aria-label="@title grafiği; ayrıntı aşağıdaki tabloda"></div>
-                <details class="rp-table">
-                    <summary>Tablo görünümü</summary>
-                    <div class="tbl-wrap"><table class="tbl">
-                        <thead><tr>@foreach (var col in t.Columns) { <th scope="col">@col</th> }</tr></thead>
-                        <tbody>
-                            @if (t.Rows.Count == 0) { <tr class="empty-row"><td colspan="@t.Columns.Count">Bu aralıkta veri yok.</td></tr> }
-                            @foreach (var row in t.Rows) { <tr>@foreach (var v in row) { <td>@Cell(v)</td> }</tr> }
-                        </tbody>
-                    </table></div>
-                </details>
+                <p class="rp-note">@tx["rep." + d.Code + ".what"]</p>
+                @if (empty)
+                {
+                    <p class="rp-empty-card" role="status">@tx["rep.empty"]</p>
+                }
+                else
+                {
+                    @if (d.ChartValue is not null)
+                    {
+                        <div class="rp-chart" data-chart="@Kind(d)" data-source="@d.Code" role="img" aria-label="@tx.F("rep.chart_label", title)"></div>
+                        <details class="rp-table">
+                            <summary>@tx["rep.show_numbers"]</summary>
+                            <partial name="_ReportTable" model="@((card, tx))" />
+                        </details>
+                    }
+                    else
+                    {
+                        <div class="rp-table"><partial name="_ReportTable" model="@((card, tx))" /></div>
+                    }
+                }
+                <p class="rp-how"><b>@tx["rep.how"]:</b> @tx["rep." + d.Code + ".how"]</p>
             </section>
         }
     </div>
+
+    <section class="glass card rp-records" aria-labelledby="h-records" data-report="@p.Records.Def.Code">
+        <div class="rp-head">
+            <div>
+                <h2 id="h-records">@tx["rep.records"]</h2>
+                <p class="rp-note">@tx.F("rep.records_sub", p.Records.Rows.Count)</p>
+            </div>
+            @if (allEmpty)
+            {
+                <span class="rp-csv is-off" aria-disabled="true">@tx["rep.csv_all"]</span>
+            }
+            else
+            {
+                <a class="rp-csv" href="/Raporlar/csv/@p.Records.Def.Code?@q" download>@tx["rep.csv_all"]</a>
+            }
+        </div>
+        @if (allEmpty)
+        {
+            <p class="rp-empty-card" role="status">@tx["rep.empty"]</p>
+        }
+        else
+        {
+            var slice = new ReportResult(p.Records.Def, p.Records.Rows.Skip((Model.RecordPage - 1) * Model.PageSize).Take(Model.PageSize).ToList());
+            <partial name="_ReportTable" model="@((slice, tx))" />
+            @if (Model.RecordPages > 1)
+            {
+                <nav class="rp-pager" aria-label="@tx["rep.records"]">
+                    @if (Model.RecordPage > 1) { <a href="/Raporlar?mode=@p.Mode&@q&sayfa=@(Model.RecordPage - 1)#h-records">@tx["rep.prev"]</a> }
+                    <span>@tx.F("rep.page", Model.RecordPage, Model.RecordPages)</span>
+                    @if (Model.RecordPage < Model.RecordPages) { <a href="/Raporlar?mode=@p.Mode&@q&sayfa=@(Model.RecordPage + 1)#h-records">@tx["rep.next"]</a> }
+                </nav>
+            }
+        }
+    </section>
 </div></div>
 <script type="application/json" id="rp-data">@Html.Raw(JsonSerializer.Serialize(charts, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
 @section Scripts {

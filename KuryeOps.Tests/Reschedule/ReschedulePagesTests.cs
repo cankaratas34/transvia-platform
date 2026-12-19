@@ -14,7 +14,7 @@ namespace KuryeOps.Tests.Reschedule;
 /// <summary>A10 ekranları: herkese açık form adımları, panelde onay/ret, takip sayfasında durum.</summary>
 public class ReschedulePagesTests
 {
-    private const string No = "KO-69991";
+    internal const string No = "KO-69991";
     private static readonly string Token = new('c', 64);
 
     /// <summary>Moda Kitabevi (MerchantId 1) için yolda bir kurye siparişi; alıcı telefonu ...4321.</summary>

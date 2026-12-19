@@ -173,6 +173,7 @@ builder.Services.AddScoped<KuryeOps.Web.Services.Ai.RuleBasedExplainer>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Ai.IOperationsAssistant, KuryeOps.Web.Services.Ai.OperationsAssistant>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IReportService, KuryeOps.Web.Services.Reports.ReportService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IModeReportService, KuryeOps.Web.Services.Reports.ModeReportService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Reports.IReportEngine, KuryeOps.Web.Services.Reports.ReportEngine>();
 builder.Services.AddScoped<OrderPanelService>();
 builder.Services.AddScoped<IntegrationService>();
 builder.Services.AddScoped<DemoStoreProvisioner>();

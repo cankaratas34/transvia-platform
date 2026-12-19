@@ -150,11 +150,11 @@ public class ModeReportsTests
     {
         var host = await FreightWebHost.StartAsync();
         var (_, html, _) = await host.GetAsync("/Raporlar", "Admin");
-        foreach (var m in new[] { "courier", "cargo", "sea", "air", "rail" }) Assert.Contains($"href=\"/Raporlar?mode={m}\"", html);
+        foreach (var m in new[] { "courier", "cargo", "sea", "air", "rail" }) Assert.Contains($"href=\"/Raporlar?mode={m}&", html);
         var (status, sea, _) = await host.GetAsync("/Raporlar?mode=sea", "Admin");
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains("Booking", sea);
-        Assert.Contains("href=\"/Raporlar/csv/sea-asamalar?", sea);
+        Assert.Contains("data-report=\"d1\"", sea);
     }
 
     [Fact]
@@ -163,10 +163,10 @@ public class ModeReportsTests
         var host = await FreightWebHost.StartAsync();
         var (status, html, _) = await host.GetAsync("/Raporlar", "Dispatcher");
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.DoesNotContain("href=\"/Raporlar?mode=sea\"", html);
+        Assert.DoesNotContain("href=\"/Raporlar?mode=sea", html);
         (status, _, _) = await host.GetAsync("/Raporlar?mode=sea", "Dispatcher");
         Assert.Equal(HttpStatusCode.Forbidden, status);
-        (status, _, _) = await host.GetAsync("/Raporlar/csv/sea-asamalar", "Dispatcher");
+        (status, _, _) = await host.GetAsync("/Raporlar/csv/d1", "Dispatcher");
         Assert.Equal(HttpStatusCode.Forbidden, status);
     }
 
@@ -179,7 +179,7 @@ public class ModeReportsTests
         Assert.Contains("Moda Kitabevi Growth paketinde. Demiryolu taşımacılığı Scale paketinde kullanılabilir.", html);
         (status, html, _) = await host.GetAsync("/Raporlar?mode=sea", "MerchantStaff", merchant: 1);
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.DoesNotContain("href=\"/Raporlar?mode=rail\"", html);
+        Assert.DoesNotContain("href=\"/Raporlar?mode=rail", html);
     }
 
     [Fact]
@@ -198,9 +198,10 @@ public class ModeReportsTests
             new Shipment { ShipmentId = 901, MerchantId = 1, Mode = "sea", ReferenceNo = "BKG-1", TrackingToken = "x1", OriginLocationId = 1, DestinationLocationId = 2, Shipper = "a", Consignee = "b", CargoDescription = "c", Pieces = 1, WeightKg = 1, Status = "Booked", CreatedAt = FreightTestDb.Now.AddHours(-1), RowVersion = new byte[8] },
             new Shipment { ShipmentId = 902, MerchantId = 2, Mode = "sea", ReferenceNo = "BKG-2", TrackingToken = "x2", OriginLocationId = 1, DestinationLocationId = 2, Shipper = "a", Consignee = "b", CargoDescription = "c", Pieces = 1, WeightKg = 1, Status = "InTransit", CreatedAt = FreightTestDb.Now.AddHours(-1), RowVersion = new byte[8] });
         await host.Db.SaveChangesAsync();
-        var (status, csv, _) = await host.GetAsync("/Raporlar/csv/sea-asamalar", "MerchantStaff", merchant: 1);
+        var (status, csv, _) = await host.GetAsync("/Raporlar/csv/kayit-deniz", "MerchantStaff", merchant: 1);
         Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Contains("BKG-1", csv);
         Assert.Contains("Rezervasyon", csv);
-        Assert.DoesNotContain("Yolda", csv);
+        Assert.DoesNotContain("BKG-2", csv);
     }
 }

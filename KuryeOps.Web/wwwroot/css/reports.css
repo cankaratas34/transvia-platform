@@ -44,3 +44,25 @@
 .rp-modes a { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-pill); color: var(--mut); text-decoration: none; border: 1px solid var(--line); }
 .rp-modes a[aria-current="page"] { color: var(--ink); border-color: var(--a); }
 .rp-empty { padding: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-3); }
+
+/* TUR3 madde 15: hızlı aralıklar, açıklama satırı, karşılaştırma, nasıl hesaplanır, kayıt listesi. */
+.rp-filter { justify-content: space-between; }
+.rp-quick { flex-wrap: wrap; gap: var(--sp-1); margin-left: 0; }
+.rp-quick a { padding: var(--sp-1) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-pill); text-decoration: none; color: var(--mut); }
+.rp-quick a:hover { color: var(--ink); }
+.rp-quick a[aria-current] { color: var(--ink); border-color: var(--a); }
+.rp-custom { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.rp-range { margin: 0 0 var(--sp-3); color: var(--ink); font-size: var(--fs-sm); }
+.rp-range small { color: var(--mut); font-size: var(--fs-xs); margin-left: var(--sp-2); }
+.rp-change { color: var(--mut); }
+.rp-change.up, .rp-change.down { color: var(--ink); }
+.rp-how { margin: var(--sp-3) 0 0; color: var(--mut); font-size: var(--fs-xs); }
+.rp-how b { color: var(--ink); font-weight: 500; }
+.rp-empty-card { margin: var(--sp-4) 0; color: var(--mut); font-size: var(--fs-sm); }
+.rp-csv.is-off, .rp-zip.is-off { opacity: .45; cursor: not-allowed; }
+.rp-records { margin-top: var(--sp-4); }
+.rp-records .tbl-wrap { overflow: auto; }
+.rp-pager { display: flex; gap: var(--sp-3); align-items: center; justify-content: flex-end; margin-top: var(--sp-3); font-size: var(--fs-sm); color: var(--mut); }
+.rp-pager a { color: var(--ink); }
+.rp-table .tbl td.num, .rp-records .tbl td.num { font-variant-numeric: tabular-nums; text-align: right; }
+.rp-table .tbl th.num, .rp-records .tbl th.num { text-align: right; }

@@ -5,7 +5,7 @@
   if (!el) return;
   const data = JSON.parse(el.textContent);
   const NS = 'http://www.w3.org/2000/svg';
-  const fmt = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
+  const fmt = new Intl.NumberFormat(data._locale || 'tr-TR', { maximumFractionDigits: 1 });
 
   function svg(w, h) {
     const s = document.createElementNS(NS, 'svg');
@@ -23,7 +23,7 @@
     return n;
   }
   function tip(mark, text) { node('title', {}, mark, text); return mark; }
-  function empty(host) { host.innerHTML = '<p class="rp-empty">Bu aralıkta veri yok.</p>'; }
+  function empty(host) { const p = document.createElement('p'); p.className = 'rp-empty'; p.textContent = data._empty || 'Bu aralıkta veri yok.'; host.replaceChildren(p); }
   // Üst kenarı yuvarlatılmış, tabana oturan çubuk yolu.
   function barPath(x, y, w, h, r) {
     r = Math.min(r, w / 2, h);
@@ -84,13 +84,13 @@
     },
     // yatay çubuk (sıralı kategoriler), değer etiketi çubuğun sonunda
     hbar(host, rows) {
-      if (!rows.length) return empty(host);
+      if (!rows.length || !rows.some(r => r.value > 0)) return empty(host);
       rows = rows.slice(0, 10);
-      const W = 560, row = 30, L = 150, R = 44, H = rows.length * row + 6;
+      const W = 560, row = 30, L = 220, R = 44, H = rows.length * row + 6;
       const s = svg(W, H), max = Math.max(...rows.map(r => r.value), 1);
       rows.forEach((r, i) => {
         const y = i * row + 6, w = Math.max(r.value > 0 ? 3 : 0, (W - L - R) * r.value / max);
-        const label = r.label.length > 22 ? r.label.slice(0, 21) + '…' : r.label;
+        const label = r.label.length > 34 ? r.label.slice(0, 33) + '…' : r.label;
         node('text', { x: L - 10, y: y + 15, class: 'lbl', 'text-anchor': 'end' }, s, label);
         if (w > 0) tip(node('path', { d: `M${L},${y}H${L + w - 4}Q${L + w},${y} ${L + w},${y + 4}V${y + 16}Q${L + w},${y + 20} ${L + w - 4},${y + 20}H${L}Z`, class: 'rp-bar' }, s), r.tip);
         node('text', { x: L + w + 8, y: y + 15, class: 'val' }, s, r.display);

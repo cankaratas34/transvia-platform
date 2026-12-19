@@ -5,7 +5,19 @@ using KuryeOps.Web.Services.Modes;
 namespace KuryeOps.Web.Services.Reports;
 
 /// <summary>Kurala aykırı girişte varsayılan aralık (son 7 gün) ve kullanıcıya gösterilen hata.</summary>
-public sealed record ReportRangeResult(ReportRange Range, string? Error);
+public sealed record ReportRangeResult(ReportRange Range, string? Error)
+{
+    /// <summary>Panel metin anahtarı (TR/EN): rep.err.format, rep.err.future, rep.err.order, rep.err.old, rep.err.long.</summary>
+    public string? ErrorKey => Error switch
+    {
+        null => null,
+        "Tarih biçimi geçersiz." => "rep.err.format",
+        "Gelecek tarih seçilemez." => "rep.err.future",
+        "Başlangıç tarihi bitiş tarihinden sonra olamaz." => "rep.err.order",
+        _ when Error.Contains("yıl") => "rep.err.old",
+        _ => "rep.err.long"
+    };
+}
 
 /// <summary>
 /// Rapor tarih kuralları; sayfa ve CSV aynı kuraldan geçer. "Bugün" İstanbul günüdür.
