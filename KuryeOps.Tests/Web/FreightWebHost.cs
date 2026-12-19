@@ -162,6 +162,14 @@ public sealed class FreightWebHost
         // Hava durumu: testte ağ yok; varsayılan sahte servis veri döndürmez ("Hava verisi şu an alınamadı.").
         builder.Services.AddSingleton<KuryeOps.Web.Services.Weather.IWeatherService>(new StubWeather());
         builder.Services.AddScoped<KuryeOps.Web.Services.Weather.WeatherCityResolver>();
+        // Madde 5: panelden kurye siparişi (API ile aynı servis) ve sipariş detayı.
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddScoped<KuryeOps.Web.Services.ITrackingLinks, KuryeOps.Web.Services.TrackingLinks>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Notifications.INotificationService, KuryeOps.Web.Services.Notifications.NotificationService>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Orders.ICourierAssignmentService, KuryeOps.Web.Services.Orders.CourierAssignmentService>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Orders.IOrderStateMachine, KuryeOps.Web.Services.Orders.OrderStateMachine>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Orders.IOrderIntakeService, KuryeOps.Web.Services.Orders.OrderIntakeService>();
+        builder.Services.AddScoped<KuryeOps.Web.Services.Orders.OrderPanelService>();
         builder.Services.AddScoped<KuryeOps.Web.Services.Billing.IPlanDenialFactory, KuryeOps.Web.Services.Billing.PlanDenialFactory>();
         KuryeOps.Web.Infrastructure.HttpPipeline.AddKuryeOpsRateLimits(builder.Services);
         configure?.Invoke(builder.Services);

@@ -1,0 +1,51 @@
+@model KuryeOps.Web.Controllers.OrderCreateViewModel
+@{
+    var tx = Model.Tx;
+    var i = Model.Input;
+    ViewData["Title"] = tx["oc.title"];
+    string? Err(string k) => Model.Errors.FirstOrDefault(e => e.Key.Equals(k, StringComparison.OrdinalIgnoreCase) || e.Key.EndsWith("." + k, StringComparison.OrdinalIgnoreCase)).Value;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+<div class="page"><div class="page-wide">
+    <div class="ph"><div><h1>@tx["oc.title"]</h1><p>@tx["oc.sub"]</p></div></div>
+    <form method="post" action="/Orders/Yeni" class="glass card adm-form" novalidate>
+        @Html.AntiForgeryToken()
+        @if (Model.Errors.Count > 0) { <p class="flash glass" role="alert">@tx["oc.err.summary"]</p> }
+        <div class="fields">
+            @if (Model.Merchants.Count > 0)
+            {
+                <div class="field wide"><label for="oc-m">@tx["oc.merchant"]</label>
+                    <select id="oc-m" name="MerchantId" class="form-select"><option value="">@tx["oc.choose"]</option>
+                        @foreach (var m in Model.Merchants) { <option value="@m.Id" selected="@(i.MerchantId == m.Id)">@m.Name</option> }
+                    </select>
+                    @if (Err("MerchantId") is { } e1) { <small class="text-danger">@e1</small> }
+                </div>
+            }
+            <div class="field"><label for="oc-n">@tx["oc.recipient"]</label><input id="oc-n" name="RecipientName" class="form-control" value="@i.RecipientName" maxlength="100" required />
+                @if (Err("Name") is { } e2) { <small class="text-danger">@e2</small> }</div>
+            <div class="field"><label for="oc-p">@tx["oc.phone"]</label><input id="oc-p" name="RecipientPhone" class="form-control" value="@i.RecipientPhone" inputmode="tel" required />
+                @if (Err("Phone") is { } e3) { <small class="text-danger">@e3</small> }</div>
+            <div class="field"><label for="oc-e">@tx["oc.email"]</label><input id="oc-e" name="RecipientEmail" type="email" class="form-control" value="@i.RecipientEmail" />
+                @if (Err("Email") is { } e4) { <small class="text-danger">@e4</small> }</div>
+            <div class="field"><label for="oc-z">@tx["oc.zone"]</label>
+                <select id="oc-z" name="ZoneId" class="form-select" required><option value="">@tx["oc.choose"]</option>
+                    @foreach (var z in Model.Zones) { <option value="@z.Id" selected="@(i.ZoneId == z.Id)">@z.Name</option> }
+                </select>
+                @if (Err("ZoneId") is { } e5) { <small class="text-danger">@e5</small> }</div>
+            <div class="field wide"><label for="oc-a">@tx["oc.address"]</label><input id="oc-a" name="Address" class="form-control" value="@i.Address" maxlength="250" required />
+                @if (Err("Address") is { } e6) { <small class="text-danger">@e6</small> }</div>
+            <div class="field"><label for="oc-i">@tx["oc.item"]</label><input id="oc-i" name="ItemName" class="form-control" value="@i.ItemName" maxlength="150" /></div>
+            <div class="field"><label for="oc-q">@tx["oc.qty"]</label><input id="oc-q" name="Quantity" type="number" min="1" max="999" class="form-control" value="@i.Quantity" /></div>
+            <div class="field"><label for="oc-w">@tx["oc.weight"]</label><input id="oc-w" name="WeightKg" type="number" step="0.1" min="0.1" max="1000" class="form-control" value="@i.WeightKg.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                @if (Err("WeightKg") is { } e7) { <small class="text-danger">@e7</small> }</div>
+            <div class="field"><label for="oc-s">@tx["oc.service"]</label>
+                <select id="oc-s" name="ServiceLevel" class="form-select">
+                    @foreach (var s in new[] { "express", "standard", "scheduled" }) { <option value="@s" selected="@(i.ServiceLevel == s)">@tx["oc.sl." + s]</option> }
+                </select></div>
+        </div>
+        <p class="row-actions"><button type="submit" class="btn btn-accent">@tx["oc.submit"]</button> <a class="btn btn-ghost" href="/Orders">@tx["oc.cancel"]</a></p>
+    </form>
+</div></div>

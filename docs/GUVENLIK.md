@@ -41,6 +41,8 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `GET /Notifications` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `POST /Notifications/okundu` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `GET /Panel` | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ |
+| `GET /Orders/Yeni` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `POST /Orders/Yeni` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `GET /YenidenPlanlama` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `POST /YenidenPlanlama/{id:int}/onayla` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `POST /YenidenPlanlama/{id:int}/reddet` | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
@@ -68,7 +70,9 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `POST /api/v1/orders` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
 | `GET /api/v1/orders/{orderNo}` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
 | `GET /Deniz` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ |
-| `POST /yuk/{mode}/{reference}/tas` | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
+| `POST /yuk/{mode}/{reference}/tas` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
+| `POST /yuk/{mode}/{reference}/geri-al` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
+| `POST /yuk/rail/{reference}/durak` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
 | `POST /api/v1/shipments` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
 | `GET /Hava` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ |
 | `GET /Demiryolu` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ |
@@ -81,8 +85,8 @@ Tablo öznitelik düzeyindedir. Bunun üstüne eylem içinde ek kapsam vardır:
 | `GET /yuk/sea/limanlar` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ |
 | `GET /yuk/sea/liman/{code}` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ |
 | `GET /yuk/air/havalimani/{code}` | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ |
-| `GET /yuk/{mode}/tasitlar` | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
-| `POST /yuk/{mode}/{reference}/tasit` | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
+| `GET /yuk/{mode}/tasitlar` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
+| `POST /yuk/{mode}/{reference}/tasit` | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ |
 | `GET /t/{token}/data` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `GET /api/v1/shipments/{reference}` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
 | `POST /api/v1/shipments/{reference}/milestones` | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar | anahtar |
@@ -128,7 +132,7 @@ Kural: Admin tüm taşıma modlarını görür; diğer her rol yalnızca kendi m
 | SeaOperator / AirOperator / RailOperator | Deniz / Hava / Demiryolu | `/Deniz`, `/Hava`, `/Demiryolu` |
 | MerchantStaff | firmanın paketindeki modlar (Kurye her pakette; Kargo, Deniz, Hava Growth'tan; Demiryolu Scale) | `/Orders` |
 
-- Ekranlar `[Authorize(Policy = "Mode:{mod}")]` taşır (`ModePolicy`); `RouteCatalog` politikayı rol listesine çevirdiği için yukarıdaki matris bunu da sınar. Mod parametreli uç noktalar (`/yuk/{mode}/...`) eylem içinde `IModeAccess` ile denetlenir: modu kapsamayan rol 403 alır.
+- Ekranlar `[Authorize(Policy = "Mode:{mod}")]` taşır (`ModePolicy`); `RouteCatalog` politikayı rol listesine çevirdiği için yukarıdaki matris bunu da sınar. Mod parametreli uç noktalar (`/yuk/{mode}/...`) eylem içinde `IModeAccess` ile denetlenir: modu kapsamayan rol 403 alır. TUR3 madde 8: firma kullanıcısı (MerchantStaff) kendi firmasının sevkiyatında taş işaretler, son adımı geri alır, taşıta bağlar ve demiryolu durak zamanlarını düzenler; başka firmanın sevkiyatı kapsam sorgusunda bulunmaz (404). Her adım AuditLogs'a yazılır.
 - Firmaya bağlı kullanıcıda (merchant_id claim'i) modlar ayrıca paketle kesişir; paket dışı modda ekran 403 + yükseltme mesajı (`mode_not_in_plan`), API'de `403 mode_not_in_plan`.
 - Menü (`_NavLinks`, mod kabuğu) yalnızca izinli modları çizer. Kilometre taşını yalnızca Admin ve modun operatörü işaretler.
 - Kargocu yalnızca bağlı olduğu bölgelerin (`CargoCourierZones`) kargolarını listede ve haritada görür; başka bölgenin kargosu id ile istendiğinde 404 (varlığı sızdırılmaz). Kargocu yalnızca "Dağıtıma çıktı", "Teslim edildi", "Teslim edilemedi" durumlarını işler.

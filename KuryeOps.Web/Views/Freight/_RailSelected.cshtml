@@ -99,14 +99,25 @@
     <table class="rail-stops m-sm">
         <thead><tr><th scope="col">Durak</th><th scope="col">Varış</th><th scope="col">Çıkış</th><th scope="col">Bekleme</th></tr></thead>
         <tbody>
-            @foreach (var st in trip.Stops)
+            @for (var si = 0; si < trip.Stops.Count; si++)
             {
+                var st = trip.Stops[si];
                 <tr class="@(st.Waiting ? "is-waiting" : null)">
                     <td>@st.Name <span class="m-mut">· @st.Role</span></td>
                     <td>@(st.Arrived is null ? "—" : TrTime.Short(st.Arrived))</td>
                     <td>@(st.Departed is null ? (st.Waiting ? "bekliyor" : "—") : TrTime.Short(st.Departed))</td>
                     <td>@RailTrip.Duration(st.Dwell)</td>
                 </tr>
+                @if (Model.CanMark && st.Role == "Ara durak")
+                {
+                    <tr class="rail-stop-edit"><td colspan="4">
+                        <form data-leg-form data-seq="@si" class="m-leg-form">
+                            <label>Varış <input type="datetime-local" name="Arrival" value="@(st.Arrived is { } a ? TrTime.Local(a).ToString("yyyy-MM-ddTHH:mm") : "")" /></label>
+                            <label>Çıkış <input type="datetime-local" name="Departure" value="@(st.Departed is { } d ? TrTime.Local(d).ToString("yyyy-MM-ddTHH:mm") : "")" /></label>
+                            <button type="submit" class="m-btn2">Kaydet</button>
+                        </form>
+                    </td></tr>
+                }
             }
         </tbody>
     </table>

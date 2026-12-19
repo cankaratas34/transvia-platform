@@ -21,7 +21,8 @@ public static class MilestoneEngine
     };
 
     /// <summary>Paneldeki işaretleme düğmesini görebilecek roller.</summary>
-    public static bool CanMarkInPanel(string? role) => role is Roles.Admin or Roles.Dispatcher or Roles.SeaOperator or Roles.AirOperator or Roles.RailOperator;
+    /// TUR3 madde 8: firma kullanıcısı (MerchantStaff) kendi sevkiyatını ilerletir; başka firmanın sevkiyatı kapsam sorgusunda bulunmaz.
+    public static bool CanMarkInPanel(string? role) => role is Roles.Admin or Roles.Dispatcher or Roles.SeaOperator or Roles.AirOperator or Roles.RailOperator or Roles.MerchantStaff;
 
     /// <summary>Hedef satırın durumu ve sıradaki satıra göre karar. null = yazılabilir.</summary>
     public static MilestoneResult? Check(ShipmentMilestone target, IEnumerable<ShipmentMilestone> all)

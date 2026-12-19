@@ -32,8 +32,8 @@ public class SeaPageTests
 
         var (_, staff, _) = await host.GetAsync($"/Deniz?ref={Uri.EscapeDataString(reference)}", Roles.MerchantStaff, 1);
         Assert.Contains(reference, staff);
-        Assert.DoesNotContain("data-mark=", staff);
-        Assert.DoesNotContain("Gemiye bağla", staff);
+        Assert.Contains("data-mark=\"DEP\"", staff);                    // TUR3 madde 8
+        Assert.Contains("Gemiye bağla", staff);
 
         var (_, other, _) = await host.GetAsync($"/Deniz?ref={Uri.EscapeDataString(reference)}", Roles.MerchantStaff, 2);
         Assert.DoesNotContain(reference, other);       // başka firmanın sevkiyatı listede ve çekmecede yok
@@ -57,8 +57,11 @@ public class SeaPageTests
         Assert.Equal(HttpStatusCode.Conflict, status);
         Assert.Contains("zaten", html);
 
-        (status, _, _) = await host.PostFormAsync(page, post, Roles.MerchantStaff, 1, new() { ["Code"] = "PC1" });
-        Assert.Equal(HttpStatusCode.Forbidden, status);
+        // TUR3 madde 8: firma kullanıcısı ilerletebilir ama sıra atlayamaz (DIS sırada değil).
+        (status, _, _) = await host.PostFormAsync(page, post, Roles.MerchantStaff, 1, new() { ["Code"] = "DIS" });
+        Assert.Equal(HttpStatusCode.Conflict, status);
+        (status, _, _) = await host.PostFormAsync(page, post, Roles.MerchantStaff, 2, new() { ["Code"] = "ARR" });
+        Assert.Equal(HttpStatusCode.NotFound, status);
     }
 
     [Fact]
@@ -106,6 +109,9 @@ public class SeaPageTests
 
         (status, _, _) = await host.PostFormAsync(page, $"/yuk/sea/{Uri.EscapeDataString(reference)}/tasit", Roles.MerchantStaff, 1,
             new() { ["TrackId"] = "271044000" });
-        Assert.Equal(HttpStatusCode.Forbidden, status);
+        Assert.Equal(HttpStatusCode.OK, status);                           // TUR3 madde 8: kendi sevkiyatı
+        (status, _, _) = await host.PostFormAsync(page, $"/yuk/sea/{Uri.EscapeDataString(reference)}/tasit", Roles.MerchantStaff, 2,
+            new() { ["TrackId"] = "271044000" });
+        Assert.Equal(HttpStatusCode.NotFound, status);                     // başka firmanın sevkiyatı
     }
 }

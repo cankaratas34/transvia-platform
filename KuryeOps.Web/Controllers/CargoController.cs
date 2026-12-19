@@ -17,7 +17,8 @@ namespace KuryeOps.Web.Controllers;
 /// </summary>
 [Authorize(Roles = Roles.Admin + "," + Roles.MerchantStaff + "," + Roles.CargoOperator + "," + Roles.CargoCourier)]
 [Authorize(Policy = ModePolicy.Cargo)]
-public sealed class CargoController(ICargoService cargo, IModeAccess modes, KuryeOpsDbContext db, IPlanDenialFactory denials) : Controller
+public sealed class CargoController(ICargoService cargo, IModeAccess modes, KuryeOpsDbContext db, IPlanDenialFactory denials,
+    KuryeOps.Web.Services.Admin.IAuditService audit) : Controller
 {
     private const string Desk = Roles.Admin + "," + Roles.MerchantStaff + "," + Roles.CargoOperator;
     private const string Field = Roles.Admin + "," + Roles.CargoCourier;
@@ -120,6 +121,9 @@ public sealed class CargoController(ICargoService cargo, IModeAccess modes, Kury
     {
         if (await UpgradeAsync(ct) is { } up) return up;
         var result = await cargo.AdvanceAsync(id, input.Status ?? "", Scope, Actor, input.Note, ct);
+        // TUR3 madde 8: her adım denetim kaydına (kim, ne zaman, hangi adım).
+        if (result.Result == CargoResult.Recorded)
+            await audit.LogAsync(Actor, "Kargo durumu ilerletildi", "CargoShipment", id.ToString(), $"{id}: {input.Status} ({Scope.ActorRole})", ct);
         return Outcome(result, $"/Kargo?id={id}");
     }
 

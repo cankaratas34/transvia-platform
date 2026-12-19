@@ -183,6 +183,50 @@ public sealed class ShipmentService(
         return MilestoneResult.Recorded;
     }
 
+    public async Task<(MilestoneResult Result, string? Code)> UndoLastAsync(int shipmentId, string actorRole, CancellationToken ct = default)
+    {
+        if (!MilestoneEngine.CanMarkInPanel(actorRole)) return (MilestoneResult.NotAllowed, null);
+        var shipment = await db.Shipments.FirstOrDefaultAsync(s => s.ShipmentId == shipmentId, ct);
+        if (shipment is null) return (MilestoneResult.NotFound, null);
+        var rows = await db.ShipmentMilestones.Include(m => m.MilestoneTemplate).Where(m => m.ShipmentId == shipmentId).ToListAsync(ct);
+        var last = rows.Where(m => m.Status == MilestoneStatus.Actual).MaxBy(m => m.MilestoneTemplate.Seq);
+        if (last is null) return (MilestoneResult.UnknownCode, null);
+        // Teslim edildi kilitler; otomatik (konumdan) gelen taş elle geri alınmaz.
+        if (shipment.Status == ShipmentStatuses.Delivered || last.MilestoneTemplate.Effect == nameof(MilestoneEffect.Deliver)
+            || last.Source != nameof(MilestoneSource.Manual) || last.MilestoneTemplate.Effect == nameof(MilestoneEffect.Reconsign))
+            return (MilestoneResult.NotAllowed, last.MilestoneTemplate.Code);
+
+        last.Status = MilestoneStatus.Planned;
+        last.ActualAt = null;
+        last.RecordedByUserId = null;
+        last.Note = null;
+        var remaining = rows.Where(m => m.Status == MilestoneStatus.Actual).Select(m => m.MilestoneTemplate).ToList();
+        shipment.CurrentMilestoneSeq = remaining.Count == 0 ? 0 : remaining.Max(t => t.Seq);
+        shipment.Status = remaining.Any(t => t.Effect == nameof(MilestoneEffect.Arrive)) ? ShipmentStatuses.Arrived
+            : remaining.Any(t => t.Effect == nameof(MilestoneEffect.Depart)) ? ShipmentStatuses.InTransit : ShipmentStatuses.Booked;
+        if (last.MilestoneTemplate.Effect == nameof(MilestoneEffect.Depart))
+            foreach (var leg in db.ShipmentLegs.Where(l => l.ShipmentId == shipmentId && l.Seq == 1)) leg.ActualDeparture = null;
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException) { return (MilestoneResult.Conflict, last.MilestoneTemplate.Code); }
+        if (events is not null) await SafeAsync(() => events.ShipmentChangedAsync(shipment, ct), shipmentId);
+        return (MilestoneResult.Recorded, last.MilestoneTemplate.Code);
+    }
+
+    public async Task<bool> SetLegTimesAsync(int shipmentId, int seq, DateTime? arrivalUtc, DateTime? departureUtc, CancellationToken ct = default)
+    {
+        var now = UtcNow();
+        if (arrivalUtc > now || departureUtc > now || (arrivalUtc is { } a && departureUtc is { } d && d < a)) return false;
+        var legs = await db.ShipmentLegs.Where(l => l.ShipmentId == shipmentId).OrderBy(l => l.Seq).ToListAsync(ct);
+        // Durak = bir ayağın varış noktası: varış o ayağa, ayrılış sonraki ayağa yazılır.
+        var leg = legs.FirstOrDefault(l => l.Seq == seq);
+        var next = legs.FirstOrDefault(l => l.Seq == seq + 1);
+        if (leg is null || next is null) return false;
+        leg.ActualArrival = arrivalUtc is { } aa ? DateTime.SpecifyKind(aa, DateTimeKind.Utc) : null;
+        next.ActualDeparture = departureUtc is { } dd ? DateTime.SpecifyKind(dd, DateTimeKind.Utc) : null;
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
     private async Task ApplyEffectAsync(Shipment s, MilestoneTemplate t, Location? place, DateTime at, CancellationToken ct)
     {
         var legs = await db.ShipmentLegs.Where(l => l.ShipmentId == s.ShipmentId).OrderBy(l => l.Seq).ToListAsync(ct);

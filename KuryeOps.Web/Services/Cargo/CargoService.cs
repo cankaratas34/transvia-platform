@@ -77,7 +77,8 @@ public static class CargoStatuses
 public sealed record CargoScope(string ActorRole, int? MerchantId, string? CourierUserId)
 {
     public bool IsCourier => ActorRole == Roles.CargoCourier;
-    public bool CanOperate => ActorRole is Roles.Admin or Roles.CargoOperator;
+    /// <summary>TUR3 madde 8: firma kullanıcısı kendi kargolarını ilerletir (liste ve kayıt sorguları firmaya göre süzülür).</summary>
+    public bool CanOperate => ActorRole is Roles.Admin or Roles.CargoOperator or Roles.MerchantStaff;
 
     public static CargoScope? For(ClaimsPrincipal user)
     {

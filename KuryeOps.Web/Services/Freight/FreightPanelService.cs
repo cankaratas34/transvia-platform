@@ -115,6 +115,33 @@ public sealed class FreightPanelService(
         return (result, Message(result, s.Milestones.FirstOrDefault(m => m.Code == code)?.Name ?? code));
     }
 
+    /// <summary>TUR3 madde 8: son elle işaretlenen adımı geri alır (bir adım). Kapsam dışı sevkiyat bulunmaz.</summary>
+    public async Task<(MilestoneResult Result, string Message)> UndoAsync(string mode, string reference, PanelScope scope, CancellationToken ct)
+    {
+        var s = await queries.GetAsync(reference, scope.MerchantId, ct);
+        if (s is null || s.Mode != mode) return (MilestoneResult.NotFound, "Sevkiyat bulunamadı.");
+        var (result, code) = await shipments.UndoLastAsync(s.ShipmentId, scope.ActorRole, ct);
+        var name = s.Milestones.FirstOrDefault(m => m.Code == code)?.Name ?? code ?? "";
+        return (result, result switch
+        {
+            MilestoneResult.Recorded => $"\"{name}\" geri alındı.",
+            MilestoneResult.NotAllowed => "Bu adım geri alınamaz. Teslim edilen, otomatik gelen ve yeniden konsinye adımları geri alınmaz.",
+            MilestoneResult.UnknownCode => "Geri alınacak adım yok.",
+            MilestoneResult.Conflict => "Bu sevkiyat aynı anda başka biri tarafından güncellendi. Ekranı yenileyip tekrar deneyin.",
+            _ => "Sevkiyat bulunamadı."
+        });
+    }
+
+    /// <summary>TUR3 madde 8: demiryolu ara durak varış/çıkış (İstanbul saati girilir, UTC saklanır). null = bulunamadı.</summary>
+    public async Task<bool?> SetStopTimesAsync(string reference, PanelScope scope, int seq, DateTime? arrivalLocal, DateTime? departureLocal, CancellationToken ct)
+    {
+        if (!MilestoneEngine.CanMarkInPanel(scope.ActorRole)) return false;
+        var s = await queries.GetAsync(reference, scope.MerchantId, ct);
+        if (s is null || s.Mode != TransportModes.Rail) return null;
+        return await shipments.SetLegTimesAsync(s.ShipmentId, seq, arrivalLocal is { } a ? TrTime.ToUtc(a) : null,
+            departureLocal is { } d ? TrTime.ToUtc(d) : null, ct);
+    }
+
     public static string Message(MilestoneResult r, string name) => r switch
     {
         MilestoneResult.Recorded => $"\"{name}\" işaretlendi.",
@@ -144,7 +171,7 @@ public sealed class FreightPanelService(
     public async Task<bool> LinkAsync(string mode, string reference, string? trackId, PanelScope scope, CancellationToken ct)
     {
         if (!MilestoneEngine.CanMarkInPanel(scope.ActorRole)) return false;
-        var unitId = await db.Shipments.Where(s => s.ReferenceNo == reference && s.Mode == mode).Select(s => s.TransportUnitId).FirstOrDefaultAsync(ct);
+        var unitId = await db.Shipments.Where(s => s.ReferenceNo == reference && s.Mode == mode && (scope.MerchantId == null || s.MerchantId == scope.MerchantId)).Select(s => s.TransportUnitId).FirstOrDefaultAsync(ct);
         if (unitId is null) return false;
         var unit = await db.TransportUnits.FirstAsync(u => u.TransportUnitId == unitId, ct);
         var value = string.IsNullOrWhiteSpace(trackId) ? null : trackId.Trim();

@@ -50,6 +50,11 @@ else
     <p class="m-done">Sevkiyat tamamlandı.</p>
 }
 
+@if (Model.CanMark && s.Status != "Delivered" && s.Milestones.Where(m => m.Status == "Actual").MaxBy(m => m.Seq) is { IsAuto: false } lastDone && lastDone.Code != "DLV" && lastDone.Code != "RCN")
+{
+    <button type="button" class="m-btn2 m-wide" data-undo>Son adımı geri al (@lastDone.Name)</button>
+}
+
 @if (Model.CanMark && s.Unit is not null)
 {
     <div class="m-link">

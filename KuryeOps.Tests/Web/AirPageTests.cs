@@ -56,7 +56,7 @@ public class AirPageTests
         Assert.All(positions, p => Assert.True(p > 0));
         Assert.Equal(positions.Order(), positions);                     // sırayla
         Assert.Contains("data-ms=\"RCS\" data-status=\"Actual\"", html);
-        Assert.DoesNotContain("data-mark=", html);                     // personel işaretlemez
+        Assert.Contains("data-mark=\"MAN\"", html);                    // TUR3 madde 8: personel manifestoyu onaylar
     }
 
     [Fact]

@@ -19,9 +19,11 @@ namespace KuryeOps.Web.Controllers;
 /// </summary>
 [Authorize(Roles = Roles.Admin + "," + Roles.MerchantStaff + "," + Roles.SeaOperator + "," + Roles.AirOperator + "," + Roles.RailOperator)]
 public sealed class FreightController(IFreightModeAccess access, FeedStatus feeds, FreightPanelService panel, IShipmentService shipments,
-    PortOpsService ports, AirportOpsService airports, IPlanDenialFactory denials) : Controller
+    PortOpsService ports, AirportOpsService airports, IPlanDenialFactory denials, KuryeOps.Web.Services.Admin.IAuditService audit) : Controller
 {
-    private const string Ops = Roles.FreightOperators;
+    /// <summary>TUR3 madde 8: firma kullanıcısı da kendi sevkiyatını ilerletir (paket kontrolü DenyAsync, firma kapsamı sorguda).</summary>
+    private const string Ops = Roles.FreightOperators + "," + Roles.MerchantStaff;
+    private bool CanOperate(string mode) => ModeRoles.IsOperator(User, mode) || User.IsInRole(Roles.MerchantStaff);
     private PanelScope Scope => PanelScope.For(User)!;
     private string UserId => User.Identity?.Name ?? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "panel";
 
@@ -123,10 +125,12 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
     public async Task<IActionResult> Mark(string mode, string reference, MarkInput input, CancellationToken ct)
     {
         if (await DenyAsync(mode, ct) is { } deny) return deny;
-        if (!ModeRoles.IsOperator(User, mode)) return Forbid();
+        if (!CanOperate(mode)) return Forbid();
         if (string.IsNullOrWhiteSpace(input.Code)) return BadRequest("Kilometre taşı seçilmedi.");
-        var (result, message) = await panel.MarkAsync(mode, reference, input.Code.Trim().ToUpperInvariant(), Scope, UserId, input.Note, ct);
+        var code = input.Code.Trim().ToUpperInvariant();
+        var (result, message) = await panel.MarkAsync(mode, reference, code, Scope, UserId, input.Note, ct);
         Response.Headers["X-Freight-Message"] = Uri.EscapeDataString(message);
+        if (result == MilestoneResult.Recorded) await audit.LogAsync(UserId, "Kilometre taşı işaretlendi", "Shipment", reference, $"{reference}: {code} ({Scope.ActorRole})", ct);
         return result switch
         {
             MilestoneResult.Recorded => await PanelAsync(mode, reference, ct),
@@ -161,7 +165,7 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
     public async Task<IActionResult> Candidates(string mode, string? q, CancellationToken ct)
     {
         if (await DenyAsync(mode, ct) is { } deny) return deny;
-        return ModeRoles.IsOperator(User, mode) ? Json(panel.Candidates(mode, q)) : Forbid();
+        return CanOperate(mode) ? Json(panel.Candidates(mode, q)) : Forbid();
     }
 
     public sealed class LinkInput
@@ -174,10 +178,53 @@ public sealed class FreightController(IFreightModeAccess access, FeedStatus feed
     public async Task<IActionResult> Link(string mode, string reference, LinkInput input, CancellationToken ct)
     {
         if (await DenyAsync(mode, ct) is { } deny) return deny;
-        if (!ModeRoles.IsOperator(User, mode)) return Forbid();
-        return await panel.LinkAsync(mode, reference, input.TrackId, Scope, ct)
-            ? Ok(new { ok = true, trackId = string.IsNullOrWhiteSpace(input.TrackId) ? null : input.TrackId.Trim() })
-            : NotFound();
+        if (!CanOperate(mode)) return Forbid();
+        if (!await panel.LinkAsync(mode, reference, input.TrackId, Scope, ct)) return NotFound();
+        await audit.LogAsync(UserId, "Taşıta bağlandı", "Shipment", reference, $"{reference}: {input.TrackId?.Trim() ?? "bağ kaldırıldı"}", ct);
+        return Ok(new { ok = true, trackId = string.IsNullOrWhiteSpace(input.TrackId) ? null : input.TrackId.Trim() });
+    }
+
+    /// <summary>TUR3 madde 8: son elle işaretlenen adımı geri al (bir adım; teslim edildiyse olmaz).</summary>
+    [HttpPost("/yuk/{mode}/{reference}/geri-al"), ValidateAntiForgeryToken, Authorize(Roles = Ops)]
+    public async Task<IActionResult> Undo(string mode, string reference, CancellationToken ct)
+    {
+        if (await DenyAsync(mode, ct) is { } deny) return deny;
+        if (!CanOperate(mode)) return Forbid();
+        var (result, message) = await panel.UndoAsync(mode, reference, Scope, ct);
+        Response.Headers["X-Freight-Message"] = Uri.EscapeDataString(message);
+        if (result == MilestoneResult.Recorded) await audit.LogAsync(UserId, "Kilometre taşı geri alındı", "Shipment", reference, $"{reference}: {message}", ct);
+        return result switch
+        {
+            MilestoneResult.Recorded => await PanelAsync(mode, reference, ct),
+            MilestoneResult.NotFound => NotFound(message),
+            MilestoneResult.Conflict => Conflict(message),
+            _ => StatusCode(StatusCodes.Status403Forbidden, message)
+        };
+    }
+
+    public sealed class StopInput
+    {
+        public int Seq { get; set; }
+        public DateTime? Arrival { get; set; }
+        public DateTime? Departure { get; set; }
+    }
+
+    /// <summary>TUR3 madde 8: demiryolu ara durak varış ve çıkış zamanı (İstanbul saati). Gelecek zaman ya da çıkış &lt; varış 400.</summary>
+    [HttpPost("/yuk/rail/{reference}/durak"), ValidateAntiForgeryToken, Authorize(Roles = Ops)]
+    public async Task<IActionResult> Stop(string reference, StopInput input, CancellationToken ct)
+    {
+        if (await DenyAsync(TransportModes.Rail, ct) is { } deny) return deny;
+        if (!CanOperate(TransportModes.Rail)) return Forbid();
+        var ok = await panel.SetStopTimesAsync(reference, Scope, input.Seq, input.Arrival, input.Departure, ct);
+        if (ok is null) return NotFound("Sevkiyat bulunamadı.");
+        if (ok == false)
+        {
+            Response.Headers["X-Freight-Message"] = Uri.EscapeDataString("Zamanlar kaydedilmedi. Gelecek zaman girilemez, çıkış varıştan önce olamaz.");
+            return BadRequest("Zamanlar kaydedilmedi. Gelecek zaman girilemez, çıkış varıştan önce olamaz.");
+        }
+        await audit.LogAsync(UserId, "Durak zamanı güncellendi", "Shipment", reference, $"{reference}: durak {input.Seq}", ct);
+        Response.Headers["X-Freight-Message"] = Uri.EscapeDataString("Durak zamanları kaydedildi.");
+        return await PanelAsync(TransportModes.Rail, reference, ct);
     }
 
     // ---------- liman paneli (deniz) ----------

@@ -93,6 +93,26 @@
       });
     }
 
+    // Madde 8: firma kullanıcısı ve operasyon için ortak sonuç işleme (geri al, durak zamanı).
+    async function apply(r, okMsg) {
+      const msg = decodeURIComponent(r.headers.get('X-Freight-Message') || '');
+      if (r.ok) { sel.innerHTML = await r.text(); toast(msg || okMsg); await loadData(); reloadList(); }
+      else { toast(msg || await r.text() || 'İşlem yapılamadı.', true); await reloadPanel(); }
+    }
+    document.addEventListener('submit', async ev => {
+      const form = ev.target.closest('[data-leg-form]');
+      if (!form || !ref) return;
+      ev.preventDefault();
+      const f = new FormData(form);
+      await apply(await post(`/yuk/rail/${enc(ref)}/durak`, { Seq: form.dataset.seq, Arrival: f.get('Arrival') || '', Departure: f.get('Departure') || '' }), 'Kaydedildi.');
+    });
+    document.addEventListener('click', async ev => {
+      const undo = ev.target.closest('[data-undo]');
+      if (!undo || !ref) return;
+      undo.disabled = true;
+      await apply(await post(`/yuk/${mode}/${enc(ref)}/geri-al`), 'Geri alındı.');
+    });
+
     // Düğmeler: kilometre taşı ve taşıta bağlama
     document.addEventListener('click', async ev => {
       const mark = ev.target.closest('[data-mark]');

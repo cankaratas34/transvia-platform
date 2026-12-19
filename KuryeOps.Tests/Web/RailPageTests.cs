@@ -65,6 +65,6 @@ public class RailPageTests
         }
         Assert.Contains("Ahılkelek", html);                                // hat şemasında sınır düğümü
         Assert.Contains("data-border", html);
-        Assert.DoesNotContain("data-mark=", html);
+        Assert.Contains("data-mark=", html);                                // TUR3 madde 8: firma kullanıcısı ilerletir
     }
 }

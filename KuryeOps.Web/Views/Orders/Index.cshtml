@@ -11,6 +11,10 @@
             <h1>Siparişler</h1>
             <p>@(Model.ShowMerchant ? "Tüm mağazalar" : "Mağazanızın siparişleri") · son @Model.Orders.Count kayıt</p>
         </div>
+        @if (User.IsInRole(KuryeOps.Web.Constants.Roles.Admin) || User.IsInRole(KuryeOps.Web.Constants.Roles.MerchantStaff))
+        {
+            <a class="btn btn-accent" href="/Orders/Yeni">@PanelText.For(Context)["oc.title"]</a>
+        }
         <form method="get" asp-action="Index" role="search">
             <label for="filter" class="visually-hidden">Duruma göre süz</label>
             <select id="filter" name="filter" class="form-select" asp-items="Model.Filters" onchange="this.form.submit()"></select>

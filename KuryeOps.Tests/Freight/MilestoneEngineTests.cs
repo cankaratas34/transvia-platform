@@ -87,12 +87,15 @@ public class MilestoneEngineTests
     }
 
     [Fact]
-    public async Task Merchant_staff_cannot_record()
+    public async Task Merchant_staff_can_record_in_order_only()
     {
+        // TUR3 madde 8: firma kullanıcısı kendi sevkiyatını ilerletir; sıra atlanmaz.
         var (db, svc, id) = await SeaAsync();
-        Assert.Equal(MilestoneResult.NotAllowed,
+        Assert.Equal(MilestoneResult.OutOfOrder,
+            await svc.RecordMilestoneAsync(id, "GTI", MilestoneSource.Manual, Roles.MerchantStaff, "u-staff", null, null));
+        Assert.Equal(MilestoneResult.Recorded,
             await svc.RecordMilestoneAsync(id, "BKG", MilestoneSource.Manual, Roles.MerchantStaff, "u-staff", null, null));
-        Assert.Equal(0, await db.ShipmentMilestones.CountAsync(m => m.ShipmentId == id && m.Status == "Actual"));
+        Assert.Equal(1, await db.ShipmentMilestones.CountAsync(m => m.ShipmentId == id && m.Status == "Actual"));
     }
 
     [Fact]

@@ -50,4 +50,12 @@ public interface IShipmentService
     /// <summary>Sıradaki kilometre taşını işaretler. Sıra atlanamaz, aynı taş ikinci kez yazılmaz.</summary>
     Task<MilestoneResult> RecordMilestoneAsync(int shipmentId, string code, MilestoneSource source, string actorRole, string? userId,
         string? note, DateTime? atUtc, CancellationToken ct = default);
+
+    /// <summary>TUR3 madde 8: son elle işaretlenen taşı geri alır (yalnızca bir adım). Teslim edildiyse ya da son taş otomatikse geri alınmaz.</summary>
+    Task<(MilestoneResult Result, string? Code)> UndoLastAsync(int shipmentId, string actorRole, CancellationToken ct = default) =>
+        Task.FromResult<(MilestoneResult, string?)>((MilestoneResult.NotAllowed, null));
+
+    /// <summary>TUR3 madde 8: demiryolu durak varış ve ayrılış zamanları (UTC). Gelecek zaman kabul edilmez.</summary>
+    Task<bool> SetLegTimesAsync(int shipmentId, int seq, DateTime? arrivalUtc, DateTime? departureUtc, CancellationToken ct = default) =>
+        Task.FromResult(false);
 }

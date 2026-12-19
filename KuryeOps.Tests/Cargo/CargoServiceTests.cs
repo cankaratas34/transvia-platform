@@ -200,7 +200,9 @@ public class CargoServiceTests
         var list = await svc.ListAsync(CargoTestDb.Staff(1), new CargoFilter());
         Assert.Equal([a], list.Select(x => x.CargoShipmentId));
         Assert.Null(await svc.GetAsync(b, CargoTestDb.Staff(1)));
-        Assert.Equal(CargoResult.NotAllowed, (await svc.AdvanceAsync(a, CargoStatuses.AtBranch, CargoTestDb.Staff(1), "s", null)).Result);
+        // TUR3 madde 8: firma kullanıcısı kendi kargosunu ilerletir, başka firmanınkini bulamaz.
+        Assert.Equal(CargoResult.Recorded, (await svc.AdvanceAsync(a, CargoStatuses.AtBranch, CargoTestDb.Staff(1), "s", null)).Result);
+        Assert.Equal(CargoResult.NotFound, (await svc.AdvanceAsync(b, CargoStatuses.AtBranch, CargoTestDb.Staff(1), "s", null)).Result);
     }
 
     [Fact]
