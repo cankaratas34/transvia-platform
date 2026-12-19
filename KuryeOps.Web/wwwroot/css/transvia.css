@@ -215,10 +215,13 @@
     .tv .track-card h2 { font-size: 28px; }
     .tv .h2, .tv .panel-intro h2 { font-size: 30px; }
     .tv .grid { grid-template-columns: 1fr; }
-    .tv .menu-toggle { display: inline-flex; margin-left: auto; }
-    .tv .site-nav { display: none; flex-basis: 100%; flex-direction: column; gap: 12px; }
+    /* Tek satır: logo, giriş/hesap, menü; açılan menü listesi alttaki kendi satırına iner (390 px'te sığar). */
+    .tv .site-head .wrap { gap: 12px; }
+    .tv .logo img { width: 132px; height: 35px; }
+    .tv .signin { order: 1; margin-left: auto; }
+    .tv .menu-toggle { display: inline-flex; order: 2; margin-left: 0; }
+    .tv .site-nav { display: none; order: 3; flex-basis: 100%; flex-direction: column; gap: 12px; }
     .tv .site-head.open .site-nav { display: flex; }
-    .tv .signin { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
     .tv .hv { transition: none; }

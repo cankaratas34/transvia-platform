@@ -16,6 +16,21 @@
 .tbl a.rowlink { color: var(--ink); text-decoration: none; font-weight: 400; }
 .tbl a.rowlink:hover { text-decoration: underline; text-decoration-color: var(--a); text-underline-offset: 3px; }
 .tbl .empty-row td { color: var(--mut); text-align: center; padding: 36px; }
+
+/* Dar ekran: .tbl.stack satırları karta döner (başlık hücrenin önünde), yatay kaydırma ve kesilen sütun olmaz. */
+@media (max-width: 760px) {
+  .tbl-wrap:has(.tbl.stack) { overflow-x: visible; }
+  .tbl.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tbl.stack, .tbl.stack tbody, .tbl.stack tr, .tbl.stack td { display: block; width: 100%; }
+  .tbl.stack tr { padding: 10px 4px; border-bottom: 1px solid var(--line); }
+  .tbl.stack tr:last-child { border-bottom: 0; }
+  .tbl.stack td { border: 0; padding: 4px 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; text-align: right; white-space: normal; }
+  .tbl.stack td::before { content: attr(data-label); color: var(--mut); font-size: var(--fs-xs); text-align: left; margin-right: auto; }
+  .tbl.stack td:first-child { font-size: var(--fs-lg); }
+  .tbl.stack .empty-row td { display: block; text-align: center; }
+  .tbl.stack .empty-row td::before { content: none; }
+  .tbl.stack tbody tr:hover td { background: none; }
+}
 .tbl .wrap { white-space: normal; max-width: 420px; color: var(--mut); font-size: var(--fs-sm); }
 
 .st { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: var(--r-pill); font-size: var(--fs-xs); background: var(--w-08); white-space: nowrap; }
