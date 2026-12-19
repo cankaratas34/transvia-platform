@@ -11,6 +11,21 @@ public sealed class TransviaOptions
     public const string Section = "Transvia";
     public string? BaseUrl { get; set; }
     public string? ApiKey { get; set; }
+
+    /// <summary>
+    /// Müşterinin tarayıcısının açacağı Transvia adresi (canlı takip bağlantısı, madde 21). Yerel varsayılan appsettings.json'da;
+    /// canlıda ortam değişkeniyle (Transvia__PublicBaseUrl) değişir. Boşsa bağlantı gösterilmez.
+    /// </summary>
+    public string? PublicBaseUrl { get; set; }
+
+    /// <summary>Takip sayfasının tam adresi; ayar ya da belirteç yoksa null.</summary>
+    public string? TrackingUrl(string? token) =>
+        string.IsNullOrWhiteSpace(PublicBaseUrl) || string.IsNullOrWhiteSpace(token) ? null
+        : PublicBaseUrl.TrimEnd('/') + "/t/" + Uri.EscapeDataString(token);
+
+    /// <summary>Canlı takip yalnızca kurye yoldayken anlamlı: Kurye atandı, Siparişi aldı, Yolda.</summary>
+    public static bool IsLive(string status) => status is "CourierAssigned" or "PickedUp" or "OnTheWay";
+
     public bool Ready => !string.IsNullOrWhiteSpace(BaseUrl) && !string.IsNullOrWhiteSpace(ApiKey);
 }
 
@@ -18,11 +33,13 @@ public sealed record Hood(int Id, string Name);
 public sealed record District(int Id, string Name, string Side, List<Hood> Neighborhoods);
 public sealed record MenuItem(int Id, string Name, decimal Price);
 public sealed record Restaurant(string Code, string Name, string Side, string District, string Neighborhood, string Cuisine, int PrepMinutes, decimal MinBasket, List<MenuItem>? Menu);
-public sealed record Customer(string Email, string FullName, string Phone, string Side, int NeighborhoodId, string District, string Neighborhood, string AddressLine);
+public sealed record Customer(string Email, string FullName, string Phone, string Side, int NeighborhoodId, string District, string Neighborhood, string AddressLine,
+    string? PhoneDisplay = null);
 public sealed record OrderLine(string Name, int Quantity, decimal UnitPrice);
 public sealed record FoodOrder(string TrackingNo, string Status, int Step, string RestaurantCode, string RestaurantName, string RestaurantAddress,
     string District, string Neighborhood, string AddressLine, string Phone, string? CourierFirstName, DateTime CreatedAt, DateTime? PromisedAt,
-    DateTime? DeliveredAt, string? CancelReason, decimal Total, List<OrderLine> Items, int? EtaMinutes = null, string? TrackingToken = null);
+    DateTime? DeliveredAt, string? CancelReason, decimal Total, List<OrderLine> Items, int? EtaMinutes = null, string? TrackingToken = null,
+    string? PhoneDisplay = null);
 
 /// <summary>Sonuç: başarılıysa Value; değilse ErrorKey (Texts anahtarı). İstemci istisna fırlatmaz.</summary>
 public sealed record ApiResult<T>(T? Value, string? ErrorKey, HttpStatusCode? Status = null)

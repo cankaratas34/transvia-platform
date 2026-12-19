@@ -28,6 +28,10 @@
             <p class="cr-pickup">@ctx["food.courier.badge"]</p>
             <p class="cr-addr" data-food-restaurant @(d.GoToRestaurant ? "data-food-goto" : null)><small class="cr-lbl">@ctx["food.map.restaurant"]</small>@d.Restaurant, @d.RestaurantAddress</p>
             <p class="cr-addr lg" data-food-address><small class="cr-lbl">@ctx["food.map.address"]</small>@d.AddressLine</p>
+            @if (d.CustomerPhone is { } phone)
+            {
+                <p class="cr-meta" data-phone><a href="tel:@(new string(phone.Where(ch => char.IsAsciiDigit(ch) || ch == '+').ToArray()))">@phone</a></p>
+            }
         }
         else
         {

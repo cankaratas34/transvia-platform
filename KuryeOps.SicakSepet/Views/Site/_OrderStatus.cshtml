@@ -1,4 +1,5 @@
 @model OrderPage
+@inject Microsoft.Extensions.Options.IOptions<KuryeOps.SicakSepet.Services.TransviaOptions> Transvia
 @{
     var t = new T(Context);
     var o = Model.Order;
@@ -35,4 +36,8 @@
         <p class="mut">@t["order.eta_note"]</p>
     }
     <p>@t["order.courier"]: <b>@(o.CourierFirstName ?? t["order.courier_none"])</b></p>
+    @if (KuryeOps.SicakSepet.Services.TransviaOptions.IsLive(o.Status) && Transvia.Value.TrackingUrl(o.TrackingToken) is { } live)
+    {
+        <p><a class="btn" href="@live" target="_blank" rel="noopener" data-live-track>@t["order.live"]</a></p>
+    }
 </div>

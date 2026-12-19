@@ -20,7 +20,7 @@
         <h2>@t["order.address"]</h2>
         <p>@o.AddressLine</p>
         <p class="mut">@o.Neighborhood, @o.District</p>
-        <p>@t["order.phone"]: @o.Phone</p>
+        <p data-phone>@t["order.phone"]: @(o.PhoneDisplay ?? o.Phone)</p>
     </div>
 </section>
 <section class="card">

@@ -28,11 +28,16 @@ public class SicakSepetTests
             [new MenuItem(3, "Urfa kebap", 400)]);
         public readonly List<(string Email, string Code, int Hood, string Line)> Placed = [];
         public string? PlaceError;
+        public string OrderStatus = "PickedUp";
+        public string? Token = "tok-ym-80001";
+        public string CustomerLine = "Moda Cd. No: 18";
         public bool Ready => true;
 
+        // API ham telefonu ve Transvia'nın biçimlediği PhoneDisplay'i döner (madde 19).
         public Task<ApiResult<Customer>> CustomerAsync(string email, CancellationToken ct = default) =>
             Task.FromResult(email == "elif@sicak-sepet.example"
-                ? new ApiResult<Customer>(new Customer(email, "Elif Akın", "+905320000101", "Anadolu", 10, "Kadıköy", "Moda", "Moda Cd. No: 18"), null)
+                ? new ApiResult<Customer>(new Customer(email, "Elif Akın", "+905320000101", "Anadolu", 10, "Kadıköy", "Moda", CustomerLine,
+                    KuryeOps.Web.Services.PhoneFormat.Display("+905320000101")), null)
                 : new ApiResult<Customer>(null, "order.not_found", HttpStatusCode.NotFound));
 
         public Task<ApiResult<List<District>>> DistrictsAsync(CancellationToken ct = default) => Task.FromResult(new ApiResult<List<District>>(
@@ -54,14 +59,24 @@ public class SicakSepetTests
             return Task.FromResult(new ApiResult<string>("YM-80001", null));
         }
 
+        // Sipariş sayfası verilen siparişin adresini gösterir (madde 14): son verilen sipariş varsa onun mahallesi ve açık adresi.
         public Task<ApiResult<FoodOrder>> OrderAsync(string trackingNo, string email, CancellationToken ct = default) =>
             Task.FromResult(trackingNo == "YM-80001" && email == "elif@sicak-sepet.example"
-                ? new ApiResult<FoodOrder>(new FoodOrder("YM-80001", "PickedUp", 4, "YR-A01", "Közcü", "Göztepe, Kadıköy", "Kadıköy", "Moda", "Moda Cd. No: 18",
-                    "+905320000101", "Yusuf", new DateTime(2026, 12, 19, 12, 0, 0), new DateTime(2026, 12, 19, 12, 45, 0), null, null, 475, [new OrderLine("Adana kebap", 1, 420)]), null)
+                ? new ApiResult<FoodOrder>(Order(), null)
                 : new ApiResult<FoodOrder>(null, "order.not_found", HttpStatusCode.NotFound));
 
+        private FoodOrder Order()
+        {
+            var last = Placed.LastOrDefault();
+            var hood = last.Hood == 11 ? "Göztepe" : "Moda";
+            return new FoodOrder("YM-80001", OrderStatus, OrderStatus == "Delivered" ? 6 : 4, "YR-A01", "Közcü", "Göztepe, Kadıköy", "Kadıköy", hood,
+                last.Line ?? "Moda Cd. No: 18", "+905320000101", "Yusuf", new DateTime(2026, 12, 19, 12, 0, 0), new DateTime(2026, 12, 19, 12, 45, 0),
+                OrderStatus == "Delivered" ? new DateTime(2026, 12, 19, 12, 40, 0) : null, null, 475, [new OrderLine("Adana kebap", 1, 420)],
+                null, Token, KuryeOps.Web.Services.PhoneFormat.Display("+905320000101"));
+        }
+
         public Task<ApiResult<List<FoodOrder>>> OrdersAsync(string email, CancellationToken ct = default) =>
-            Task.FromResult(new ApiResult<List<FoodOrder>>([], null));
+            Task.FromResult(new ApiResult<List<FoodOrder>>([Order()], null));
     }
 
     private sealed class Site(HttpClient client, FakeFood food)
@@ -93,13 +108,15 @@ public class SicakSepetTests
             PostAsync("/giris", "/giris", new() { ["Email"] = "elif@sicak-sepet.example", ["Password"] = password });
     }
 
-    private static async Task<Site> Start()
+    private static async Task<Site> Start(Action<FakeFood>? setup = null, string? publicBaseUrl = "http://transvia.test")
     {
         var food = new FakeFood();
+        setup?.Invoke(food);
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development", ApplicationName = typeof(SiteController).Assembly.GetName().Name });
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Seed:DemoPassword"] = Password });
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Seed:DemoPassword"] = Password, ["Transvia:PublicBaseUrl"] = publicBaseUrl });
+        builder.Services.Configure<TransviaOptions>(builder.Configuration.GetSection(TransviaOptions.Section));
         builder.Services.AddControllersWithViews().AddApplicationPart(typeof(SiteController).Assembly);
         builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
             o.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
@@ -189,7 +206,7 @@ public class SicakSepetTests
         Assert.Contains("Siparişi aldı", page);
         Assert.Contains("Yusuf", page);
         Assert.Contains("yaklaşık 12:45", page);
-        Assert.Contains("905320000101", page);
+        Assert.Contains("+90 532 000 01 01", WebUtility.HtmlDecode(page));   // madde 19: ekran biçimi ('+' HTML'de &#x2B;)
         Assert.Contains("data-refresh=\"/siparis/YM-80001?parca=true\"", page);
         var (_, part, _) = await s.GetAsync("/siparis/YM-80001?parca=true");
         Assert.DoesNotContain("<html", part);
@@ -293,4 +310,110 @@ public class SicakSepetTests
         public string ContentRootPath { get; set; } = root;
         public string EnvironmentName { get; set; } = "Development";
     }
+
+    // ------------------------------------------------------------------ yemek düzeltme faz 4
+
+    [Fact]
+    public async Task Changing_The_Neighbourhood_Needs_A_New_Street_And_The_Order_Shows_It()
+    {
+        var s = await Start();
+        await s.LoginAsync();
+        var (_, page, _) = await s.GetAsync("/adres");
+        Assert.Contains("data-saved=\"10\"", page);                       // istemci: kayıtlı mahalle
+        Assert.Contains("street.value = changed ? '' :", page);          // mahalle değişince açık adres boşalır
+        Assert.Contains("Mahalle değişti. Bu mahalledeki açık adresi yazın.", page);
+
+        // Sunucu: mahalle değişti, açık adres eskisi → kaydedilmez.
+        var (stale, staleHtml, _) = await s.PostAsync("/adres", "/adres", new() { ["hood"] = "11", ["street"] = "Moda Cd. No: 18" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, stale);
+        Assert.Contains("Mahalle değişti ama açık adres eskisiyle aynı", staleHtml);
+        var (empty, _, _) = await s.PostAsync("/adres", "/adres", new() { ["hood"] = "11", ["street"] = "" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, empty);
+
+        Assert.Equal(HttpStatusCode.Redirect, (await s.PostAsync("/adres", "/adres", new() { ["hood"] = "11", ["street"] = "Fahrettin Kerim Gökay Cd. 5" })).Status);
+        await s.PostAsync("/restoran/YR-A01", "/sepet/ekle", new() { ["code"] = "YR-A01", ["item"] = "1", ["qty"] = "1" });
+        Assert.Equal(HttpStatusCode.Redirect, (await s.PostAsync("/sepet", "/sepet/siparis", new())).Status);
+        Assert.Equal((11, "Fahrettin Kerim Gökay Cd. 5"), (s.Food.Placed.Single().Hood, s.Food.Placed.Single().Line));
+        var (_, order, _) = await s.GetAsync("/siparis/YM-80001");
+        Assert.Contains("Fahrettin Kerim Gökay Cd. 5", order);
+        Assert.Contains("Göztepe, Kadıköy", order);
+        Assert.DoesNotContain("Moda Cd. No: 18", order);
+    }
+
+    [Fact]
+    public async Task Empty_Street_Blocks_The_Order_On_The_Server()
+    {
+        var s = await Start(f => f.CustomerLine = "");
+        await s.LoginAsync();
+        await s.PostAsync("/restoran/YR-A01", "/sepet/ekle", new() { ["code"] = "YR-A01", ["item"] = "1", ["qty"] = "1" });
+        var (status, _, res) = await s.PostAsync("/sepet", "/sepet/siparis", new());
+        Assert.Equal(HttpStatusCode.Redirect, status);
+        Assert.Equal("/adres", res.Headers.Location!.ToString());
+        Assert.Empty(s.Food.Placed);
+        Assert.Contains("Açık adres boş. Adresi yazıp kaydedin, sonra siparişi verin.", (await s.GetAsync("/adres")).Html);
+    }
+
+    [Fact]
+    public async Task Phone_Is_Shown_As_Plus_90_On_The_Order_Page_And_The_List()
+    {
+        var s = await Start();
+        await s.LoginAsync();
+        var (_, order, _) = await s.GetAsync("/siparis/YM-80001");
+        Assert.Contains("Telefon: +90 532 000 01 01", WebUtility.HtmlDecode(order));
+        var (_, list, _) = await s.GetAsync("/siparislerim");
+        Assert.Contains("+90 532 000 01 01", WebUtility.HtmlDecode(list));
+    }
+
+    [Fact]
+    public async Task Tracking_Box_Placeholder_Is_A_Showcase_Number()
+    {
+        var s = await Start();
+        await s.LoginAsync();
+        Assert.Contains("placeholder=\"YM-70004\"", (await s.GetAsync("/")).Html);
+    }
+
+    [Theory]
+    [InlineData("CourierAssigned", true)]
+    [InlineData("PickedUp", true)]
+    [InlineData("OnTheWay", true)]
+    [InlineData("Received", false)]
+    [InlineData("Preparing", false)]
+    [InlineData("Delivered", false)]
+    [InlineData("Cancelled", false)]
+    public async Task Live_Map_Link_Only_While_The_Courier_Is_On_It(string status, bool shown)
+    {
+        var s = await Start(f => f.OrderStatus = status);
+        await s.LoginAsync();
+        var (_, part, _) = await s.GetAsync("/siparis/YM-80001?parca=true");
+        const string link = "<a class=\"btn\" href=\"http://transvia.test/t/tok-ym-80001\" target=\"_blank\" rel=\"noopener\" data-live-track>Haritada canlı takip et</a>";
+        if (shown) Assert.Contains(link, part); else Assert.DoesNotContain("data-live-track", part);
+    }
+
+    [Fact]
+    public async Task Live_Map_Link_Needs_The_Public_Address_Setting()
+    {
+        var s = await Start(publicBaseUrl: "");
+        await s.LoginAsync();
+        Assert.DoesNotContain("data-live-track", (await s.GetAsync("/siparis/YM-80001")).Html);
+        Assert.Null(new TransviaOptions { PublicBaseUrl = "http://x" }.TrackingUrl(null));
+        Assert.Equal("http://x/t/a%2Fb", new TransviaOptions { PublicBaseUrl = "http://x/" }.TrackingUrl("a/b"));
+
+        // Yerel varsayılan appsettings.json'da, kodda adres yok.
+        var root = Path.GetDirectoryName(Site_Root())!;
+        var settings = File.ReadAllText(Path.Combine(root, "KuryeOps.SicakSepet", "appsettings.json"));
+        Assert.Contains("\"PublicBaseUrl\": \"http://localhost:5005\"", settings);
+        var code = File.ReadAllText(Path.Combine(root, "KuryeOps.SicakSepet", "Services", "TransviaFoodClient.cs"));
+        Assert.DoesNotContain("localhost", code);
+    }
+
+    [Fact]
+    public async Task English_Live_Link_Text()
+    {
+        var s = await Start();
+        await s.LoginAsync();
+        await s.GetAsync("/dil/en");
+        Assert.Contains(">Track live on map</a>", (await s.GetAsync("/siparis/YM-80001")).Html);
+    }
+
+    private static string Site_Root() => KuryeOps.Tests.Site.SiteFiles.Root;
 }

@@ -17,10 +17,11 @@ public static class FoodTabs
 public sealed record FoodRestaurantOption(string Code, string Name, string Side, int PrepMinutes);
 
 public sealed record FoodIncomingRow(string TrackingNo, string RestaurantName, string CustomerName, string District, string Neighborhood,
-    string Items, decimal Total, DateTime CreatedAt, int ElapsedMinutes, int DefaultPrep);
+    string Items, decimal Total, DateTime CreatedAt, int ElapsedMinutes, int DefaultPrep, string? Phone = null);
 
 public sealed record FoodActiveRow(string TrackingNo, string RestaurantName, string Status, string District, string? CourierName,
-    double? CourierKm, bool Searching, DateTime? PromisedAt, bool Late, int? PrepMinutes, DateTime? AcceptedAt, int? EtaMinutes = null);
+    double? CourierKm, bool Searching, DateTime? PromisedAt, bool Late, int? PrepMinutes, DateTime? AcceptedAt, int? EtaMinutes = null,
+    string? Phone = null);
 
 public sealed record FoodHistoryRow(string TrackingNo, DateTime CreatedAt, string RestaurantName, string District, string CustomerName,
     string Status, DateTime? DeliveredAt, decimal Total, bool Late, string? CancelReason);
@@ -77,12 +78,12 @@ public sealed class FoodBoardService(KuryeOpsDbContext db, TimeProvider clock, F
                 .Select(f => new
                 {
                     f.TrackingNo, f.Restaurant.RestaurantName, f.FoodCustomer.FullName, District = f.FoodNeighborhood.FoodDistrict.DistrictName,
-                    Hood = f.FoodNeighborhood.NeighborhoodName, f.TotalAmount, f.CreatedAt, f.Restaurant.PrepMinutes,
+                    Hood = f.FoodNeighborhood.NeighborhoodName, f.TotalAmount, f.CreatedAt, f.Restaurant.PrepMinutes, f.FoodCustomer.Phone,
                     Items = f.FoodOrderItems.OrderBy(i => i.FoodOrderItemId).Select(i => new { i.Quantity, i.ItemName }).ToList()
                 }).ToListAsync(ct);
             incoming = rows.Select(r => new FoodIncomingRow(r.TrackingNo, r.RestaurantName, r.FullName, r.District, r.Hood,
                 string.Join(", ", r.Items.Select(i => $"{i.Quantity}× {i.ItemName}")), r.TotalAmount, r.CreatedAt,
-                Math.Max(0, (int)(now - r.CreatedAt).TotalMinutes), FoodPrep.Round(r.PrepMinutes))).ToList();
+                Math.Max(0, (int)(now - r.CreatedAt).TotalMinutes), FoodPrep.Round(r.PrepMinutes), PhoneFormat.Display(r.Phone))).ToList();
         }
         else if (tab == FoodTabs.Active)
         {
@@ -91,7 +92,7 @@ public sealed class FoodBoardService(KuryeOpsDbContext db, TimeProvider clock, F
                 {
                     f.FoodOrderId, f.TrackingNo, f.Restaurant.RestaurantName, f.Status, District = f.FoodNeighborhood.FoodDistrict.DistrictName,
                     f.FoodCourierId, Courier = f.FoodCourier != null ? f.FoodCourier.Courier.FullName : null, f.PromisedAt, f.PrepMinutes, f.AcceptedAt,
-                    RLat = f.Restaurant.Lat, RLng = f.Restaurant.Lng
+                    RLat = f.Restaurant.Lat, RLng = f.Restaurant.Lng, f.FoodCustomer.Phone
                 }).ToListAsync(ct);
             // Kuryenin kapıya kalan yolu ve süresi: takip sayfası ve kurye ekranıyla aynı hesap (FoodLiveService).
             var states = await (live ?? new FoodLiveService(db, clock)).ForFoodOrdersAsync(rows.Select(r => r.FoodOrderId).ToList(), ct);
@@ -101,7 +102,7 @@ public sealed class FoodBoardService(KuryeOpsDbContext db, TimeProvider clock, F
                 double? km = r.FoodCourierId is not null && st?.RemainingKm is { } rk ? Math.Round(rk, 1) : null;
                 return new FoodActiveRow(r.TrackingNo, r.RestaurantName, r.Status, r.District, r.Courier, km,
                     r.Status == FoodStatuses.Preparing && r.FoodCourierId is null, r.PromisedAt, r.PromisedAt < now, r.PrepMinutes, r.AcceptedAt,
-                    st?.EtaMinutes);
+                    st?.EtaMinutes, PhoneFormat.Display(r.Phone));
             }).ToList();
         }
         else

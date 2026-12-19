@@ -57,7 +57,7 @@ public sealed class SiteController(ITransviaFood api, DemoLogin login) : Control
         }
         var c = customer.Value!;
         HttpContext.Session.Clear();
-        HttpContext.Session.SetShopper(new Shopper(c.Email, c.FullName, c.Phone, c.Side, c.NeighborhoodId, c.District, c.Neighborhood, c.AddressLine));
+        HttpContext.Session.SetShopper(new Shopper(c.Email, c.FullName, c.Phone, c.Side, c.NeighborhoodId, c.District, c.Neighborhood, c.AddressLine, c.PhoneDisplay));
         return LocalRedirect(input.Return is { Length: > 0 } r && Url.IsLocalUrl(r) ? r : "/");
     }
 
@@ -136,6 +136,12 @@ public sealed class SiteController(ITransviaFood api, DemoLogin login) : Control
             Response.StatusCode = StatusCodes.Status422UnprocessableEntity;
             return View("Address", new AddressPage(Me!, d.Value ?? [], d.ErrorKey ?? "address.bad"));
         }
+        // Madde 14: mahalle değişti ama açık adres eskisiyle aynı kaldıysa kaydedilmez (istemcide alan zaten boşalır).
+        if (hood != Me!.NeighborhoodId && string.Equals(street, Me.AddressLine?.Trim(), StringComparison.Ordinal))
+        {
+            Response.StatusCode = StatusCodes.Status422UnprocessableEntity;
+            return View("Address", new AddressPage(Me with { NeighborhoodId = hood, AddressLine = "" }, d.Value ?? [], "address.street_stale"));
+        }
         var me = Me!;
         var name = district.Neighborhoods.First(n => n.Id == hood).Name;
         if (district.Side != me.Side)
@@ -168,6 +174,12 @@ public sealed class SiteController(ITransviaFood api, DemoLogin login) : Control
         var me = Me!;
         var cart = HttpContext.Session.Cart();
         if (cart.RestaurantCode is null || cart.Lines.Count == 0) return Redirect("/sepet");
+        // Açık adres boşsa sipariş verilmez; adres sayfasına gidilir (API de reddeder).
+        if (string.IsNullOrWhiteSpace(me.AddressLine))
+        {
+            Flash("address.street_required", "warn");
+            return Redirect("/adres");
+        }
         if (cart.Missing > 0)
         {
             Response.StatusCode = StatusCodes.Status422UnprocessableEntity;

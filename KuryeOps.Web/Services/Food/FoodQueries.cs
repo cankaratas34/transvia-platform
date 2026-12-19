@@ -10,12 +10,20 @@ public sealed record FoodMenuItemDto(int Id, string Name, decimal Price);
 public sealed record FoodRestaurantDto(string Code, string Name, string Side, string District, string Neighborhood, string Cuisine,
     int PrepMinutes, decimal MinBasket, IReadOnlyList<FoodMenuItemDto>? Menu);
 public sealed record FoodCustomerDto(string Email, string FullName, string Phone, string Side, int NeighborhoodId, string District,
-    string Neighborhood, string AddressLine);
+    string Neighborhood, string AddressLine)
+{
+    /// <summary>Ekran biçimi ("+90 532 000 01 01"); Phone ham kalır.</summary>
+    public string? PhoneDisplay => PhoneFormat.Display(Phone);
+}
 public sealed record FoodOrderLineDto(string Name, int Quantity, decimal UnitPrice);
 public sealed record FoodOrderDto(string TrackingNo, string Status, int Step, string RestaurantCode, string RestaurantName,
     string RestaurantAddress, string District, string Neighborhood, string AddressLine, string Phone, string? CourierFirstName,
     DateTime CreatedAt, DateTime? PromisedAt, DateTime? DeliveredAt, string? CancelReason, decimal Total, IReadOnlyList<FoodOrderLineDto> Items,
-    int? EtaMinutes = null, string? TrackingToken = null);
+    int? EtaMinutes = null, string? TrackingToken = null)
+{
+    /// <summary>Ekran biçimi ("+90 532 000 01 01"); Phone ham kalır.</summary>
+    public string? PhoneDisplay => PhoneFormat.Display(Phone);
+}
 
 /// <summary>
 /// Sıcak Sepet sitesinin okuduğu veriler (yemek API'si). Hepsi firmaya bağlıdır: anahtarın firmasının restoranları dışında

@@ -76,7 +76,7 @@
                     {
                         <tr class="@(o.TrackingNo == highlight ? "fd-hl" : "")" data-food-no="@o.TrackingNo">
                             <td class="num" data-label="@tx["food.col.no"]">@o.TrackingNo<div class="fd-items">@o.RestaurantName</div></td>
-                            <td data-label="@tx["food.col.customer"]">@o.CustomerName</td>
+                            <td data-label="@tx["food.col.customer"]">@o.CustomerName@if (o.Phone is { } ph) { <div class="fd-items" data-phone>@ph</div> }</td>
                             <td data-label="@tx["food.col.district"]">@o.District<div class="fd-items">@o.Neighborhood</div></td>
                             <td data-label="@tx["food.col.items"]"><span class="fd-items">@o.Items</span><div>@Money(o.Total)</div></td>
                             <td class="num" data-label="@tx["food.col.elapsed"]">@tx.F("food.minutes", o.ElapsedMinutes)</td>
@@ -127,7 +127,7 @@
                             </td>
                             <td data-label="@tx["food.col.courier"]">@(o.CourierName ?? "-")</td>
                             <td class="num" data-label="@tx["food.col.distance"]">@(o.CourierKm is { } km ? km.ToString("0.0", tx.Culture) + " km" : "-")@if (o.EtaMinutes is { } em) { <div class="fd-items">@tx.F("food.courier.eta", em)</div> }</td>
-                            <td data-label="@tx["food.col.district"]">@o.District</td>
+                            <td data-label="@tx["food.col.district"]">@o.District@if (o.Phone is { } ph) { <div class="fd-items" data-phone>@ph</div> }</td>
                             <td class="num" data-label="@tx["food.col.promised"]">@(o.PromisedAt?.ToString("HH:mm") ?? "-") @if (o.Late) { <span class="fd-chip bad">@tx["food.late"]</span> }</td>
                             @if (behalf)
                             {

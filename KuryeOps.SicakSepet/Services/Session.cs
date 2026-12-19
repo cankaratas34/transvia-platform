@@ -5,7 +5,8 @@ using System.Text.Json;
 namespace KuryeOps.SicakSepet.Services;
 
 /// <summary>Girişli müşteri ve seçili teslimat adresi (oturumda). Telefon ve adres yalnızca müşterinin kendisine gösterilir.</summary>
-public sealed record Shopper(string Email, string FullName, string Phone, string Side, int NeighborhoodId, string District, string Neighborhood, string AddressLine);
+public sealed record Shopper(string Email, string FullName, string Phone, string Side, int NeighborhoodId, string District, string Neighborhood, string AddressLine,
+    string? PhoneDisplay = null);
 
 public sealed record CartLine(int MenuItemId, string Name, decimal Price, int Quantity);
 

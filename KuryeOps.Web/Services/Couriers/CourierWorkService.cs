@@ -217,6 +217,7 @@ public sealed class CourierWorkService(
         public decimal? RestLat { get; init; }
         public decimal? RestLng { get; init; }
         public int? PrepMinutes { get; init; }
+        public string? FoodPhone { get; init; }
     }
 
     private IQueryable<Row> Rows(int courierId) => db.Deliveries.AsNoTracking()
@@ -245,7 +246,9 @@ public sealed class CourierWorkService(
                 ? d.Order.FoodOrder.Restaurant.FoodNeighborhood.NeighborhoodName + ", " + d.Order.FoodOrder.Restaurant.FoodNeighborhood.FoodDistrict.DistrictName : null,
             RestLat = d.Order.FoodOrder != null ? (decimal?)d.Order.FoodOrder.Restaurant.Lat : null,
             RestLng = d.Order.FoodOrder != null ? (decimal?)d.Order.FoodOrder.Restaurant.Lng : null,
-            PrepMinutes = d.Order.FoodOrder != null ? d.Order.FoodOrder.PrepMinutes : null
+            PrepMinutes = d.Order.FoodOrder != null ? d.Order.FoodOrder.PrepMinutes : null,
+            // Yemek siparişinde kurye müşteriyi arayabilir (madde 19); kargo kartında telefon yok.
+            FoodPhone = d.Order.FoodOrder != null ? d.Order.FoodOrder.FoodCustomer.Phone : null
         });
 
     private static GeoPoint Destination(Row r) => new((double)r.Lat, (double)r.Lng);
@@ -291,7 +294,8 @@ public sealed class CourierWorkService(
             r.DeliveryId, r.OrderNo, r.Status, DeliveryStatuses.DisplayName(r.Status),
             TrackingService.ShortName(r.CustomerName), r.ZoneName, r.AddressLine,
             km, eta, r.PromisedAt, Late: r.PromisedAt is { } p && SlaEvaluator.IsOverdue(now, p),
-            FoodNo: r.FoodNo, Restaurant: r.RestaurantName, RestaurantAddress: r.RestaurantAddress, PrepMinutes: r.PrepMinutes);
+            FoodNo: r.FoodNo, Restaurant: r.RestaurantName, RestaurantAddress: r.RestaurantAddress, PrepMinutes: r.PrepMinutes,
+            CustomerPhone: PhoneFormat.Display(r.FoodPhone));
     }
 
     private async Task FreeIfIdleAsync(int courierId, CancellationToken ct)

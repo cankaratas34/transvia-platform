@@ -18,7 +18,8 @@ public sealed record CourierDeliveryVm(
     string? FoodNo = null,
     string? Restaurant = null,
     string? RestaurantAddress = null,
-    int? PrepMinutes = null)
+    int? PrepMinutes = null,
+    string? CustomerPhone = null)
 {
     /// <summary>Ekrandaki numara: yemek siparişinde YM-, diğerlerinde KO-.</summary>
     public string DisplayNo => Food.OrderNumbers.DisplayOrderNumber(OrderNo, FoodNo);

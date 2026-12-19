@@ -3,7 +3,10 @@
 .visually-hidden, .visually-hidden-focusable:not(:focus):not(:focus-within) {
   position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important;
   overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
-.cr { --nav-h: 76px; min-height: 100dvh; padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom)); }
+/* Alt boşluk = alt menünün kapladığı yükseklik (kendisi + alttaki 12 px aralık) + güvenli alan: son satır menünün altında kalmaz. */
+.cr { --nav-h: 76px; --nav-gap: 12px; --nav-space: calc(var(--nav-h) + var(--nav-gap) + env(safe-area-inset-bottom));
+  min-height: 100dvh; padding-bottom: calc(var(--nav-space) + var(--nav-gap)); }
+.cr-sheet:last-child, .cr-page > :last-child { margin-bottom: 0; }
 .cr-top { position: sticky; top: 0; z-index: 900; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: calc(12px + env(safe-area-inset-top)) 18px 12px; background: linear-gradient(var(--bg) 60%, transparent); }
 .cr-top .brand { font-size: var(--fs-xl); }
@@ -67,8 +70,8 @@
 .cr-events time { color: var(--mut); font-variant-numeric: tabular-nums; }
 
 /* alt gezinme */
-.cr-nav { position: fixed; z-index: 1000; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom));
-  width: min(536px, calc(100% - 24px)); height: var(--nav-h); display: grid; grid-template-columns: 1fr 1.3fr 1fr; padding: 6px; border-radius: var(--r); background: var(--glass-strong); }
+.cr-nav { position: fixed; z-index: 1000; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-gap) + env(safe-area-inset-bottom));
+  width: min(536px, calc(100% - 24px)); height: var(--nav-h); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px; border-radius: var(--r); background: var(--glass-strong); }
 .cr-nav > a, .cr-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; height: 100%;
   min-height: 44px; border: 0; border-radius: var(--r-2xl); background: transparent; color: var(--mut); text-decoration: none; font-size: var(--fs-xs); }
 .cr-nav form { margin: 0; }

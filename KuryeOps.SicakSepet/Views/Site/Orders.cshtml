@@ -4,6 +4,7 @@
     ViewData["Title"] = t["orders.title"];
 }
 <h1>@t["orders.title"]</h1>
+<p class="mut" data-phone>@t["order.phone"]: @(Model.Shopper.PhoneDisplay ?? Model.Shopper.Phone)</p>
 @if (Model.ErrorKey is { } err)
 {
     <p class="flash bad" role="alert">@t[err]</p>

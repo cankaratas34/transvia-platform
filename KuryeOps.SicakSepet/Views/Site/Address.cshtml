@@ -13,7 +13,7 @@
     <form method="post" action="/adres" class="form">
         @Html.AntiForgeryToken()
         <label for="hood">@t["address.hood"]</label>
-        <select id="hood" name="hood" required>
+        <select id="hood" name="hood" required data-saved="@Model.Shopper.NeighborhoodId">
             @foreach (var side in Model.Districts.GroupBy(d => d.Side))
             {
                 foreach (var d in side)
@@ -28,8 +28,25 @@
             }
         </select>
         <label for="street">@t["address.street"]</label>
-        <input id="street" name="street" value="@Model.Shopper.AddressLine" maxlength="200" required aria-describedby="street-hint" />
+        <input id="street" name="street" value="@Model.Shopper.AddressLine" data-saved="@Model.Shopper.AddressLine" maxlength="200" required aria-describedby="street-hint street-cleared" />
         <small id="street-hint" class="mut">@t["address.street_hint"]</small>
+        <small id="street-cleared" class="mut" hidden role="status">@t["address.street_cleared"]</small>
         <button type="submit" class="btn">@t["address.save"]</button>
     </form>
 </section>
+@section Scripts {
+    <script>
+        // Mahalle kayıtlı olandan farklıysa açık adres boşalır: eski sokak yeni mahalleye taşınmaz. Boşken form gönderilmez (required);
+        // sunucu da aynı kuralı uygular. Kayıtlı mahalleye dönülürse kayıtlı adres geri gelir.
+        (function () {
+            var hood = document.getElementById('hood'), street = document.getElementById('street'), note = document.getElementById('street-cleared');
+            if (!hood || !street) return;
+            hood.addEventListener('change', function () {
+                var changed = hood.value !== hood.getAttribute('data-saved');
+                street.value = changed ? '' : street.getAttribute('data-saved');
+                note.hidden = !changed;
+                if (changed) street.focus();
+            });
+        })();
+    </script>
+}
