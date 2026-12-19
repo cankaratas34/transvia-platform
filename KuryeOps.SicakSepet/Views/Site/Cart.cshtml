@@ -1,0 +1,57 @@
+@model CartPage
+@{
+    var t = new T(Context);
+    ViewData["Title"] = t["cart.title"];
+    var c = Model.Cart;
+}
+<h1>@t["cart.title"]</h1>
+@if (Model.ErrorKey is { } err)
+{
+    <p class="flash bad" role="alert">@t[err]</p>
+}
+@if (c.Count == 0)
+{
+    <p class="mut">@t["cart.empty"]</p>
+    <p><a class="btn" href="/">@t["nav.restaurants"]</a></p>
+}
+else
+{
+    <section class="card">
+        <h2><a href="/restoran/@c.RestaurantCode">@c.RestaurantName</a></h2>
+        <ul class="menu-list">
+            @foreach (var l in c.Lines)
+            {
+                <li class="menu-item">
+                    <span class="menu-name">@l.Name</span>
+                    <span class="menu-price">@t.Money(l.Price * l.Quantity)</span>
+                    <form method="post" action="/sepet/guncelle" class="add">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="item" value="@l.MenuItemId" />
+                        <label for="c-@l.MenuItemId" class="sr">@t["menu.qty"]: @l.Name</label>
+                        <input id="c-@l.MenuItemId" name="qty" type="number" min="0" max="20" value="@l.Quantity" />
+                        <button type="submit" class="btn small ghost">@t["cart.update"]</button>
+                    </form>
+                </li>
+            }
+        </ul>
+        <p class="total">@t["cart.total"] <b>@t.Money(c.Total)</b></p>
+        @if (c.Missing > 0)
+        {
+            <p class="flash warn" role="status">@t.F("cart.below_min", t.Money(c.MinBasket), t.Money(c.Missing))</p>
+        }
+        <p class="mut">@t.F("cart.deliver_to", $"{Model.Shopper.AddressLine}, {Model.Shopper.Neighborhood}, {Model.Shopper.District}")</p>
+        <p class="note">@t["cart.payment"]</p>
+        <form method="post" action="/sepet/siparis">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn" disabled="@(c.Missing > 0)" data-once>@t["cart.place"]</button>
+        </form>
+    </section>
+}
+@section Scripts {
+    <script>
+        // Çift tıklamada ikinci gönderim olmasın.
+        document.querySelectorAll('form button[data-once]').forEach(function (b) {
+            b.form.addEventListener('submit', function () { b.disabled = true; });
+        });
+    </script>
+}

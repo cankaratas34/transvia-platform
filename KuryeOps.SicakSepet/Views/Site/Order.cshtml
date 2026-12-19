@@ -1,0 +1,52 @@
+@model OrderPage
+@{
+    var t = new T(Context);
+    var o = Model.Order;
+    ViewData["Title"] = t.F("order.title", o.TrackingNo);
+    var open = o.Status is not ("Delivered" or "Cancelled");
+}
+<h1>@t.F("order.title", o.TrackingNo)</h1>
+<section class="card" id="durum" data-refresh="@(open ? "/siparis/" + o.TrackingNo + "?parca=true" : null)">
+    <partial name="_OrderStatus" model="Model" />
+</section>
+@if (open) { <p class="mut">@t["order.refresh_note"]</p> }
+<section class="card two">
+    <div>
+        <h2>@t["order.restaurant"]</h2>
+        <p><a href="/restoran/@o.RestaurantCode">@o.RestaurantName</a></p>
+        <p class="mut">@o.RestaurantAddress</p>
+    </div>
+    <div>
+        <h2>@t["order.address"]</h2>
+        <p>@o.AddressLine</p>
+        <p class="mut">@o.Neighborhood, @o.District</p>
+        <p>@t["order.phone"]: @o.Phone</p>
+    </div>
+</section>
+<section class="card">
+    <h2>@t["order.items"]</h2>
+    <ul class="menu-list">
+        @foreach (var l in o.Items)
+        {
+            <li class="menu-item"><span class="menu-name">@l.Quantity × @l.Name</span><span class="menu-price">@t.Money(l.UnitPrice * l.Quantity)</span></li>
+        }
+    </ul>
+    <p class="total">@t["cart.total"] <b>@t.Money(o.Total)</b></p>
+    <p class="note">@t["cart.payment"]</p>
+</section>
+@section Scripts {
+    <script>
+        // Durum bölümü 10 sn'de bir yenilenir; sayfa yeniden yüklenmez, odak kaybolmaz.
+        (function () {
+            var box = document.getElementById('durum');
+            var url = box && box.getAttribute('data-refresh');
+            if (!url) return;
+            setInterval(function () {
+                fetch(url, { headers: { 'X-Requested-With': 'fetch' } })
+                    .then(function (r) { return r.ok ? r.text() : null; })
+                    .then(function (html) { if (html) box.innerHTML = html; })
+                    .catch(function () { });
+            }, 10000);
+        })();
+    </script>
+}

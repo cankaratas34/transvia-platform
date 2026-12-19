@@ -1,0 +1,35 @@
+@model AddressPage
+@{
+    var t = new T(Context);
+    ViewData["Title"] = t["address.title"];
+}
+<section class="card narrow">
+    <h1>@t["address.title"]</h1>
+    <p class="lead">@t["address.lead"]</p>
+    @if (Model.ErrorKey is { } err)
+    {
+        <p class="flash bad" role="alert">@t[err]</p>
+    }
+    <form method="post" action="/adres" class="form">
+        @Html.AntiForgeryToken()
+        <label for="hood">@t["address.hood"]</label>
+        <select id="hood" name="hood" required>
+            @foreach (var side in Model.Districts.GroupBy(d => d.Side))
+            {
+                foreach (var d in side)
+                {
+                    <optgroup label="@d.Name · @t["side." + d.Side]">
+                        @foreach (var n in d.Neighborhoods)
+                        {
+                            <option value="@n.Id" selected="@(n.Id == Model.Shopper.NeighborhoodId)">@n.Name</option>
+                        }
+                    </optgroup>
+                }
+            }
+        </select>
+        <label for="street">@t["address.street"]</label>
+        <input id="street" name="street" value="@Model.Shopper.AddressLine" maxlength="200" required aria-describedby="street-hint" />
+        <small id="street-hint" class="mut">@t["address.street_hint"]</small>
+        <button type="submit" class="btn">@t["address.save"]</button>
+    </form>
+</section>

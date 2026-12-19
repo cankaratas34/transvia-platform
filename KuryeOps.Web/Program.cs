@@ -190,6 +190,7 @@ builder.Services.AddHostedService<UnassignedRetryService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodOrderService>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodQueries>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodBoardService>();
+builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodSiteProvisioner>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Orders.IOrderTransitionObserver, KuryeOps.Web.Services.Food.FoodOrderSync>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.IFoodAccess, KuryeOps.Web.Services.Food.FoodAccess>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Food.FoodSeedLoader>();

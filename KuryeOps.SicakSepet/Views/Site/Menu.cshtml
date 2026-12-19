@@ -1,0 +1,32 @@
+@model MenuPage
+@{
+    var t = new T(Context);
+    var r = Model.Restaurant;
+    ViewData["Title"] = r.Name;
+}
+<p><a href="/">‹ @t["menu.back"]</a></p>
+<section class="card">
+    <h1>@r.Name</h1>
+    <p class="mut">@t.Cuisine(r.Cuisine) · @r.Neighborhood, @r.District · @t.F("list.prep", r.PrepMinutes) · @t.F("list.min", t.Money(r.MinBasket))</p>
+</section>
+<ul class="menu-list" id="menu">
+    @foreach (var m in r.Menu ?? [])
+    {
+        <li class="menu-item">
+            <span class="menu-name">@m.Name</span>
+            <span class="menu-price">@t.Money(m.Price)</span>
+            <form method="post" action="/sepet/ekle" class="add">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="code" value="@r.Code" />
+                <input type="hidden" name="item" value="@m.Id" />
+                <label for="q-@m.Id" class="sr">@t["menu.qty"]: @m.Name</label>
+                <input id="q-@m.Id" name="qty" type="number" min="1" max="20" value="1" />
+                <button type="submit" class="btn small">@t["menu.add"]</button>
+            </form>
+        </li>
+    }
+</ul>
+@if (Model.Cart.RestaurantCode == r.Code && Model.Cart.Count > 0)
+{
+    <p class="cart-bar"><a class="btn" href="/sepet">@t["nav.cart"] · @Model.Cart.Count · @t.Money(Model.Cart.Total)</a></p>
+}

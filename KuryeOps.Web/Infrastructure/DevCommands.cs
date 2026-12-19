@@ -11,7 +11,7 @@ namespace KuryeOps.Web.Infrastructure;
 /// </summary>
 public static partial class DevCommands
 {
-    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan", "record-feeds", "seed-demo", "seed-yemek"];
+    public static readonly string[] Names = ["provision-demo-store", "generate-er", "crawl-plan", "record-feeds", "seed-demo", "seed-yemek", "provision-sicak-sepet"];
 
     public static async Task<bool> TryRunAsync(WebApplication app, string[] args)
     {
@@ -43,6 +43,9 @@ public static partial class DevCommands
                 case "seed-yemek":
                     // Yemek kuryesi seed'i: `-- seed-yemek [dosya.json]`; yalnızca ekler.
                     await SeedFoodAsync(scope.ServiceProvider, app.Environment.ContentRootPath, args.SkipWhile(a => a != "seed-yemek").Skip(1).FirstOrDefault());
+                    break;
+                case "provision-sicak-sepet":
+                    await ProvisionFoodSiteAsync(scope.ServiceProvider, app.Environment.ContentRootPath);
                     break;
                 case "generate-er":
                     await GenerateErAsync(scope.ServiceProvider, app.Environment.ContentRootPath);
@@ -79,6 +82,31 @@ public static partial class DevCommands
         foreach (var n in report.Notes) Console.WriteLine("  Not: " + n);
         Console.WriteLine("Yemek girişleri: " + string.Join(", ", report.DemoEmails));
         Console.WriteLine("Şifre: Seed:DemoPassword (user-secrets) ya da " + KuryeOps.Web.Services.Demo.Seed.SeedPassword.FileName);
+    }
+
+    /// <summary>
+    /// Sıcak Sepet sitesinin user-secrets'ına Transvia adresi, platform API anahtarı ve demo şifresini yazar.
+    /// Hiçbiri ekrana yazılmaz; şifre seed-yemek ile aynı kaynaktan (Seed:DemoPassword ya da yerel dosya).
+    /// </summary>
+    private static async Task ProvisionFoodSiteAsync(IServiceProvider sp, string contentRoot)
+    {
+        var csproj = Path.GetFullPath(Path.Combine(contentRoot, "..", "KuryeOps.SicakSepet", "KuryeOps.SicakSepet.csproj"));
+        if (!File.Exists(csproj)) throw new InvalidOperationException($"Sıcak Sepet projesi bulunamadı: {csproj}");
+        var secretsId = UserSecretsIdRegex().Match(await File.ReadAllTextAsync(csproj)).Groups[1].Value;
+        if (string.IsNullOrEmpty(secretsId)) throw new InvalidOperationException("Sıcak Sepet projesinde UserSecretsId yok.");
+
+        var config = sp.GetRequiredService<IConfiguration>();
+        var (merchantId, apiKey) = await sp.GetRequiredService<KuryeOps.Web.Services.Food.FoodSiteProvisioner>().ProvisionAsync();
+        var password = KuryeOps.Web.Services.Demo.Seed.SeedPassword.Resolve(config["Seed:DemoPassword"], KuryeOps.Web.Services.Demo.Seed.SeedPassword.PathFor(contentRoot));
+        UserSecretsFile.Merge(UserSecretsFile.PathFor(secretsId), new Dictionary<string, string>
+        {
+            ["Transvia:BaseUrl"] = (KuryeOps.Web.Services.PublicUrl.Base(config, null) ?? "http://localhost:5005") + "/",
+            ["Transvia:ApiKey"] = apiKey,
+            ["Seed:DemoPassword"] = password
+        });
+        Console.WriteLine($"Sıcak Sepet sitesi bağlandı (firma #{merchantId}).");
+        Console.WriteLine($"  Transvia adresi, API anahtarı ve demo şifresi sitenin user-secrets'ına yazıldı ({secretsId}).");
+        Console.WriteLine("  Siteyi başlatın: dotnet run --project KuryeOps.SicakSepet --launch-profile http (http://localhost:5200)");
     }
 
     private static async Task SeedDemoAsync(IServiceProvider sp, string contentRoot, string? path)

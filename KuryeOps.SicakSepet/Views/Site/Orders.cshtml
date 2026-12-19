@@ -1,0 +1,32 @@
+@model OrdersPage
+@{
+    var t = new T(Context);
+    ViewData["Title"] = t["orders.title"];
+}
+<h1>@t["orders.title"]</h1>
+@if (Model.ErrorKey is { } err)
+{
+    <p class="flash bad" role="alert">@t[err]</p>
+}
+else if (Model.Orders.Count == 0)
+{
+    <p class="mut">@t["orders.empty"]</p>
+}
+else
+{
+    <table class="tbl">
+        <thead><tr><th scope="col">@t["orders.no"]</th><th scope="col">@t["orders.date"]</th><th scope="col">@t["order.restaurant"]</th><th scope="col">@t["orders.status"]</th><th scope="col">@t["cart.total"]</th></tr></thead>
+        <tbody>
+            @foreach (var o in Model.Orders)
+            {
+                <tr>
+                    <td><a href="/siparis/@o.TrackingNo">@o.TrackingNo</a></td>
+                    <td>@o.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@o.RestaurantName</td>
+                    <td>@(o.Status == "Cancelled" ? t["step.cancelled"] : t["step." + o.Step])</td>
+                    <td>@t.Money(o.Total)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

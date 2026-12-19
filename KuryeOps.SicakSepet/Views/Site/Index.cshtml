@@ -1,0 +1,30 @@
+@model ListPage
+@{
+    var t = new T(Context);
+    ViewData["Title"] = t["nav.restaurants"];
+}
+<section class="addr" aria-label="@t["address.title"]">
+    <p>@t.F("address.line", Model.Shopper.District, Model.Shopper.Neighborhood) <span class="mut">· @t["side." + Model.Shopper.Side]</span></p>
+    <a class="btn ghost" href="/adres">@t["address.change"]</a>
+</section>
+<h1>@t.F("list.title", t["side." + Model.Shopper.Side])</h1>
+@if (Model.ErrorKey is { } err)
+{
+    <p class="flash bad" role="alert">@t[err]</p>
+}
+else if (Model.Restaurants.Count == 0)
+{
+    <p class="mut">@t["list.empty"]</p>
+}
+<ul class="grid">
+    @foreach (var r in Model.Restaurants)
+    {
+        <li>
+            <a class="rest" href="/restoran/@r.Code">
+                <span class="rest-name">@r.Name</span>
+                <span class="rest-cuisine">@t.Cuisine(r.Cuisine) · @r.Neighborhood, @r.District</span>
+                <span class="rest-meta"><span>@t.F("list.prep", r.PrepMinutes)</span><span>@t.F("list.min", t.Money(r.MinBasket))</span></span>
+            </a>
+        </li>
+    }
+</ul>

@@ -1,0 +1,22 @@
+@model LoginInput
+@{
+    var t = new T(Context);
+    ViewData["Title"] = t["login.title"];
+}
+<section class="card narrow">
+    <h1>@t["login.title"]</h1>
+    <p class="lead">@t["tagline"]. @t["login.lead"]</p>
+    @if (Model.ErrorKey is { } err)
+    {
+        <p class="flash bad" role="alert">@t[err]</p>
+    }
+    <form method="post" action="/giris" class="form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Return" value="@Model.Return" />
+        <label for="email">@t["login.email"]</label>
+        <input id="email" name="Email" type="email" value="@Model.Email" autocomplete="username" required />
+        <label for="password">@t["login.password"]</label>
+        <input id="password" name="Password" type="password" autocomplete="current-password" required />
+        <button type="submit" class="btn">@t["login.submit"]</button>
+    </form>
+</section>

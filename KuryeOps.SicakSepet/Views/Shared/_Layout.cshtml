@@ -1,0 +1,59 @@
+@{
+    var t = new T(Context);
+    var me = ViewData["Shopper"] as Shopper;
+    var cartCount = ViewData["CartCount"] as int? ?? 0;
+    var here = Context.Request.Path + Context.Request.QueryString;
+}
+<!DOCTYPE html>
+<html lang="@t.Lang">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"] · @t["brand"]</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip" href="#icerik">@t["nav.skip"]</a>
+    <header class="top">
+        <div class="wrap top-in">
+            <a class="logo" href="/" aria-label="@t["brand"]"><span class="logo-mark" aria-hidden="true">SS</span>@t["brand"]</a>
+            @if (me is not null)
+            {
+                <form class="track" method="get" action="/takip" role="search">
+                    <label for="track-no">@t["track.label"]</label>
+                    <input id="track-no" name="no" placeholder="@t["track.placeholder"]" maxlength="20" autocomplete="off" />
+                    <button type="submit" class="btn small">@t["track.go"]</button>
+                </form>
+            }
+            <nav class="menu" aria-label="@t["brand"]">
+                @if (me is not null)
+                {
+                    <a href="/">@t["nav.restaurants"]</a>
+                    <a href="/siparislerim">@t["nav.orders"]</a>
+                    <a href="/sepet">@t["nav.cart"] <span class="count" aria-label="@cartCount">@cartCount</span></a>
+                }
+                <a href="/dil/@(t.Lang == "en" ? "tr" : "en")?donus=@Uri.EscapeDataString(here)" lang="@(t.Lang == "en" ? "tr" : "en")">@t["nav.lang"]</a>
+                @if (me is not null)
+                {
+                    <form method="post" action="/cikis" class="inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="link">@t["nav.logout"]</button>
+                    </form>
+                }
+            </nav>
+        </div>
+    </header>
+    <main id="icerik" class="wrap" tabindex="-1">
+        @if (TempData["Flash"] is string flash)
+        {
+            <p class="flash @(TempData["FlashKind"] as string ?? "ok")" role="status">@flash</p>
+        }
+        @RenderBody()
+    </main>
+    <footer class="foot wrap">
+        <p>@t["brand"] · @t["cart.payment"]</p>
+    </footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

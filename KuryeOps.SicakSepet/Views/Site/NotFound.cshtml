@@ -1,0 +1,9 @@
+@model string
+@{
+    var t = new T(Context);
+    ViewData["Title"] = t["brand"];
+}
+<section class="card narrow">
+    <p class="flash bad" role="alert">@t[Model ?? "err.not_found"]</p>
+    <p><a class="btn" href="/">@t["nav.restaurants"]</a></p>
+</section>

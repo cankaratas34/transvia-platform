@@ -1,0 +1,32 @@
+@model OrderPage
+@{
+    var t = new T(Context);
+    var o = Model.Order;
+    var cancelled = o.Status == "Cancelled";
+}
+<ol class="steps" aria-label="@t["orders.status"]">
+    @for (var i = 1; i <= 6; i++)
+    {
+        var state = cancelled ? (i < 6 ? "" : "bad") : i < o.Step ? "done" : i == o.Step ? "now" : "";
+        <li class="@state" aria-current="@(i == o.Step ? "step" : null)">
+            <span class="dot" aria-hidden="true">@i</span>
+            <span>@(cancelled && i == 6 ? t["step.cancelled"] : t["step." + i])</span>
+        </li>
+    }
+</ol>
+<div class="status-text" role="status">
+    @if (cancelled)
+    {
+        <p class="flash bad">@t.F("order.cancelled", o.CancelReason ?? "-")</p>
+    }
+    else if (o.DeliveredAt is { } d)
+    {
+        <p class="flash ok">@t.F("order.delivered_at", d.ToString("HH:mm"))</p>
+    }
+    else if (o.PromisedAt is { } p)
+    {
+        <p><b>@t.F("order.eta", p.ToString("HH:mm"))</b></p>
+        <p class="mut">@t["order.eta_note"]</p>
+    }
+    <p>@t["order.courier"]: <b>@(o.CourierFirstName ?? t["order.courier_none"])</b></p>
+</div>

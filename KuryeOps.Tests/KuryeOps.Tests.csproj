@@ -32,6 +32,7 @@
   <ItemGroup>
     <ProjectReference Include="..\KuryeOps.Web\KuryeOps.Web.csproj" />
     <ProjectReference Include="..\KuryeOps.DemoStore\KuryeOps.DemoStore.csproj" />
+    <ProjectReference Include="..\KuryeOps.SicakSepet\KuryeOps.SicakSepet.csproj" />
   </ItemGroup>
 
 </Project>

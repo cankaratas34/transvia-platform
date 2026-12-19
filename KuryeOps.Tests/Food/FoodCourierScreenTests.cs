@@ -46,7 +46,7 @@ public class FoodCourierScreenTests
 
         var detail = await work.GetMineAsync(courier.UserId!, card.DeliveryId);
         Assert.Equal("Közcü", detail!.PickupName);
-        Assert.Equal([40.985, 29.024], detail.Pickup);
+        Assert.Equal([40.985, 29.024], detail.Pickup!);
         Assert.Equal(DeliveryStatuses.PickedUp, detail.Next!.StatusCode);
 
         Assert.True((await work.AdvanceAsync(courier.UserId!, card.DeliveryId, DeliveryStatuses.PickedUp, null, null)).Ok);
