@@ -1,5 +1,7 @@
 # Docker ve CI
 
+> **Güncelleme (20 Aralık 2026):** Aşağıdaki anlatım 10 Aralık'taki ilk haldir. Güncel yığın: üç imaj (`transvia-web`, `transvia-sicak-sepet`, `transvia-moda-kitabevi`), `docker-compose.yml` yerel doğrulama içindir (Production ortamı, parolalar `.env.local`'dan), doğrulama betiği `deploy/test-compose.ps1`, Azure adımları `docs/deploy/DEPLOY.md`, sonuçlar `docs/GECE_RAPORU_10.md`. Docker bu makinede artık var ve imajlar derlenip çalıştırıldı.
+
 > **Durum:** Bu dosyalar 10 Aralık 2026 gecesi **Docker kurulu olmayan** bir makinede yazıldı. İmajlar derlenmedi,
 > `docker compose up` çalıştırılmadı. Aşağıda neyin doğrulandığı ve neyin doğrulanamadığı ayrı ayrı yazılı.
 
