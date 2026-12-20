@@ -71,7 +71,8 @@ public sealed class SiteController(ITransviaFood api, DemoLogin login) : Control
     [HttpGet("/dil/{lang}"), AllowGuest, IgnoreAntiforgeryToken]
     public IActionResult Language(string lang, string? donus)
     {
-        Response.Cookies.Append(Texts.Cookie, lang == "en" ? "en" : "tr", new CookieOptions { MaxAge = TimeSpan.FromDays(365), SameSite = SameSiteMode.Lax, HttpOnly = true });
+        // Dil değiştirme kaldırıldı (yalnızca Türkçe): uç nokta eski bağlantılar için durur, hiçbir şeyi değiştirmez ve eski dil çerezini siler.
+        if (Request.Cookies.ContainsKey(Texts.Cookie)) Response.Cookies.Delete(Texts.Cookie);
         return LocalRedirect(donus is { Length: > 0 } d && Url.IsLocalUrl(d) ? d : "/");
     }
 

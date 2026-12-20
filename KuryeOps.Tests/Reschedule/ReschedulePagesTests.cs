@@ -139,13 +139,13 @@ public class ReschedulePagesTests
     }
 
     [Fact]
-    public async Task English_texts()
+    public async Task English_request_is_ignored_texts_stay_turkish()
     {
         var host = await FreightWebHost.StartAsync();
         await host.GetAsync("/dil/en?r=/", "");
         var (_, html, _) = await host.PostFormAsync("/yeniden-planla", "/yeniden-planla/ara", "", null, F(("no", "")));
-        Assert.Contains("Enter a tracking number", html);
-        Assert.Contains("<html lang=\"en\"", html);
+        Assert.Contains("Takip numarası giriniz", html);
+        Assert.Contains("<html lang=\"tr\"", html);
     }
 
     [Fact]

@@ -61,16 +61,22 @@ public class LandingTests
     }
 
     [Fact]
-    public async Task English_by_cookie_and_language_switch_redirects_locally()
+    public async Task Language_switch_is_gone_old_endpoint_redirects_locally_and_changes_nothing()
     {
         var host = await FreightWebHost.StartAsync();
         var (status, _, res) = await host.GetAsync("/dil/en?r=/", "");
         Assert.Equal(HttpStatusCode.Redirect, status);
         Assert.Equal("/", res.Headers.Location!.OriginalString);
-        var (_, html, _) = await host.GetAsync("/", "");   // çerez taşınır
-        Assert.Contains("<html lang=\"en\"", html);
-        Assert.Contains("Run your entire transport operation on one platform", html);
-        Assert.Contains("Track your shipment", html);
+        Assert.False(res.Headers.TryGetValues("Set-Cookie", out var set) && set.Any(c => c.StartsWith("Transvia.Lang=en")), "dil çerezi yazılmamalı");
+        var (_, html, _) = await host.GetAsync("/", "");
+        Assert.Contains("<html lang=\"tr\"", html);
+        Assert.DoesNotContain("Run your entire transport operation on one platform", html);
+        Assert.DoesNotContain("/dil/", html);   // TR/EN düğmesi yok
+        // Tarayıcıda eskiden kalmış İngilizce çerez de yok sayılır.
+        host.ExtraHeaders["Cookie"] = "Transvia.Lang=en";
+        (_, html, _) = await host.GetAsync("/", "");
+        Assert.Contains("<html lang=\"tr\"", html);
+        host.ExtraHeaders.Remove("Cookie");
 
         (_, _, res) = await host.GetAsync("/dil/tr?r=https://evil.example/", "");
         Assert.Equal("/", res.Headers.Location!.OriginalString);

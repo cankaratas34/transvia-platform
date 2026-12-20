@@ -194,7 +194,7 @@ public class FoodDisplayTests
     }
 
     [Fact]
-    public async Task Tracking_Page_In_English_Uses_The_English_Food_Texts()
+    public async Task Tracking_Page_Ignores_English_Cookie_And_Stays_Turkish()
     {
         var c = await StartAsync();
         var placed = await Place(c.Host);
@@ -202,9 +202,9 @@ public class FoodDisplayTests
         c.Host.ExtraHeaders["Cookie"] = SiteLanguage.CookieName + "=en";
 
         var (_, html, _) = await c.Host.GetAsync("/t/" + token, "");
-        Assert.Contains($"<title>Tracking {placed.TrackingNo}", html);
-        Assert.Contains("Order placed on Sıcak Sepet", html);
-        Assert.Contains("Restaurant is preparing", html);
+        Assert.Contains("<html lang=\"tr\"", html);
+        Assert.DoesNotContain($"<title>Tracking {placed.TrackingNo}", html);
+        Assert.DoesNotContain("Restaurant is preparing", html);
     }
 
     [Fact]

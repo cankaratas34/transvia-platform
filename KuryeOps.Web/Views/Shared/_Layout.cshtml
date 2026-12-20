@@ -55,8 +55,7 @@
             </button>
 
             <form class="who glass" method="post" asp-controller="Account" asp-action="Logout">
-                @{ var layoutTx = PanelText.For(Context); var otherLang = layoutTx.Lang == "en" ? "tr" : "en"; }
-                <a class="who-lang" href="/dil/@otherLang?r=@Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString)" lang="@otherLang">@layoutTx["nav.lang"]</a>
+                @{ var layoutTx = PanelText.For(Context); }
                 <a class="who-name" href="/Hesap" title="@layoutTx["nav.account"]">@displayName</a>
                 <button type="submit" data-veil="Çıkış yapılıyor">Çıkış</button>
             </form>

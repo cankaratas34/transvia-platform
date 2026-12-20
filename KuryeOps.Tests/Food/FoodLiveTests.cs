@@ -235,7 +235,7 @@ public class FoodLiveTests
         }
         Assert.Contains("HideShareLocation", layout);
         var tr = new PanelText().For("tr");
-        var en = new PanelText().For("en");
+        var en = new PanelStrings("en", PanelText.Load("en"));   // dil seçimi kapalı; EN kaynak dosyası korunuyor
         Assert.Equal("Restoran", tr["food.map.restaurant"]);
         Assert.Equal("Teslimat adresi", tr["food.map.address"]);
         Assert.Equal("Delivery address", en["food.map.address"]);

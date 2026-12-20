@@ -49,7 +49,7 @@ public class CopyRulesTests
         Assert.Contains("sistemlerini entegre etmesini sağlar", tr);
         Assert.DoesNotContain("API ile", tr);
         Assert.DoesNotContain("uçtan uca", tr);
-        var en = texts.For("en").Abp;
+        var en = SiteText.Load("en").Abp;   // dil seçimi kapalı; EN kaynak dosyası korunuyor
         Assert.Contains("integrate their systems", en);
         Assert.DoesNotContain("end-to-end", en, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("end to end", en, StringComparison.OrdinalIgnoreCase);
@@ -64,7 +64,7 @@ public class CopyRulesTests
         var tr = texts.For("tr").Ct.Single(c => c.H.Length == 0 && c.V.Contains("18"));
         Assert.Equal("Teklif ve kurumsal görüşmeler", tr.T);
         Assert.Equal("09.00 – 18.00", tr.V);
-        var en = texts.For("en").Ct.Single(c => c.H.Length == 0 && c.V.Contains("18"));
+        var en = SiteText.Load("en").Ct.Single(c => c.H.Length == 0 && c.V.Contains("18"));
         Assert.Equal("Quotes and corporate meetings", en.T);
         Assert.Equal("09:00 – 18:00", en.V);
         Assert.DoesNotContain(texts.For("tr").Ct, c => c.V.Contains("haftanın her günü"));
@@ -76,7 +76,7 @@ public class CopyRulesTests
         var texts = new SiteText();
         Assert.Contains(texts.For("tr").Rows, r => r.C.Contains("7/24 destek"));
         Assert.Contains("7/24", texts.For("tr").Status.HelpText);
-        Assert.Contains(texts.For("en").Rows, r => r.C.Contains("24/7 support"));
+        Assert.Contains(SiteText.Load("en").Rows, r => r.C.Contains("24/7 support"));
     }
 
     [Fact]

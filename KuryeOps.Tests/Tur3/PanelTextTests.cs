@@ -38,6 +38,9 @@ public class PanelTextTests
         var t = new PanelText();
         Assert.Equal("yok.boyle.bir.anahtar", t.For("tr")["yok.boyle.bir.anahtar"]);
         Assert.Equal("Telefon", t.For("tr")["order.phone"]);
-        Assert.Equal("Phone", t.For("en")["order.phone"]);
+        // Dil seçimi kapalı: "en" istense de Türkçe döner; EN kaynak dosyası korunur ve doğrudan okunabilir.
+        Assert.Equal("Telefon", t.For("en")["order.phone"]);
+        Assert.Equal("tr", t.For("en").Lang);
+        Assert.Equal("Phone", PanelText.Load("en")["order.phone"]);
     }
 }

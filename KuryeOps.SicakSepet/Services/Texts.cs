@@ -116,7 +116,8 @@ public static class Texts
         ["food.err.other"] = ("Sipariş verilemedi. Sepeti kontrol edip tekrar deneyin.", "The order could not be placed. Check the basket and try again.")
     };
 
-    public static string Lang(HttpContext http) => http.Request.Cookies[Cookie] == "en" ? "en" : "tr";
+    /// <summary>Her zaman "tr": dil değiştirme kaldırıldı; eskiden kaydedilmiş "ss-dil=en" çerezi yok sayılır. EN metinler korunur.</summary>
+    public static string Lang(HttpContext http) => "tr";
 
     public static string Get(string lang, string key) =>
         All.TryGetValue(key, out var v) ? (lang == "en" ? v.En : v.Tr) : key;

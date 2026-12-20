@@ -12,14 +12,14 @@ namespace KuryeOps.Web.Controllers;
 public sealed class SiteController(ISiteText texts, IPlanService plans, IWebHostEnvironment env, ITrackingLookup lookup, IQuoteService quotes, ISitePages pages)
     : Controller
 {
-    /// <summary>TR / EN: çerezde bir yıl saklanır; yalnızca yerel adrese geri döner (açık yönlendirme yok).</summary>
+    /// <summary>
+    /// Dil değiştirme kaldırıldı (uygulama yalnızca Türkçe). Eski bağlantılar ve yer imleri bozulmasın diye uç nokta durur ama
+    /// hiçbir şeyi değiştirmez: dil çerezi yazılmaz, varsa eski çerez silinir, yalnızca yerel adrese geri döner (açık yönlendirme yok).
+    /// </summary>
     [HttpGet("/dil/{lang}")]
     public IActionResult Language(string lang, string? r)
     {
-        Response.Cookies.Append(SiteLanguage.CookieName, SiteLanguage.Normalize(lang), new CookieOptions
-        {
-            Expires = DateTimeOffset.UtcNow.AddYears(1), HttpOnly = true, IsEssential = true, SameSite = SameSiteMode.Lax, Secure = Request.IsHttps
-        });
+        if (Request.Cookies.ContainsKey(SiteLanguage.CookieName)) Response.Cookies.Delete(SiteLanguage.CookieName);
         return Redirect(!string.IsNullOrEmpty(r) && Url.IsLocalUrl(r) ? r : "/");
     }
 

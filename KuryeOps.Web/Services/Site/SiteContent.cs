@@ -151,9 +151,14 @@ public static class SiteLanguage
     public static readonly string[] Supported = ["tr", "en"];
     public static readonly string[] ModeCodes = ["courier", "cargo", "sea", "air", "rail"];
 
-    public static string Normalize(string? lang) => lang?.Trim().ToLowerInvariant() is "en" ? "en" : "tr";
+    /// <summary>
+    /// Uygulama yalnızca Türkçe: dil değiştirme kaldırıldı. Her değer "tr" olur; İngilizce kaynak dosyalar ve altyapı
+    /// (Supported, EN json) korunur, ileride dil seçimi geri açılırsa yalnızca bu iki yöntem değişir.
+    /// </summary>
+    public static string Normalize(string? lang) => "tr";
 
-    public static string Current(HttpContext http) => Normalize(http.Request.Cookies[CookieName]);
+    /// <summary>Her zaman "tr"; tarayıcıda eskiden kaydedilmiş İngilizce dil çerezi (<see cref="CookieName"/>) yok sayılır.</summary>
+    public static string Current(HttpContext http) => "tr";
 }
 
 public interface ISiteText
@@ -169,7 +174,8 @@ public sealed class SiteText : ISiteText
 
     public SiteContent For(string lang) => byLang[SiteLanguage.Normalize(lang)];
 
-    private static SiteContent Load(string lang)
+    /// <summary>Kaynak dosyadan doğrudan okur (dil seçimi kapalı olsa da EN içerik doğrulanabilsin).</summary>
+    public static SiteContent Load(string lang)
     {
         var asm = typeof(SiteText).Assembly;
         var name = asm.GetManifestResourceNames().Single(n => n.EndsWith($"site.{lang}.json", StringComparison.Ordinal));

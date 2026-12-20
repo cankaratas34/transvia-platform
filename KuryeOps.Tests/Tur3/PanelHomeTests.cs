@@ -139,13 +139,15 @@ public class PanelHomeTests
     }
 
     [Fact]
-    public async Task English_Cookie_Switches_Texts()
+    public async Task English_Cookie_Is_Ignored_Panel_Stays_Turkish()
     {
         var host = await FreightWebHost.StartAsync("scale");
         host.ExtraHeaders["Cookie"] = "Transvia.Lang=en";
         var (_, html, _) = await host.GetAsync("/Panel", Roles.MerchantStaff, 1);
-        Assert.Contains("Nothing needs attention right now.", html);
-        Assert.Contains("Active shipments", html);
+        Assert.Contains("Şu an dikkat gerektiren bir şey yok.", html);
+        Assert.Contains("Aktif sevkiyat", html);
+        Assert.DoesNotContain("Nothing needs attention right now.", html);
+        Assert.DoesNotContain("/dil/", html);   // dil düğmesi yok
     }
 
     [Fact]

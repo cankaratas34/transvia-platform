@@ -9,7 +9,7 @@ public class StatusEmptyTests
 {
     [Theory]
     [InlineData("tr", "Veri toplanıyor. İlk ölçümler birkaç dakika içinde burada görünür.")]
-    [InlineData("en", "Collecting data. The first measurements will appear here within a few minutes.")]
+    [InlineData("en", "Veri toplanıyor. İlk ölçümler birkaç dakika içinde burada görünür.")]   // "en" istense de Türkçe
     public async Task Status_chart_without_samples_shows_collecting_message(string lang, string text)
     {
         var host = await FreightWebHost.StartAsync();

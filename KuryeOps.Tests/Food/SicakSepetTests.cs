@@ -227,13 +227,15 @@ public class SicakSepetTests
     }
 
     [Fact]
-    public async Task English_Cookie_Switches_Texts()
+    public async Task English_Cookie_Is_Ignored_And_Switch_Is_Gone()
     {
         var s = await Start();
         await s.GetAsync("/dil/en?donus=/giris");
         var (_, html, _) = await s.GetAsync("/giris");
-        Assert.Contains("Sign in", html);
-        Assert.Contains("lang=\"en\"", html);
+        Assert.Contains("Giriş yap", html);
+        Assert.Contains("lang=\"tr\"", html);
+        Assert.DoesNotContain("Sign in", html);
+        Assert.DoesNotContain("/dil/", html);   // düğme yok
     }
 
     // ------------------------------------------------------------------ istemci ve metinler
@@ -407,12 +409,14 @@ public class SicakSepetTests
     }
 
     [Fact]
-    public async Task English_Live_Link_Text()
+    public async Task Live_Link_Text_Stays_Turkish_Even_After_English_Request()
     {
         var s = await Start();
         await s.LoginAsync();
         await s.GetAsync("/dil/en");
-        Assert.Contains(">Track live on map</a>", (await s.GetAsync("/siparis/YM-80001")).Html);
+        var html = (await s.GetAsync("/siparis/YM-80001")).Html;
+        Assert.Contains(">Haritada canlı takip et</a>", html);
+        Assert.DoesNotContain("Track live on map", html);
     }
 
     private static string Site_Root() => KuryeOps.Tests.Site.SiteFiles.Root;

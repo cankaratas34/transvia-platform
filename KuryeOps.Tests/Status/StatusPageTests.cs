@@ -126,7 +126,7 @@ public class StatusPageTests
     }
 
     [Fact]
-    public async Task Degraded_banner_and_english_page()
+    public async Task Degraded_banner_and_language_switch_is_gone()
     {
         var host = await FreightWebHost.StartAsync();
         await host.Services<ServiceStatusRecorder>().RecordAsync(All(only: StatusServiceCodes.Api, onlyStatus: HealthLevel.Degraded));
@@ -135,10 +135,11 @@ public class StatusPageTests
         Assert.Contains("Sipariş ve gönderi API'si normalden yavaş çalışıyor.", html);
         Assert.Contains("100,0", Between(html, "data-tiles", "</div></div></div>"));   // 90 gün erişilebilirlik (Degraded erişilebilir sayılır)
 
-        await host.GetAsync("/dil/en?r=/Durum", "");
+        await host.GetAsync("/dil/en?r=/Durum", "");   // dil seçimi kaldırıldı: yok sayılır
         (_, html, _) = await host.GetAsync("/Durum", "");
-        Assert.Contains("<html lang=\"en\"", html);
-        Assert.Contains("Some services are experiencing degraded performance", html);
+        Assert.Contains("<html lang=\"tr\"", html);
+        Assert.Contains("Bazı hizmetlerde performans düşüşü yaşanıyor", html);
+        Assert.DoesNotContain("Some services are experiencing degraded performance", html);
     }
 
     [Fact]

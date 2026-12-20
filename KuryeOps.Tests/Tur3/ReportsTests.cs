@@ -21,7 +21,8 @@ public class ReportsTests
     private static readonly ReportRange Week = new(new DateOnly(2026, 12, 4), new DateOnly(2026, 12, 10));
     private static readonly ReportScope Moda = new(1, ["courier", "cargo", "sea", "air", "rail"]);
     private static readonly PanelStrings Tr = new PanelText().For("tr");
-    private static readonly PanelStrings En = new PanelText().For("en");
+    // Dil seçimi kapalı: PanelText her zaman Türkçe verir. EN kaynak dosyası korunduğu için doğrudan okunur.
+    private static readonly PanelStrings En = new("en", PanelText.Load("en"));
 
     private static ReportEngine Engine(KuryeOpsDbContext db) => new(db, Clock);
     private static double? Sum(ReportPage p, string code) => p.Summary.Single(s => s.Def.Code == code).Value;
@@ -274,15 +275,17 @@ public class ReportsTests
     }
 
     [Fact]
-    public async Task English_headers_and_numbers()
+    public async Task English_cookie_is_ignored_reports_stay_turkish()
     {
         var host = await HostAsync();
         host.ExtraHeaders["Cookie"] = "Transvia.Lang=en";
         var (_, html, _) = await host.GetAsync("/Raporlar", "MerchantStaff", merchant: 1);
-        Assert.Contains("How it is calculated", html);
-        Assert.Contains("Download all reports", html);
+        Assert.Contains("Nasıl hesaplanır", html);
+        Assert.Contains("Tüm raporları indir", html);
+        Assert.DoesNotContain("How it is calculated", html);
         var (_, csv, _) = await host.GetAsync("/Raporlar/csv/k3", "MerchantStaff", merchant: 1);
-        Assert.StartsWith("Courier;Assigned;Delivered;Avg. time (min);SLA compliance (%);Problems", csv.TrimStart('\uFEFF'));
+        Assert.StartsWith("Kurye;", csv.TrimStart('\uFEFF'));
+        Assert.DoesNotContain("Courier;Assigned", csv);
     }
 
     [Fact]

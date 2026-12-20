@@ -26,7 +26,8 @@ public class SitePagesTests
         if (lang == "en") await host.GetAsync("/dil/en?r=/", "");
         var (status, html, _) = await host.GetAsync(path, "");
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Contains($"<html lang=\"{lang}\"", html);
+        Assert.Contains("<html lang=\"tr\"", html);   // dil seçimi kaldırıldı: "en" isteği ve çerezi yok sayılır
+        Assert.DoesNotContain("/dil/", html);
         Assert.Contains("<title>Transvia", html);
         Assert.Contains("class=\"page-backdrop\"", html);
         Assert.Matches("<video[^>]*muted[^>]*loop[^>]*playsinline[^>]*poster=\"/video/[a-z]+\\.jpg\"", html);

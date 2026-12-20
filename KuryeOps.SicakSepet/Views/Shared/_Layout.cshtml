@@ -33,7 +33,6 @@
                     <a href="/siparislerim">@t["nav.orders"]</a>
                     <a href="/sepet">@t["nav.cart"] <span class="count" aria-label="@cartCount">@cartCount</span></a>
                 }
-                <a href="/dil/@(t.Lang == "en" ? "tr" : "en")?donus=@Uri.EscapeDataString(here)" lang="@(t.Lang == "en" ? "tr" : "en")">@t["nav.lang"]</a>
                 @if (me is not null)
                 {
                     <form method="post" action="/cikis" class="inline">
