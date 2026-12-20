@@ -36,3 +36,4 @@ seed-passwords.local.txt
 deploy/azure-secrets.local.txt
 deploy/sql/all.sql
 .env.local
+deploy/*.local.*

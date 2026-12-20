@@ -4,6 +4,20 @@
 **/.vs/
 **/*.user
 .git/
+.github/
 .env
+.env.*
+!.env.example
+*.bak
+backups/
+KuryeOps giris bilgileri.txt
+seed-passwords.local.txt
+**/secrets.json
+deploy/azure-secrets.local.txt
+deploy/sql/all.sql
+docs/transvia-varliklar/
 docs/ekranlar/
+docs/tur3/
+*.zip
+KuryeOps.Tests/
 KuryeOps.Web/App_Data/

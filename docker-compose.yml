@@ -1,19 +1,21 @@
-# KuryeOps: SQL Server 2022 + web uygulaması + taslak mağaza sitesi.
-# Kullanım:  cp .env.example .env   (değerleri doldurun)  ->  docker compose up --build
-# Adresler:  http://localhost:5005 (KuryeOps), http://localhost:5100 (Moda Kitabevi taslak mağaza)
-# Not: Docker kurulu olmayan bir makinede yazıldı; çalıştırılması doğrulanmadı. Ayrıntı ve bilinen sınırlar: docs/DOCKER.md
+# Transvia yerel doğrulama yığını: SQL Server 2022 + üç uygulama (üretim imajlarının aynısı, Production ortamı).
+# Yalnızca yerel kullanım içindir; Azure'a dağıtım docs/deploy/DEPLOY.md'de. Kullanım: deploy/test-compose.ps1
+# Parolalar .env.local dosyasından gelir (gitignore'da, örnek: .env.example). Uygulama anahtarları
+# deploy/compose-secrets.local.env dosyasından gelir (betik üretir, gitignore'da).
+# Production çerezleri Secure olduğu için http://localhost üzerinde giriş çerezi tarayıcıya kaydedilmez;
+# oturum açma denemesi için docs/DOCKER.md'deki "Development" notuna bakın. Sayfa açma ve API denetimleri etkilenmez.
 
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?SA_PASSWORD .env içinde tanımlanmalı}
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?SA_PASSWORD .env.local içinde tanımlanmalı}
       MSSQL_PID: Developer
     ports:
-      - "14333:1433"          # isteğe bağlı: makineden SSMS ile bağlanmak için
+      - "14333:1433"
     volumes:
-      - sqldata:/var/opt/mssql
+      - ./deploy/sql:/sql:ro
     healthcheck:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
       interval: 10s
@@ -21,61 +23,56 @@ services:
       retries: 12
       start_period: 20s
 
-  db-init:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+  web:
+    image: transvia-web:local
+    build:
+      context: .
+      dockerfile: KuryeOps.Web/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-local}
     depends_on:
       sqlserver:
         condition: service_healthy
     environment:
-      SA_PASSWORD: ${SA_PASSWORD}
-    volumes:
-      - ./:/scripts:ro
-    entrypoint: ["/bin/bash", "/scripts/docker/db-init.sh"]
-    restart: "no"
-
-  web:
-    build:
-      context: .
-      dockerfile: KuryeOps.Web/Dockerfile
-    depends_on:
-      db-init:
-        condition: service_completed_successfully
-    environment:
-      # Development: örnek veri yenileme, canlı kurye simülasyonu ve demo kontrol açık; http üzerinde giriş çerezi çalışır.
-      # Production'da çerezler Secure olur, bu yüzden önüne HTTPS sonlandıran bir ters vekil gerekir.
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ConnectionStrings__KuryeOpsDb: "Server=sqlserver;Database=KuryeOpsDb;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;Encrypt=True"
-      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:?SEED_ADMIN_PASSWORD .env içinde tanımlanmalı}
-      SeedDemo__Password: ${SEED_DEMO_PASSWORD:?SEED_DEMO_PASSWORD .env içinde tanımlanmalı}
-      App__PublicBaseUrl: ${PUBLIC_BASE_URL:-http://localhost:5005}
-      Ai__ApiKey: ${AI_API_KEY:-}
-      Feeds__Sea: ${FEEDS_SEA:-Simulated}
-      Feeds__Air: ${FEEDS_AIR:-Simulated}
-      Feeds__Rail: ${FEEDS_RAIL:-Simulated}
-      Feeds__AisStream__ApiKey: ${AISSTREAM_API_KEY:-}
-      Feeds__OpenSky__ClientId: ${OPENSKY_CLIENT_ID:-}
-      Feeds__OpenSky__ClientSecret: ${OPENSKY_CLIENT_SECRET:-}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:?SEED_ADMIN_PASSWORD .env.local içinde tanımlanmalı}
+      SeedDemo__Password: ${SEED_DEMO_PASSWORD:?SEED_DEMO_PASSWORD .env.local içinde tanımlanmalı}
+      Seed__DemoPassword: ${SEED_DEMO_PASSWORD}
+      App__PublicBaseUrl: http://localhost:5005
+      Weather__BaseUrl: https://api.open-meteo.com/v1/forecast
+      Demo__EnableSeedButton: "false"
     ports:
       - "5005:8080"
-    volumes:
-      - web-keys:/home/app/.aspnet/DataProtection-Keys   # yeniden başlatınca oturumlar düşmesin
-      - web-docs:/app/App_Data/kurye-belgeleri           # yüklenen kurye belgeleri
 
-  demostore:
+  sicaksepet:
+    image: transvia-sicak-sepet:local
     build:
       context: .
-      dockerfile: KuryeOps.DemoStore/Dockerfile
+      dockerfile: KuryeOps.SicakSepet/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-local}
     depends_on:
       - web
     environment:
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
-      KuryeOps__BaseUrl: http://web:8080/
-      KuryeOps__ApiKey: ${DEMOSTORE_API_KEY:-}
-      KuryeOps__WebhookSecret: ${DEMOSTORE_WEBHOOK_SECRET:-}
+      Transvia__BaseUrl: ${SICAKSEPET_Transvia__BaseUrl:-http://web:8080/}
+      Transvia__ApiKey: ${SICAKSEPET_Transvia__ApiKey:-}
+      Transvia__PublicBaseUrl: http://localhost:5005
+      Seed__DemoPassword: ${SICAKSEPET_Seed__DemoPassword:-}
+    ports:
+      - "5200:8080"
+
+  modakitabevi:
+    image: transvia-moda-kitabevi:local
+    build:
+      context: .
+      dockerfile: KuryeOps.DemoStore/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-local}
+    depends_on:
+      - web
+    environment:
+      KuryeOps__BaseUrl: ${MODA_KuryeOps__BaseUrl:-http://web:8080/}
+      KuryeOps__ApiKey: ${MODA_KuryeOps__ApiKey:-}
+      KuryeOps__WebhookSecret: ${MODA_KuryeOps__WebhookSecret:-}
     ports:
       - "5100:8080"
-
-volumes:
-  sqldata:
-  web-keys:
-  web-docs:
