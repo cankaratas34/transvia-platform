@@ -30,7 +30,8 @@ public sealed record TimelineEntry(DateTime At, string Status, string? Note);
 
 /// <summary>Bir siparişin risk açıklaması için gereken, kişisel veri içermeyen bilgiler.</summary>
 public sealed record OrderFacts(int OrderId, string OrderNo, string Status, string StatusLabel, int ZoneId, string Zone, decimal TrafficFactor,
-    SlaLevel Level, int? MinutesToPromise, int? CourierId, string? Courier, int CourierLoad, string? Note, IReadOnlyList<TimelineEntry> Events);
+    SlaLevel Level, int? MinutesToPromise, int? CourierId, string? Courier, int CourierLoad, string? Note, IReadOnlyList<TimelineEntry> Events,
+    string? TrackingToken = null, DateTime? DeliveredAt = null);
 
 public sealed record CourierLoadRow(int CourierId, string Name, string Status, int Load, int Max, IReadOnlyList<string> Zones);
 

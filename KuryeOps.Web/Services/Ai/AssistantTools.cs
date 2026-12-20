@@ -18,8 +18,10 @@ public sealed record ToolOutcome(string Content, bool IsError, IReadOnlyList<Sug
 /// Asistanın salt okunur araçları. Hiçbiri veri değiştirmez. Mağaza personeli yalnızca kendi mağazasının siparişlerini görür
 /// (başka mağazanın siparişi "bulunamadı"). Çıktıda müşteri adı, telefon ve adres yoktur; kuryeler yalnızca adıyla anılır.
 /// Sipariş ve olay notları serbest metindir: modele "güvenilmeyen veri" işaretiyle gider.
+/// Müşteri takip kodu ve bağlantısı, sipariş detay sayfasının kullandığı aynı kaynaktan (Orders.TrackingToken + ITrackingLinks) verilir;
+/// yalnızca kullanıcının görebildiği siparişte (mağaza personeli için kendi mağazası).
 /// </summary>
-public sealed class AssistantTools(KuryeOpsDbContext db, ITrafficService traffic, TimeProvider clock, FreightTools? freight = null)
+public sealed class AssistantTools(KuryeOpsDbContext db, ITrafficService traffic, TimeProvider clock, FreightTools? freight = null, ITrackingLinks? links = null)
 {
     public const int MinutesPerQueuedDelivery = 6;
     private const int ListLimit = 10;
@@ -82,8 +84,15 @@ public sealed class AssistantTools(KuryeOpsDbContext db, ITrafficService traffic
                 var facts = string.IsNullOrWhiteSpace(orderNo) ? null : await OrderFactsAsync(ctx, orderNo, ct);
                 return facts is null ? Error("Sipariş bulunamadı.") : Data(new
                 {
-                    facts.OrderNo, Status = facts.StatusLabel, facts.Zone, facts.TrafficFactor, Sla = SlaEvaluator.ToState(facts.Level),
+                    facts.OrderNo,
+                    // Güncel durum tek ve nettir; teslim zamanı yalnızca sipariş gerçekten teslim edildiyse gelir.
+                    Status = facts.StatusLabel,
+                    DeliveredAt = facts.Status == DeliveryStatuses.Delivered ? facts.DeliveredAt?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : null,
+                    TrackingCode = facts.TrackingToken,
+                    TrackingUrl = facts.TrackingToken is { } t && links is not null ? links.For(t) : null,
+                    facts.Zone, facts.TrafficFactor, Sla = SlaEvaluator.ToState(facts.Level),
                     facts.MinutesToPromise, facts.Courier, facts.CourierLoad, OrderNote = facts.Note,
+                    EventsNote = "Events geçmiş kayıtlardır; siparişin şu anki durumu yalnızca Status alanıdır.",
                     Events = facts.Events.Select(e => new { At = e.At.ToString("HH:mm", CultureInfo.InvariantCulture), e.Status, e.Note })
                 });
             }
@@ -132,7 +141,7 @@ public sealed class AssistantTools(KuryeOpsDbContext db, ITrafficService traffic
         var o = await Visible(ctx).AsNoTracking().Where(x => x.OrderNo == orderNo.Trim())
             .Select(x => new
             {
-                x.OrderId, x.OrderNo, x.CreatedAt, x.PromisedAt, x.Notes, Status = x.OrderStatus.Code, x.SlaPolicy.WarnMinutes,
+                x.OrderId, x.OrderNo, x.CreatedAt, x.PromisedAt, x.Notes, x.TrackingToken, Status = x.OrderStatus.Code, x.SlaPolicy.WarnMinutes,
                 x.DeliveryAddress.ZoneId, Zone = x.DeliveryAddress.Zone.ZoneName,
                 Delivery = x.Deliveries.OrderByDescending(d => d.DeliveryId)
                     .Select(d => new { d.DeliveryId, d.CourierId, Courier = d.Courier != null ? d.Courier.FullName : null, d.DeliveredAt }).FirstOrDefault()
@@ -153,7 +162,7 @@ public sealed class AssistantTools(KuryeOpsDbContext db, ITrafficService traffic
 
         return new OrderFacts(o.OrderId, o.OrderNo, o.Status, DeliveryStatuses.DisplayName(o.Status), o.ZoneId, o.Zone, factor, level,
             MinutesTo(now, o.PromisedAt), o.Delivery?.CourierId, o.Delivery?.Courier is { } name ? FirstName(name) : null, load, o.Notes,
-            events.Select(e => e with { Status = DeliveryStatuses.DisplayName(e.Status) }).ToList());
+            events.Select(e => e with { Status = DeliveryStatuses.DisplayName(e.Status) }).ToList(), o.TrackingToken, o.Delivery?.DeliveredAt);
     }
 
     public async Task<IReadOnlyList<LateOrderRow>> LateOrdersAsync(AssistantContext ctx, CancellationToken ct)

@@ -10,9 +10,9 @@ namespace KuryeOps.Web.Services.Ai;
 /// <summary>
 /// Asistanın deniz / hava / demiryolu araçları. Hepsi SALT OKUNUR: kilometre taşı yazamaz, bildirim göndermez.
 /// Mağaza personeli yalnızca kendi firmasının sevkiyatlarını görür (başkasınınki "bulunamadı"); operasyon ekibi hepsini.
-/// Modele iç not, takip token'ı, taş notları ve kaydı yapan kişi gitmez. Erişim OperationsAssistant'taki ek paket (IFeatureGate) kapısının arkasındadır.
+/// Modele iç not, taş notları ve kaydı yapan kişi gitmez; müşteri takip kodu ve bağlantısı, sevkiyat sayfasındakiyle aynı kaynaktan, yalnızca kullanıcının görebildiği sevkiyatta gider. Erişim OperationsAssistant'taki ek paket (IFeatureGate) kapısının arkasındadır.
 /// </summary>
-public sealed partial class FreightTools(IShipmentQueries queries, TimeProvider clock)
+public sealed partial class FreightTools(IShipmentQueries queries, TimeProvider clock, ITrackingLinks? links = null)
 {
     private const int ListLimit = 15;
     private const int ScanLimit = 60;
@@ -104,9 +104,10 @@ public sealed partial class FreightTools(IShipmentQueries queries, TimeProvider 
         string.IsNullOrWhiteSpace(reference) ? null : await queries.GetAsync(reference.Trim(), Scope(ctx), ct);
 
     /// <summary>Modele giden sevkiyat bilgisi: iç not, token, taş notu ve kaydı yapan yok.</summary>
-    private static object Facts(ShipmentView s) => new
+    private object Facts(ShipmentView s) => new
     {
-        s.Reference, Mode = TransportModes.Label(s.Mode), Status = s.StatusLabel, Route = string.Join(" → ", s.Stops.Select(x => x.Name)),
+        s.Reference, Mode = TransportModes.Label(s.Mode), Status = s.StatusLabel,
+        TrackingCode = s.TrackingToken, TrackingUrl = links?.For(s.TrackingToken), Route = string.Join(" → ", s.Stops.Select(x => x.Name)),
         Carrier = s.CarrierName, Unit = s.Unit?.Name, s.Cargo, s.Pieces, s.WeightKg,
         Equipment = s.Equipment.Select(e => e.Number), Documents = s.Documents.Where(d => !d.Superseded).Select(d => $"{d.Kind} {d.Number}"),
         Milestones = s.Milestones.Select(m => new { m.Name, m.Status, At = m.ActualAt is { } a ? TrTime.Short(a) : null }),
