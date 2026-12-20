@@ -344,6 +344,7 @@ if (app.Environment.IsDevelopment()) app.UseKuryeOpsDbHeaders();
 app.UseKuryeOpsStatusPages();
 app.UseKuryeOpsApiBodyLimit();
 app.UseHttpsRedirection();
+app.UseKuryeOpsRequestCulture();
 app.UseCookiePolicy();
 app.UseRouting();
 app.UseAuthentication();

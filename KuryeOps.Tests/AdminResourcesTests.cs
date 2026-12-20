@@ -1,4 +1,5 @@
 using System.Text;
+using KuryeOps.Web.Services.Freight;
 using KuryeOps.Web.Data;
 using KuryeOps.Web.Models.Entities;
 using KuryeOps.Web.Models.ViewModels.Admin;
@@ -114,7 +115,7 @@ public class AdminResourcesTests
 
         var courier = db.Couriers.Single();
         Assert.Equal([2], courier.Zones.Select(z => z.ZoneId));
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = TrTime.Today(TimeProvider.System);   // uygulamayla aynı kural: İstanbul takvim günü
         Assert.Equal([2], db.CourierShifts.Where(s => s.ShiftDate == today).Select(s => s.ShiftId));
         Assert.Single(db.CourierShifts.Where(s => s.ShiftDate < today));     // geçmiş vardiyalar korunur
     }
@@ -223,7 +224,7 @@ public class AdminResourcesTests
     internal static void SeedFleet(KuryeOpsDbContext db)
     {
         TestDb.SeedOrderScenario(db);
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = TrTime.Today(TimeProvider.System);   // uygulamayla aynı kural: İstanbul takvim günü
         db.VehicleTypes.Add(new VehicleType { VehicleTypeId = 1, TypeName = "Motosiklet", MaxLoadKg = 20, AvgSpeedKmh = 30 });
         db.Vehicles.Add(new Vehicle { VehicleId = 1, VehicleTypeId = 1, PlateNo = "34 KO 1", Status = "InUse" });
         db.Shifts.Add(new Shift { ShiftId = 1, ShiftName = "Sabah", StartTime = new(8, 0), EndTime = new(16, 0) });
@@ -236,7 +237,7 @@ public class AdminResourcesTests
         db.FailureReasons.Add(new FailureReason { FailureReasonId = 1, ReasonName = "Alıcı yok" });
         db.Deliveries.Add(new Delivery { DeliveryId = 1, OrderId = 1, CourierId = 1, Status = "Failed", FailureReasonId = 1 });
         db.IncidentTypes.Add(new IncidentType { IncidentTypeId = 1, TypeName = "Hasarlı paket", Code = "DAMAGED" });
-        db.Incidents.Add(new Incident { IncidentId = 1, OrderId = 1, DeliveryId = 1, CourierId = 1, IncidentTypeId = 1, Severity = "Medium", Status = "Open", CreatedAt = DateTime.Now });
+        db.Incidents.Add(new Incident { IncidentId = 1, OrderId = 1, DeliveryId = 1, CourierId = 1, IncidentTypeId = 1, Severity = "Medium", Status = "Open", CreatedAt = TrTime.Now(TimeProvider.System) });
         db.SaveChanges();
     }
 }

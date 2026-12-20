@@ -182,6 +182,7 @@ public sealed class FreightWebHost
         KuryeOps.Web.Infrastructure.HttpPipeline.AddKuryeOpsRateLimits(builder.Services);
         configure?.Invoke(builder.Services);
         var app = builder.Build();
+        KuryeOps.Web.Infrastructure.TurkishRequestCulture.UseKuryeOpsRequestCulture(app);   // Program.cs ile aynı
         app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
