@@ -6,8 +6,16 @@ namespace KuryeOps.Web.Services.Ai;
 public sealed class AiOptions
 {
     public const string Section = "Ai";
+    /// <summary>"Anthropic" (varsayılan) ya da "AzureOpenAI" (Azure AI Foundry, Chat Completions).</summary>
+    public string Provider { get; set; } = Anthropic;
+    public const string Anthropic = "Anthropic";
+    public const string AzureOpenAi = "AzureOpenAI";
+
+    /// <summary>Anahtar: user-secrets ya da ortam değişkeni (Ai__ApiKey). Repodaki json'a yazılmaz.</summary>
     public string? ApiKey { get; set; }
+    /// <summary>Anthropic'te model adı, Azure OpenAI'da dağıtım adı (ör. gpt-4.1-mini).</summary>
     public string Model { get; set; } = "claude-haiku-5-5";
+    /// <summary>Azure OpenAI'da tam chat completions adresi, api-version dahil (user-secrets / ortam değişkeni).</summary>
     public string Endpoint { get; set; } = "https://api.anthropic.com/v1/messages";
     public int TimeoutSeconds { get; set; } = 20;
     public int MaxTokens { get; set; } = 800;

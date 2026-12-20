@@ -166,7 +166,7 @@ builder.Services.AddScoped<KuryeOps.Web.Services.Billing.CompanyOnboardingServic
 // Yapay zeka: anahtar (Ai:ApiKey) yalnızca user-secrets'ta; yoksa istemci ağa çıkmaz, asistan kural tabanlı çalışır.
 builder.Services.Configure<KuryeOps.Web.Services.Ai.AiOptions>(builder.Configuration.GetSection(KuryeOps.Web.Services.Ai.AiOptions.Section));
 // Zaman aşımını istemci kendisi uygular (Ai:TimeoutSeconds); HttpClient'ınki onu kesmesin.
-builder.Services.AddHttpClient<KuryeOps.Web.Services.Ai.ILlmClient, KuryeOps.Web.Services.Ai.AnthropicLlmClient>(c => c.Timeout = TimeSpan.FromSeconds(60));
+KuryeOps.Web.Services.Ai.AiServiceCollectionExtensions.AddKuryeOpsLlm(builder.Services);
 builder.Services.AddScoped<KuryeOps.Web.Services.Ai.FreightTools>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Ai.AssistantTools>();
 builder.Services.AddScoped<KuryeOps.Web.Services.Ai.RuleBasedExplainer>();

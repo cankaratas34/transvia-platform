@@ -129,6 +129,17 @@ Her imaj tek rol, tek kopya. Webhook kuyruğu bellekte olduğu için `--max-repl
 | `KuryeOps__ApiKey` | moda | sır (`kuryeops-key`) | `V "MODA:KuryeOps__ApiKey"` |
 | `KuryeOps__WebhookSecret` | moda | sır (`webhook-secret`) | `V "MODA:KuryeOps__WebhookSecret"` |
 
+Yapay zeka asistanı için Azure AI Foundry (isteğe bağlı, hepsi `transvia-web` üzerinde; anahtar sır olarak):
+
+| Değişken | Tür | Değer |
+|---|---|---|
+| `Ai__Provider` | düz | `AzureOpenAI` (varsayılan `Anthropic`) |
+| `Ai__Endpoint` | düz | `https://<kaynak>.openai.azure.com/openai/deployments/<dağıtım>/chat/completions?api-version=<sürüm>` |
+| `Ai__Model` | düz | dağıtım adı (ör. `gpt-4.1-mini`) |
+| `Ai__ApiKey` | sır (`ai-key`) | Foundry anahtarı (`api-key` başlığıyla gider) |
+
+Anahtar ya da adres yoksa asistan kural tabanlı yanıtla çalışır; çağrı başarısız olursa da aynı geri dönüş devreye girer. Yerelde aynı ayarlar user-secrets ile verilir.
+
 `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, `ASPNETCORE_ENVIRONMENT=Production` ve `ASPNETCORE_HTTP_PORTS=8080` imajda hazır (TLS giriş katmanında sonlanır, çerezler `Secure` olur). Ortamda yapay zeka asistanı ya da canlı konum akışı anahtarı yoksa uygulama kural tabanlı ve simüle yedekle çalışır.
 
 Oluşturma (web için; diğer ikisi aynı kalıpla, tablodaki değişkenlerle):
