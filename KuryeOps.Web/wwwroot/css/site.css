@@ -43,12 +43,13 @@ button { font: inherit; color: inherit; }
 .tabs a { padding: 8px 16px; border-radius: var(--r-pill); color: var(--mut); font-size: var(--fs-md); white-space: nowrap; text-decoration: none; transition: background .25s, color .25s; }
 .tabs a:hover { color: var(--ink); }
 .tabs a[aria-current=page] { background: var(--w-12); color: var(--ink); }
-.who { display: flex; align-items: center; gap: 10px; padding: 5px 5px 5px 16px; border-radius: var(--r-pill); font-size: var(--fs-sm); margin: 0; }
+.who { display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: var(--r-pill); font-size: var(--fs-sm); margin: 0; }
 .who span, .who .who-name { color: var(--mut); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+.who .who-name { padding: 0 10px 0 12px; }   /* boşluk yalnızca ad görünürken var; ad gizlenince düğme kapsülde ortalı kalır */
 .who .who-name:hover { color: var(--ink); }
 .who .who-lang { color: var(--mut); font-size: var(--fs-xs); text-decoration: none; }
 .who .who-lang:hover { color: var(--ink); }
-.who button { border: 0; border-radius: var(--r-pill); padding: 7px 14px; background: var(--w-08); color: var(--ink); cursor: pointer; }
+.who button { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-pill); padding: 8px 16px; font: inherit; font-size: var(--fs-md); line-height: normal; white-space: nowrap; background: var(--w-08); color: var(--ink); cursor: pointer; }
 .who button:hover { background: var(--w-16); }
 .topbar .spacer { margin-left: auto; }
 
