@@ -140,7 +140,9 @@ builder.Services.AddScoped<ISectorContext>(sp => sp.GetRequiredService<SectorCon
 builder.Services.AddScoped<ITermService, TermService>();
 
 // Operasyon paneli: trafik simülasyonu, OSRM rotası, panel verisi
-builder.Services.AddScoped<ITrafficService, TrafficService>();
+// Trafik: Traffic:Provider = Simulated (varsayılan) | TomTom; anahtar Traffic:TomTom:ApiKey yalnızca user-secrets / ortam değişkeni.
+builder.Services.Configure<KuryeOps.Web.Services.Traffic.TrafficOptions>(builder.Configuration.GetSection(KuryeOps.Web.Services.Traffic.TrafficOptions.Section));
+KuryeOps.Web.Services.Traffic.TrafficServiceCollectionExtensions.AddKuryeOpsTraffic(builder.Services);
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 // Sipariş durum makinesi ve yan etkileri (bildirim ve webhook kuyruğu)
 builder.Services.AddScoped<IOrderStateMachine, OrderStateMachine>();

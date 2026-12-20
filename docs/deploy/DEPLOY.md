@@ -140,6 +140,15 @@ Yapay zeka asistanı için Azure AI Foundry (isteğe bağlı, hepsi `transvia-we
 
 Anahtar ya da adres yoksa asistan kural tabanlı yanıtla çalışır; çağrı başarısız olursa da aynı geri dönüş devreye girer. Yerelde aynı ayarlar user-secrets ile verilir.
 
+Canlı trafik için TomTom (isteğe bağlı, `transvia-web`; ücretsiz kota günde 2500 istek):
+
+| Değişken | Tür | Değer |
+|---|---|---|
+| `Traffic__Provider` | düz | `TomTom` (varsayılan `Simulated`) |
+| `Traffic__TomTom__ApiKey` | sır (`tomtom-key`) | TomTom anahtarı |
+
+Anahtar yoksa, istek hata verirse ya da zaman aşımına uğrarsa saatlik simülasyon çalışır; uygulama bu yüzden hata vermez.
+
 `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, `ASPNETCORE_ENVIRONMENT=Production` ve `ASPNETCORE_HTTP_PORTS=8080` imajda hazır (TLS giriş katmanında sonlanır, çerezler `Secure` olur). Ortamda yapay zeka asistanı ya da canlı konum akışı anahtarı yoksa uygulama kural tabanlı ve simüle yedekle çalışır.
 
 Oluşturma (web için; diğer ikisi aynı kalıpla, tablodaki değişkenlerle):
