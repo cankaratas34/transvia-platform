@@ -7,7 +7,7 @@ namespace KuryeOps.Web.Services.Ai;
 
 /// <summary>
 /// Azure AI Foundry (Azure OpenAI) Chat Completions istemcisi: araç çağırma (function calling) dahil. Ham HTTP.
-/// <c>Ai:Endpoint</c> tam chat completions adresidir (api-version dahil), <c>Ai:Model</c> dağıtım adıdır, anahtar
+/// <c>Ai:Endpoint</c> tam chat completions adresidir (v1 yolunda api-version yok; eski dağıtım adresinde query ile gelebilir), <c>Ai:Model</c> dağıtım adıdır ve gövdedeki "model" alanına her zaman yazılır (v1 yolunda zorunlu), anahtar
 /// <c>api-key</c> başlığıyla gider ve yalnızca user-secrets ya da ortam değişkeninde durur.
 /// Konuşma sözleşmesi AnthropicLlmClient ile aynıdır (içerik blokları: text, tool_use, tool_result); bu sınıf onları
 /// Chat Completions biçimine çevirir ve yanıtı aynı bloklara geri çevirir, böylece asistan sağlayıcıdan habersizdir.
@@ -28,7 +28,7 @@ public sealed class AzureOpenAiLlmClient(HttpClient http, IOptions<AiOptions> op
 
         var body = new JsonObject
         {
-            // Azure'da model, adresteki dağıtım adından belirlenir; gövdedeki "model" yoksayılır ama zararsızdır.
+            // v1 yolunda "model" zorunludur (dağıtım adı); eski dağıtım adreslerinde yoksayılır.
             ["model"] = opt.Model,
             ["max_tokens"] = opt.MaxTokens,
             ["messages"] = ToMessages(request)

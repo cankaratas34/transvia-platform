@@ -15,7 +15,7 @@ public sealed class AiOptions
     public string? ApiKey { get; set; }
     /// <summary>Anthropic'te model adı, Azure OpenAI'da dağıtım adı (ör. gpt-4.1-mini).</summary>
     public string Model { get; set; } = "claude-haiku-5-5";
-    /// <summary>Azure OpenAI'da tam chat completions adresi, api-version dahil (user-secrets / ortam değişkeni).</summary>
+    /// <summary>Azure OpenAI'da tam chat completions adresi, örn. https://foundry-can-ai-lab.services.ai.azure.com/openai/v1/chat/completions (user-secrets / ortam değişkeni).</summary>
     public string Endpoint { get; set; } = "https://api.anthropic.com/v1/messages";
     public int TimeoutSeconds { get; set; } = 20;
     public int MaxTokens { get; set; } = 800;

@@ -10,7 +10,7 @@ namespace KuryeOps.Tests;
 /// <summary>Sahte HTTP işleyicisiyle: gerçek ağ çağrısı yok. Anahtar ve adres sahtedir.</summary>
 public class AzureOpenAiLlmClientTests
 {
-    private const string Endpoint = "https://ornek.openai.azure.com/openai/deployments/gpt-4.1-mini/chat/completions?api-version=2024-10-21";
+    private const string Endpoint = "https://foundry-can-ai-lab.services.ai.azure.com/openai/v1/chat/completions";
 
     private static AzureOpenAiLlmClient Client(FakeHttpHandler handler, string? key = "sahte-anahtar", string? endpoint = Endpoint, int timeoutSeconds = 20) =>
         new(new HttpClient(handler), Options.Create(new AiOptions { Provider = AiOptions.AzureOpenAi, ApiKey = key, Endpoint = endpoint!, Model = "gpt-4.1-mini", TimeoutSeconds = timeoutSeconds }));
@@ -32,6 +32,8 @@ public class AzureOpenAiLlmClientTests
         Assert.False(req.Headers.Contains("x-api-key"));
         Assert.False(req.Headers.Contains("Authorization"));
         var json = JsonNode.Parse(body)!;
+        Assert.Equal("gpt-4.1-mini", (string?)json["model"]);   // v1 yolunda "model" zorunlu, her zaman Ai:Model
+        Assert.DoesNotContain("api-version", req.RequestUri!.Query);
         Assert.Equal("system", (string?)json["messages"]![0]!["role"]);
         Assert.Equal("Sistem", (string?)json["messages"]![0]!["content"]);
         Assert.Equal("user", (string?)json["messages"]![1]!["role"]);
@@ -43,6 +45,18 @@ public class AzureOpenAiLlmClientTests
         Assert.Equal("Üç sipariş geç.", reply.Text);
         Assert.Empty(reply.ToolCalls);
         Assert.Equal("end_turn", reply.StopReason);
+    }
+
+    [Fact]
+    public async Task Model_Field_Always_Follows_The_Configured_Model()
+    {
+        var handler = FakeHttpHandler.Json("""{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}]}""");
+        var client = new AzureOpenAiLlmClient(new HttpClient(handler),
+            Options.Create(new AiOptions { ApiKey = "sahte-anahtar", Endpoint = Endpoint, Model = "baska-dagitim" }));
+
+        await client.CompleteAsync(Request());
+
+        Assert.Equal("baska-dagitim", (string?)JsonNode.Parse(handler.Calls.Single().Body)!["model"]);
     }
 
     [Fact]

@@ -134,8 +134,8 @@ Yapay zeka asistanı için Azure AI Foundry (isteğe bağlı, hepsi `transvia-we
 | Değişken | Tür | Değer |
 |---|---|---|
 | `Ai__Provider` | düz | `AzureOpenAI` (varsayılan `Anthropic`) |
-| `Ai__Endpoint` | düz | `https://<kaynak>.openai.azure.com/openai/deployments/<dağıtım>/chat/completions?api-version=<sürüm>` |
-| `Ai__Model` | düz | dağıtım adı (ör. `gpt-4.1-mini`) |
+| `Ai__Endpoint` | düz | `https://foundry-can-ai-lab.services.ai.azure.com/openai/v1/chat/completions` (api-version yok) |
+| `Ai__Model` | düz | dağıtım adı (ör. `gpt-4.1-mini`); istek gövdesindeki `model` alanına her zaman yazılır |
 | `Ai__ApiKey` | sır (`ai-key`) | Foundry anahtarı (`api-key` başlığıyla gider) |
 
 Anahtar ya da adres yoksa asistan kural tabanlı yanıtla çalışır; çağrı başarısız olursa da aynı geri dönüş devreye girer. Yerelde aynı ayarlar user-secrets ile verilir.
