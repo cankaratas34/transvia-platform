@@ -1,4 +1,6 @@
 {
+  "dash.traffic.sim": "Traffic: hourly simulation (TrafficSnapshots)",
+  "dash.traffic.tomtom": "Traffic: TomTom live (now), other hours simulated",
   "order.phone": "Phone",
   "order.email": "Email",
   "common.none": "None",

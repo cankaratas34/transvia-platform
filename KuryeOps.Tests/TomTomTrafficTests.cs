@@ -6,6 +6,7 @@ using KuryeOps.Web.Services.Traffic;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace KuryeOps.Tests;
@@ -192,6 +193,151 @@ public class TomTomTrafficTests
         clock.Advance(TimeSpan.FromDays(1));
         Assert.NotNull(await client.GetFactorAsync(42.0, 29.0));
         Assert.Equal(3, handler.Calls.Count);
+    }
+
+    // ---- günlük ----
+
+    private sealed class ListLogger<T> : ILogger<T>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel level, EventId id, TState state, Exception? ex, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((level, formatter(state, ex) + (ex is null ? "" : " | " + ex)));
+    }
+
+    private static (TomTomFlowClient Client, ListLogger<TomTomFlowClient> Log, UtcFixedTime Clock) Logged(FakeHttpHandler handler, Action<TomTomOptions>? tweak = null)
+    {
+        var clock = Clock();
+        var log = new ListLogger<TomTomFlowClient>();
+        var o = new TrafficOptions { Provider = "TomTom", TomTom = { ApiKey = "sahte-anahtar-123" } };
+        tweak?.Invoke(o.TomTom);
+        return (new TomTomFlowClient(new HttpClient(handler), Options.Create(o), clock, log), log, clock);
+    }
+
+    [Fact]
+    public async Task Real_Call_Logs_Information_With_Cell_And_Factor_But_Cache_Hits_Do_Not()
+    {
+        var (client, log, _) = Logged(FakeHttpHandler.Json(Flow));
+
+        await client.GetFactorAsync(41.0301, 29.0101);
+        var entry = Assert.Single(log.Entries);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Contains("hücre", entry.Message);
+        Assert.Contains("katsayı 2", entry.Message);   // katsayı
+
+        await client.GetFactorAsync(41.0302, 29.0102);   // önbellek
+        Assert.Single(log.Entries);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden, "HTTP 403")]
+    [InlineData(HttpStatusCode.TooManyRequests, "HTTP 429")]
+    public async Task Http_Failure_Logs_A_Warning_With_The_Reason(HttpStatusCode status, string reason)
+    {
+        var (client, log, _) = Logged(FakeHttpHandler.Json("{}", status));
+
+        await client.GetFactorAsync(41.0, 29.0);
+        await client.GetFactorAsync(41.0, 29.0);   // önbellekteki hata tekrar yazılmaz
+
+        var entry = Assert.Single(log.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Contains(reason, entry.Message);
+        Assert.Contains("simülasyona", entry.Message);
+    }
+
+    [Fact]
+    public async Task Timeout_Network_Unusable_And_Budget_Each_Log_A_Warning()
+    {
+        var (c1, l1, _) = Logged(new FakeHttpHandler(async (_, ct) => { await Task.Delay(Timeout.Infinite, ct); return new HttpResponseMessage(); }), t => t.TimeoutSeconds = 1);
+        await c1.GetFactorAsync(41.0, 29.0);
+        Assert.Contains("zaman aşımı", Assert.Single(l1.Entries).Message);
+
+        var (c2, l2, _) = Logged(new FakeHttpHandler((_, _) => throw new HttpRequestException("ayrıntı")));
+        await c2.GetFactorAsync(41.0, 29.0);
+        var network = Assert.Single(l2.Entries);
+        Assert.Equal(LogLevel.Warning, network.Level);
+        Assert.Contains("HttpRequestException", network.Message);
+        Assert.DoesNotContain("ayrıntı", network.Message);   // istisna metni (adres içerebilir) yazılmaz
+
+        var (c3, l3, _) = Logged(FakeHttpHandler.Json("""{"flowSegmentData":{"roadClosure":true}}"""));
+        await c3.GetFactorAsync(41.0, 29.0);
+        Assert.Equal(LogLevel.Warning, Assert.Single(l3.Entries).Level);
+
+        var (c4, l4, _) = Logged(FakeHttpHandler.Json(Flow), t => t.DailyBudget = 0);
+        await c4.GetFactorAsync(41.0, 29.0);
+        Assert.Contains("bütçe", Assert.Single(l4.Entries).Message);
+    }
+
+    [Fact]
+    public async Task No_Key_Writes_No_Log_And_The_Key_Or_Url_Never_Appears_In_Any_Log()
+    {
+        var (quiet, quietLog, _) = Logged(FakeHttpHandler.Json(Flow), t => t.ApiKey = null);
+        await quiet.GetFactorAsync(41.0, 29.0);
+        Assert.Empty(quietLog.Entries);
+
+        foreach (var handler in new[]
+        {
+            FakeHttpHandler.Json(Flow), FakeHttpHandler.Json("{}", HttpStatusCode.Forbidden), FakeHttpHandler.Json("""{"x":1}"""),
+            new FakeHttpHandler((_, _) => throw new HttpRequestException("https://api.tomtom.com/x?key=sahte-anahtar-123"))
+        })
+        {
+            var (client, log, _) = Logged(handler);
+            await client.GetFactorAsync(41.0, 29.0);
+            Assert.NotEmpty(log.Entries);
+            Assert.All(log.Entries, e =>
+            {
+                Assert.DoesNotContain("sahte-anahtar-123", e.Message);
+                Assert.DoesNotContain("api.tomtom.com", e.Message);
+                Assert.DoesNotContain("key=", e.Message);
+            });
+        }
+    }
+
+    [Fact]
+    public async Task Service_Warns_When_It_Falls_Back_Because_Of_An_Exception()
+    {
+        var db = TestDb.Create();
+        db.Zones.Add(new Zone { ZoneId = 1, ZoneName = "Kadıköy", City = "İstanbul", CenterLat = 40.99m, CenterLng = 29.03m, IsActive = true, TrafficFactor = 1.4m });
+        db.SaveChanges();
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        var log = new ListLogger<TomTomTrafficService>();
+        var svc = new TomTomTrafficService(new TrafficService(db, cache), new FakeFlow(() => throw new InvalidOperationException("gizli ayrıntı")), db, cache, Clock(), null, log);
+
+        Assert.Equal(1.4m, await svc.GetFactorAsync(1, 12.0));
+
+        var entry = Assert.Single(log.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Contains("InvalidOperationException", entry.Message);
+        Assert.DoesNotContain("gizli", entry.Message);
+    }
+
+    // ---- ekran etiketi ----
+
+    [Theory]
+    [InlineData("TomTom", "x", true)]
+    [InlineData("tomtom", "x", true)]
+    [InlineData("TomTom", null, false)]
+    [InlineData("TomTom", " ", false)]
+    [InlineData("Simulated", "x", false)]
+    [InlineData("", "x", false)]
+    public void Live_Label_Needs_Provider_And_Key(string provider, string? key, bool live) =>
+        Assert.Equal(live, new TrafficOptions { Provider = provider, TomTom = { ApiKey = key } }.LiveEnabled);
+
+    [Fact]
+    public void Dashboard_Source_Label_Exists_In_Both_Languages_And_Never_Carries_The_Key()
+    {
+        var root = Directory.GetParent(Directory.GetCurrentDirectory())!;
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "KuryeOps.slnx"))) root = root.Parent;
+        foreach (var lang in new[] { "tr", "en" })
+        {
+            var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(root!.FullName, "KuryeOps.Web", "Resources", "Panel", $"panel.{lang}.json")))!;
+            Assert.Contains("TomTom", (string)json["dash.traffic.tomtom"]!);
+            Assert.Contains("TrafficSnapshots", (string)json["dash.traffic.sim"]!);
+        }
+        var view = File.ReadAllText(Path.Combine(root!.FullName, "KuryeOps.Web", "Views", "Dashboard", "Index.cshtml"));
+        Assert.Contains("TrafficCfg.Value.LiveEnabled", view);
+        Assert.DoesNotContain("ApiKey", view);
     }
 
     // ---- servis: simülasyon yedeği ----

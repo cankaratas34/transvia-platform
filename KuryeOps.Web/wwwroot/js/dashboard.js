@@ -209,7 +209,7 @@
   function updateSource() {
     const all = [...state.routes.values()];
     const fallback = all.some(r => r.source !== 'osrm');
-    $('src').textContent = 'Trafik: saatlik simülasyon (TrafficSnapshots) · Rota: ' +
+    $('src').textContent = (cfg.trafficSource || 'Trafik: saatlik simülasyon (TrafficSnapshots)') + ' · Rota: ' +
       (all.length === 0 ? 'OSRM' : fallback ? 'OSRM yanıt vermedi, kesikli çizgiler düz hat' : 'OSRM gerçek yol geometrisi');
   }
 

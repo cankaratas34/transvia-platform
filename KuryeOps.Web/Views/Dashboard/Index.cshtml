@@ -1,9 +1,13 @@
 @using System.Text.Json
 @inject IWebHostEnvironment Env
+@inject Microsoft.Extensions.Options.IOptions<KuryeOps.Web.Services.Traffic.TrafficOptions> TrafficCfg
+@inject KuryeOps.Web.Services.Site.IPanelText PanelTx
 @{
     var canRefreshDemo = Env.IsDevelopment() && User.IsInRole(Roles.Admin);
     ViewData["Title"] = "Canlı harita";
     var profile = Sector.Current;
+    // Trafik kaynağı etiketi sağlayıcıya göre; yalnızca metin, anahtar değeri hiçbir yerde yok.
+    var trafficSource = PanelTx.For(Context)[TrafficCfg.Value.LiveEnabled ? "dash.traffic.tomtom" : "dash.traffic.sim"];
     // İstemci betiğinin ihtiyaç duyduğu terimler ve uç adresleri; metin view'da sabit yazılmaz.
     var config = new
     {
@@ -14,6 +18,7 @@
         unitLower = Terms.Lower(Terms.Unit),
         itemLower = Terms.Lower(Terms.Item),
         mapLayer = profile.MapLayer,
+        trafficSource,
         endpoints = new
         {
             overview = Url.Content("~/api/dashboard/overview"),
@@ -91,7 +96,7 @@
     {
         <div class="flash glass" role="status">@flash</div>
     }
-    <div class="src"><span id="src">Trafik: saatlik simülasyon · Rota: OSRM</span> <span class="tile-status" data-tile-status role="status" hidden></span></div>
+    <div class="src"><span id="src">@trafficSource · Rota: OSRM</span> <span class="tile-status" data-tile-status role="status" hidden></span></div>
 </div>
 
 @section Scripts {

@@ -1,4 +1,6 @@
 {
+  "dash.traffic.sim": "Trafik: saatlik simülasyon (TrafficSnapshots)",
+  "dash.traffic.tomtom": "Trafik: TomTom canlı (şu an), diğer saatler simülasyon",
   "order.phone": "Telefon",
   "order.email": "E-posta",
   "common.none": "Yok",

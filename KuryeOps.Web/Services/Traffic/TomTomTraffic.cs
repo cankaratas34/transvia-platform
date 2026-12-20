@@ -24,6 +24,9 @@ public sealed class TrafficOptions
     public string Provider { get; set; } = Simulated;
     public TomTomOptions TomTom { get; set; } = new();
 
+    /// <summary>TomTom seçili ve anahtar tanımlı mı. Ekran metni ve DI seçimi tek bu kurala bakar; anahtarın değeri hiçbir yerde gösterilmez.</summary>
+    public bool LiveEnabled => UseTomTom && !string.IsNullOrWhiteSpace(TomTom.ApiKey);
+
     public bool UseTomTom => string.Equals(Provider, TomTomProvider, StringComparison.OrdinalIgnoreCase);
 }
 
@@ -129,7 +132,7 @@ public sealed class TomTomFlowClient(HttpClient http, IOptions<TrafficOptions> o
 
     private async Task<decimal?> FetchAsync((double Lat, double Lon) point, CancellationToken ct)
     {
-        if (!TakeBudget()) { log?.LogWarning("TomTom günlük istek bütçesi doldu; simülasyon kullanılıyor."); return null; }
+        if (!TakeBudget()) { log?.LogWarning("TomTom trafik çağrısı atlandı: günlük istek bütçesi doldu; simülasyona düşülüyor."); return null; }
         await gate.WaitAsync(ct);
         try
         {
@@ -139,20 +142,26 @@ public sealed class TomTomFlowClient(HttpClient http, IOptions<TrafficOptions> o
             using var response = await http.GetAsync(url, timeout.Token);
             if (!response.IsSuccessStatusCode)
             {
-                log?.LogWarning("TomTom trafik API'si {Status} döndü.", (int)response.StatusCode);
+                log?.LogWarning("TomTom trafik çağrısı başarısız: HTTP {Status}; simülasyona düşülüyor.", (int)response.StatusCode);
                 return null;
             }
             var json = await JsonNode.ParseAsync(await response.Content.ReadAsStreamAsync(timeout.Token), cancellationToken: timeout.Token);
-            return Parse(json);
+            var factor = Parse(json);
+            if (factor is null) log?.LogWarning("TomTom trafik çağrısı kullanılamadı: yanıtta hız verisi yok ya da yol kapalı; simülasyona düşülüyor.");
+            // Adres (anahtar sorgu dizesinde) yazılmaz; yalnızca hücre merkezi ve sonuç.
+            else log?.LogInformation("TomTom trafik çağrısı: hücre {Lat} / {Lon} katsayı {Factor}",
+                point.Lat.ToString("0.####", CultureInfo.InvariantCulture), point.Lon.ToString("0.####", CultureInfo.InvariantCulture), factor);
+            return factor;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            log?.LogWarning("TomTom trafik API'si zamanında yanıt vermedi.");
+            log?.LogWarning("TomTom trafik çağrısı başarısız: {Seconds} sn içinde yanıt yok (zaman aşımı); simülasyona düşülüyor.", Math.Max(1, opt.TimeoutSeconds));
             return null;
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException or FormatException)
         {
-            log?.LogWarning("TomTom trafik API'sine ulaşılamadı ({Type}).", ex.GetType().Name);
+            // İstisna metni değil yalnızca türü: ileti adres içerebilir.
+            log?.LogWarning("TomTom trafik çağrısı başarısız: {Type}; simülasyona düşülüyor.", ex.GetType().Name);
             return null;
         }
         finally { gate.Release(); }
@@ -193,7 +202,7 @@ public sealed class TomTomTrafficService(TrafficService simulated, ITomTomFlowCl
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            log?.LogWarning("Canlı trafik alınamadı ({Type}); simülasyon kullanılıyor.", ex.GetType().Name);
+            log?.LogWarning("Canlı trafik işlenemedi: {Type}; simülasyona düşülüyor.", ex.GetType().Name);
             return fallback;
         }
     }
@@ -211,7 +220,7 @@ public sealed class TomTomTrafficService(TrafficService simulated, ITomTomFlowCl
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            log?.LogWarning("Canlı trafik alınamadı ({Type}); simülasyon kullanılıyor.", ex.GetType().Name);
+            log?.LogWarning("Canlı trafik işlenemedi: {Type}; simülasyona düşülüyor.", ex.GetType().Name);
             return baseline;
         }
     }
@@ -261,7 +270,7 @@ public static class TrafficServiceCollectionExtensions
         services.AddScoped<ITrafficService>(sp =>
         {
             var opt = sp.GetRequiredService<IOptions<TrafficOptions>>().Value;
-            return opt.UseTomTom && !string.IsNullOrWhiteSpace(opt.TomTom.ApiKey)
+            return opt.LiveEnabled
                 ? sp.GetRequiredService<TomTomTrafficService>()
                 : sp.GetRequiredService<TrafficService>();
         });
