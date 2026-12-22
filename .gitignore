@@ -37,3 +37,16 @@ deploy/azure-secrets.local.txt
 deploy/sql/all.sql
 .env.local
 deploy/*.local.*
+
+# Ders teslim dosyaları ve geliştirme sırasında kullanılan yerel notlar (repoya girmez)
+/*.zip
+docs/rapor/
+docs/tur3/PROMPT-*.txt
+docs/tur3/tasarim/
+docs/tur3/OKU-BENI.md
+docs/tur3/TUR3-DUZELTME.md
+docs/tur3/YEMEK-KURYESI.md
+.artifacts/
+
+# Geçmiş temizliği için kural dosyaları
+temizlik/
